@@ -348,7 +348,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - **Instalator nie jest podpisany cyfrowo.** Suma kontrolna chroni przed uszkodzonym pobraniem, ale nie przed przejęciem konta, z którego pochodzą wydania. Windows może pokazać ostrzeżenie SmartScreen.
 - GitHub zobaczy adres IP użytkownika. Wersja programu i dane komputera nie są wysyłane.
 - Wersja przenośna tylko otwiera stronę pobierania; plik trzeba podmienić samodzielnie.
-- Sprawdzono na atrapie serwera. Prawdziwego pobrania z GitHub i instalacji nie wykonano.
+- Sprawdzono w testach na atrapie serwera oraz raz naprawdę: aktualizacja z 0.4.0-test do 0.4.1-test z okna programu, przy instalacji dla wszystkich użytkowników (Windows 11). Nie sprawdzono instalacji tylko dla bieżącego użytkownika.
 
 ### 31.2 Raport po redakcji i OCR przed redakcją
 - Raport szuka zredagowanych fraz w tekście i danych pliku. Nie rozpoznaje treści obrazów, więc nie zastępuje obejrzenia dokumentu.
