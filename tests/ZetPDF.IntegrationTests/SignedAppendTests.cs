@@ -101,6 +101,39 @@ public class SignedAppendTests
         Assert.False((await service.TryAppendAsync(signed, null, (await notes.AddAsync(signed, Note("Nowa"))).Item1, Comments))!.OldContentRemains);
     }
 
+    /// <summary>Wartość bywa zapisana w polu nadrzędnym albo tylko w wyglądzie pola: też zostaje w podpisanej części.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Append_reports_old_value_kept_in_parent_field_or_only_in_appearance(bool inParent)
+    {
+        using var host = new TestHost();
+        var forms = host.Get<IFormService>();
+        var pdf = await forms.SetValuesAsync(SamplePdfFactory.WithForm(), new Dictionary<string, string> { ["imie"] = "Jan Tajny" });
+        pdf = PdfSharpEdit.Modify(pdf, d =>
+        {
+            var fields = d.Internals.Catalog.Elements.GetDictionary("/AcroForm")!.Elements.GetArray("/Fields")!;
+            int i = Enumerable.Range(0, fields.Elements.Count).First(k => fields.Elements.GetDictionary(k)!.Elements.GetString("/T") == "imie");
+            var field = fields.Elements.GetDictionary(i)!;
+            field.Elements.Remove("/V");
+            if (!inParent) return;
+            field.Elements.Remove("/AP");
+            var parent = new PdfSharp.Pdf.PdfDictionary(d);
+            parent.Elements["/T"] = new PdfSharp.Pdf.PdfString("grupa");
+            parent.Elements["/V"] = new PdfSharp.Pdf.PdfString("Jan Tajny");
+            parent.Elements["/Kids"] = new PdfSharp.Pdf.PdfArray(d, field.Reference!);
+            d.Internals.AddObject(parent);
+            field.Elements["/Parent"] = parent.Reference!;
+            fields.Elements[i] = parent.Reference!;
+        });
+        var signed = await SignAsync(host, pdf);
+        var name = inParent ? "grupa.imie" : "imie";
+        var edited = await forms.SetValuesAsync(signed, new Dictionary<string, string> { [name] = "Ktoś" });
+        var result = await host.Get<ISignedAppendService>().TryAppendAsync(signed, null, edited, Forms);
+        Assert.NotNull(result);
+        Assert.True(result.OldContentRemains);
+    }
+
     [Fact]
     public async Task Save_question_warns_that_replaced_value_can_be_recovered()
     {

@@ -142,10 +142,10 @@ public sealed class SignedAppender : ISignedAppendService
                     if (_signed.Resolve(old.Dictionary["V"]) is CosDictionary != _edited.Resolve(now.Dictionary["V"]) is CosDictionary) throw new NotAllowedException();
                     continue;
                 }
-                bool changed = Update(old.Reference, old.Dictionary, now.Dictionary);
+                bool changed = Update(old.Reference, old.Dictionary, now.Dictionary, old.FieldType);
                 for (int i = 0; i < old.Widgets.Count; i++)
                     if (!old.Widgets[i].Equals(old.Reference))
-                        changed |= Update(old.Widgets[i], _signed.ResolveDict(old.Widgets[i])!, _edited.ResolveDict(now.Widgets[i])!);
+                        changed |= Update(old.Widgets[i], _signed.ResolveDict(old.Widgets[i])!, _edited.ResolveDict(now.Widgets[i])!, old.FieldType);
                 if (changed && locked(old.FullName)) throw new NotAllowedException();
             }
             if (_changes > 0) KeepAppearances();
@@ -163,20 +163,52 @@ public sealed class SignedAppender : ISignedAppendService
             _update.Set(_signed.CatalogReference, catalog);
         }
 
-        private bool Update(CosReference? reference, CosDictionary before, CosDictionary after)
+        private bool Update(CosReference? reference, CosDictionary before, CosDictionary after, string? fieldType)
         {
             foreach (var key in before.Keys.Union(after.Keys))
                 if (!Links.Contains(key) && !FillKeys.Contains(key) && !Same(before[key], after[key], 0)) throw new NotAllowedException();
             var changed = FillKeys.Where(k => !Same(before[k], after[k], 0)).ToList();
             if (changed.Count == 0) return false;
             if (reference is null) throw new NotAllowedException();
-            // nazwy (stan pola wyboru) nie są treścią wpisaną przez użytkownika
-            OldContentRemains |= changed.Any(k => k is "V" or "RV" && _signed.Resolve(before[k]) is CosString { Bytes.Length: > 0 } or CosArray { Count: > 0 } or CosStream);
+            OldContentRemains |= changed.Any(k => k is "V" or "RV" && HadValue(before, k))
+                || (fieldType is "Tx" or "Ch" && changed.Contains("AP") && ShowedText(before["AP"]));
             var result = (CosDictionary)before.Clone();
             foreach (var key in changed) result[key] = after[key] is { } value ? Copy(value, 0) : null;
             _update.Set(reference, result);
             _changes++;
             return true;
+        }
+
+        /// <summary>Czy pole miało wpisaną treść, własną albo dziedziczoną z pola nadrzędnego. Nazwa (stan pola wyboru) nią nie jest.</summary>
+        private bool HadValue(CosDictionary field, string key)
+        {
+            var d = field;
+            for (int i = 0; i < 64; i++)
+            {
+                if (_signed.Resolve(d[key]) is { } value and not CosNull)
+                    return value is CosString { Bytes.Length: > 0 } or CosArray { Count: > 0 } or CosStream;
+                if (_signed.ResolveDict(d["Parent"]) is not { } parent) return false;
+                d = parent;
+            }
+            return true; // zapętlone drzewo pól: nie wiadomo, więc lepiej ostrzec
+        }
+
+        /// <summary>Czy zapisany wygląd pola rysował tekst (stara wartość bywa tylko tam). Nieczytelny wygląd liczy się jak tekst.</summary>
+        private bool ShowedText(CosObject? appearance)
+        {
+            var normal = _signed.Resolve(_signed.ResolveDict(appearance)?["N"]);
+            if (normal is CosDictionary states) return states.Entries.Any(e => _signed.Resolve(e.Value) is CosStream s && DrawsText(s));
+            return normal is CosStream stream && DrawsText(stream);
+        }
+
+        private bool DrawsText(CosStream stream)
+        {
+            try
+            {
+                var content = CosFilters.Decode(stream, _signed.Resolve).AsSpan();
+                return content.IndexOf("Tj"u8) >= 0 || content.IndexOf("TJ"u8) >= 0 || content.IndexOf("Do"u8) >= 0 || content.IndexOfAny((byte)'\'', (byte)'"') >= 0;
+            }
+            catch (Exception ex) when (ex is FormatException or NotSupportedException or InvalidDataException or PdfContentLimitException) { return true; }
         }
 
         /// <summary>Zmiany formularza zapisane poza polami: kolejność tabulacji i obliczeń.</summary>

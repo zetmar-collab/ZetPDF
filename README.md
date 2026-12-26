@@ -1,6 +1,6 @@
 # ZetPDF
 
-Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.4.0-test**.
+Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.4.1-test**.
 Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam łączy się z siecią tylko w jednym celu: raz dziennie pyta GitHub o nowszą wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia działają tylko na wyraźne polecenie użytkownika: pobranie aktualizacji, znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów.
 
 ## Pobieranie
