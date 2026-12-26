@@ -534,9 +534,14 @@ internal sealed class PagesCommands
         await ExecAsync(s, "Pages.Undo.Optimize", async (pdf, p, ct) =>
         {
             result = await _opt.OptimizeAsync(pdf, options, p, ct);
-            return result.Pdf;
+            return result.DamagedPages.Count > 0 ? pdf : result.Pdf;
         }, DocumentChangeKind.All, Modify, "Pages.Optimize.Title");
         if (result is null) return;
+        if (result.DamagedPages.Count > 0)
+        {
+            _dialogs.ShowMessage(_loc.Format("Pages.Optimize.Reverted", string.Join(", ", result.DamagedPages.Take(20).Select(p => p + 1))), T("Pages.Optimize.Title"), MessageSeverity.Warning);
+            return;
+        }
         double pct = result.SizeBefore > 0 ? 100.0 * (result.SizeBefore - result.SizeAfter) / result.SizeBefore : 0;
         _dialogs.ShowMessage(_loc.Format("Pages.Optimize.Report", Size(result.SizeBefore), Size(result.SizeAfter), Math.Round(pct, 1), result.ImagesRecompressed), T("Pages.Optimize.Title"));
     }

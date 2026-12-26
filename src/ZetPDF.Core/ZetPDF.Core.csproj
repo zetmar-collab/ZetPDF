@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ZetPDF.Core.Tests" />
+    <InternalsVisibleTo Include="ZetPDF.App.Tests" />
   </ItemGroup>
 </Project>

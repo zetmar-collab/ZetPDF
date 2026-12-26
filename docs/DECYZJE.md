@@ -304,3 +304,15 @@ Format: problem → decyzja → uzasadnienie. Decyzje oznaczone **[DO ZATWIERDZE
 - **Sieć lokalna:** po rozwiązaniu DNS zablokowane są 10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 0/8, 169.254/16, 192.0.0/24, 198.18/15, 224/4 i wyżej, fc00::/7, fe80::/10, ::1, ::, multicast; adresy IPv4 zapisane w IPv6 (::ffff:, NAT64 64:ff9b::/96, 6to4, ::a.b.c.d) są sprawdzane jako IPv4. Firmowe serwery OCSP bywają w LAN, więc okno potwierdzenia ma opcję „Zezwól na adresy w sieci lokalnej”, domyślnie wyłączoną i niezapamiętywaną. Obejmuje ona tylko sieci prywatne i 100.64/10, a pętli zwrotnej, adresów łącza i zarezerwowanych nie. Połączenia nie są używane ponownie, żeby połączenie zestawione ze zgodą nie posłużyło zapytaniu bez niej.
 - **TSA a sieć lokalna:** ta kontrola nie działa przy TSA i to świadoma decyzja: adres TSA wpisuje użytkownik w Ustawieniach, nie pochodzi z dokumentu, więc nie ma drogi, którą plik mógłby go wskazać, a firmowy serwer TSA w LAN jest typowy.
 
+## D-47. Aktualizacje programu
+- **Zmiana zasady „żadnej sieci bez polecenia”, na prośbę właściciela projektu.** Raz dziennie po starcie program pyta publiczne API GitHub o listę wydań. Opcja jest domyślnie włączona, wyłącznik jest w Ustawieniach, a polecenie „Sprawdź aktualizacje” działa zawsze.
+- **Zapytanie bez danych użytkownika:** nagłówek `User-Agent: ZetPDF`, bez wersji, bez ciasteczek. Brak sieci przy starcie nie pokazuje komunikatu.
+- **Zgoda przed pobraniem.** Instalator jest sprawdzany sumą SHA-256 z GitHub i uruchamiany dopiero po zwykłym zamknięciu programu, więc pytania o niezapisane dokumenty działają jak zawsze.
+- **Ryzyko, które zostaje:** suma pochodzi z tego samego konta co plik. Przed przejęciem konta ochroni dopiero podpis kodu certyfikatem wydawcy.
+
+## D-48. Dopisywanie zmian do podpisanego pliku
+- **Problem:** PDFsharp zapisuje cały plik od nowa i zmienia numery obiektów, więc każda zmiana unieważniała podpis.
+- **Rozwiązanie:** `SignedAppender` porównuje wynik edycji z podpisanym plikiem i dopisuje na końcu oryginału tylko różnice w polach i komentarzach. Oryginalne bajty zostają bez zmian.
+- **Ograniczenia podpisującego:** DocMDP, FieldMDP i `/Lock` są respektowane. Kolejność tabulacji i obliczeń nie może się zmienić.
+- **W razie wątpliwości odmowa.** Wynik jest przyjmowany tylko wtedy, gdy podpisy są nienaruszone, ponowne porównanie nie pokazuje różnic, a strony wyglądają tak samo jak w edytorze. Inaczej działa dotychczasowy pełny zapis z ostrzeżeniem.
+- **`/NeedAppearances` jest wyłączane przy dopisywaniu pól:** wygląd pól jest już gotowy, a z tą flagą czytnik rysowałby je po swojemu.

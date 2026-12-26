@@ -20,7 +20,7 @@ public sealed class OptimizerService : IOptimizerService
     // ------------------------------------------------------------------ optymalizacja
 
     public Task<OptimizeResult> OptimizeAsync(byte[] pdf, OptimizeOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default) =>
-        Task.Run(() =>
+        Task.Run(async () =>
         {
             long before = pdf.LongLength;
             using var doc = PdfIo.OpenModify(pdf);
@@ -34,6 +34,12 @@ public sealed class OptimizerService : IOptimizerService
             var after = PdfIo.Save(doc);
             // ponowny zapis może być większy (np. oryginał miał strumienie obiektów) – wtedy zostawiamy oryginał
             if (after.LongLength >= before && recompressed == 0 && !options.RemoveMetadata) after = pdf;
+            if (_renderer is not null && !ReferenceEquals(after, pdf))
+            {
+                // Optymalizacja nie może zmienić wyglądu: przy różnicy (np. usunięty potrzebny zasób) zostaje oryginał.
+                var damaged = await ZetPDF.Core.Documents.PageComparison.FindDifferentPagesAsync(_renderer, pdf, after, lossy: recompressed > 0, progress, ct).ConfigureAwait(false);
+                if (damaged.Count > 0) return new OptimizeResult(pdf, before, before, 0) { DamagedPages = damaged };
+            }
             progress?.Report(new OperationProgress(1));
             return new OptimizeResult(after, before, after.LongLength, recompressed);
         }, ct);
@@ -116,7 +122,12 @@ public sealed class OptimizerService : IOptimizerService
         return removed;
     }
 
-    /// <summary>Usuwa z zasobów stron XObjecty, czcionki i ExtGState, do których treść się nie odwołuje.</summary>
+    private static readonly string[] PrunedResources = { "/XObject", "/Font", "/ExtGState" };
+
+    /// <summary>
+    /// Usuwa z zasobów stron XObjecty, czcionki i ExtGState, do których nic się nie odwołuje. Podsłownik (np. /Font) bywa
+    /// wspólny dla wielu stron i formularzy, więc użycie jest sumowane według samego podsłownika, a usuwanie jest na końcu.
+    /// </summary>
     private static void RemoveUnusedResources(PdfDocument doc, CancellationToken ct)
     {
         var used = new Dictionary<PdfDictionary, HashSet<string>>(ReferenceEqualityComparer.Instance);
@@ -124,17 +135,53 @@ public sealed class OptimizerService : IOptimizerService
         {
             ct.ThrowIfCancellationRequested();
             if (PdfIo.GetDict(page, "/Resources") is not { } res) continue;
-            if (!used.TryGetValue(res, out var names)) used[res] = names = new HashSet<string>(StringComparer.Ordinal);
-            var content = PdfIo.ReadContent(page);
-            var lexer = new ContentLexer(content);
-            foreach (var t in lexer.Tokens())
-                if (t.Kind == TokenKind.Name) names.Add(lexer.Text(t));
+            var names = ContentNames(PdfIo.ReadContent(page));
+            foreach (var key in PrunedResources)
+            {
+                if (PdfIo.GetDict(res, key) is not { } sub) continue;
+                if (used.TryGetValue(sub, out var known)) known.UnionWith(names);
+                else used[sub] = new HashSet<string>(names, StringComparer.Ordinal);
+            }
         }
-        foreach (var (res, names) in used)
-            foreach (var key in new[] { "/XObject", "/Font", "/ExtGState" })
-                if (PdfIo.GetDict(res, key) is { } sub)
-                    foreach (var name in sub.Elements.Keys.ToArray())
-                        if (!names.Contains(name)) sub.Elements.Remove(name);
+        if (used.Count == 0) return;
+
+        // Treść poza stronami: formularze, wzorce kafelkowe i znaki Type3. Bez własnych /Resources korzystają z zasobów
+        // strony, na której są użyte – nie ustalamy której, więc ich nazwy chronią wpisy na wszystkich stronach.
+        var inherited = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var obj in doc.Internals.GetAllObjects().OfType<PdfDictionary>())
+        {
+            ct.ThrowIfCancellationRequested();
+            IEnumerable<PdfDictionary> streams;
+            if (obj.Stream is not null && (PdfIo.GetName(obj, "/Subtype") == "/Form" || PdfIo.GetNumber(obj.Elements["/PatternType"]) == 1)) streams = new[] { obj };
+            else if (PdfIo.GetDict(obj, "/CharProcs") is { } glyphs) streams = glyphs.Elements.Values.Select(PdfIo.Resolve).OfType<PdfDictionary>().ToList();
+            else continue;
+            var res = PdfIo.GetDict(obj, "/Resources");
+            var shared = res is null ? null : PrunedResources.Select(k => PdfIo.GetDict(res, k)).Where(s => s is not null && used.ContainsKey(s)).ToList();
+            if (shared is { Count: 0 }) continue;
+            foreach (var stream in streams)
+            {
+                var names = ContentNames(PdfIo.StreamData(stream));
+                if (shared is null) inherited.UnionWith(names);
+                else foreach (var sub in shared) used[sub!].UnionWith(names);
+            }
+        }
+        // Domyślne zasoby formularza (/DR) są używane przez /DA pól, nie przez treść.
+        if (PdfIo.GetDict(doc.Internals.Catalog, "/AcroForm") is { } acro && PdfIo.GetDict(acro, "/DR") is { } dr)
+            foreach (var key in PrunedResources)
+                if (PdfIo.GetDict(dr, key) is { } sub) used.Remove(sub);
+
+        foreach (var (sub, names) in used)
+            foreach (var name in sub.Elements.Keys.ToArray())
+                if (!names.Contains(name) && !inherited.Contains(name)) sub.Elements.Remove(name);
+    }
+
+    private static HashSet<string> ContentNames(byte[] content)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var lexer = new ContentLexer(content);
+        foreach (var t in lexer.Tokens())
+            if (t.Kind == TokenKind.Name) names.Add(lexer.Text(t));
+        return names;
     }
 
     private static void CompressStreams(PdfDocument doc, CancellationToken ct)

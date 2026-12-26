@@ -278,7 +278,11 @@ public sealed record OptimizeOptions
     public bool RemoveMetadata { get; init; }
 }
 
-public sealed record OptimizeResult(byte[] Pdf, long SizeBefore, long SizeAfter, int ImagesRecompressed);
+public sealed record OptimizeResult(byte[] Pdf, long SizeBefore, long SizeAfter, int ImagesRecompressed)
+{
+    /// <summary>Strony (od 0), które po optymalizacji wyglądały inaczej. Niepusta lista = zmiany wycofano, <see cref="Pdf"/> to oryginał.</summary>
+    public IReadOnlyList<int> DamagedPages { get; init; } = Array.Empty<int>();
+}
 
 public interface ISanitizeService
 {

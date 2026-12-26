@@ -39,6 +39,8 @@ public interface IDocumentView : IDisposable
     FrameworkElement Element { get; }
 
     int PageCount { get; }
+    /// <summary>Strony (od 0), których nie da się odczytać (pusto przed wczytaniem widoku).</summary>
+    IReadOnlyList<int> DamagedPages => Array.Empty<int>();
     int CurrentPageIndex { get; }
     event EventHandler? CurrentPageChanged;
     void GoToPage(int pageIndex, PdfPoint? target = null);

@@ -1191,6 +1191,8 @@ public sealed class DocumentView : IDocumentView
         CommandManager.InvalidateRequerySuggested();
     }
 
+    public IReadOnlyList<int> DamagedPages => _doc?.DamagedPages ?? Array.Empty<int>();
+
     private static void BindingOperationsClear(TextBlock t) => System.Windows.Data.BindingOperations.ClearBinding(t, TextBlock.TextProperty);
 
     // ================================================================== Dispose

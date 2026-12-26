@@ -304,4 +304,5 @@ external links: {5}</value></data>
   <data name="Pages.Error.Rotation90" xml:space="preserve"><value>The rotation must be a multiple of 90°.</value></data>
   <data name="Pages.Error.InvalidOrder" xml:space="preserve"><value>Invalid page order.</value></data>
   <data name="Pages.Error.NoSources" xml:space="preserve"><value>No files were selected for merging.</value></data>
+  <data name="Pages.Optimize.Reverted" xml:space="preserve"><value>Optimization was undone: these pages would have looked different: {0}. The document was not changed.</value></data>
 </root>

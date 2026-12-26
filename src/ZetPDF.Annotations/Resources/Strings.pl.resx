@@ -321,4 +321,28 @@ Zapisać ten plik?</value></data>
   <data name="Annot.Recognize.SelectNone" xml:space="preserve"><value>Odznacz wszystkie</value></data>
   <data name="Annot.Undo.RecognizeFields" xml:space="preserve"><value>Rozpoznaj pola formularza</value></data>
   <data name="Annot.Recognize.Skipped" xml:space="preserve"><value>Pominięto strony przekraczające limity analizy (za dużo słów, linii lub kształtów): {0}.</value></data>
+  <data name="Annot.Batch.Title" xml:space="preserve"><value>Wypełnij seryjnie</value></data>
+  <data name="Annot.Batch.ChooseData" xml:space="preserve"><value>Wybierz arkusz z danymi</value></data>
+  <data name="Annot.Batch.Filter" xml:space="preserve"><value>Arkusze (XLSX, CSV)</value></data>
+  <data name="Annot.Batch.Summary" xml:space="preserve"><value>Wiersze: {0}. Kolumny dopasowane do pól formularza: {1} ({2}).</value></data>
+  <data name="Annot.Batch.Ignored" xml:space="preserve"><value>Kolumny bez pola o tej nazwie nie trafią do formularza: {0}.</value></data>
+  <data name="Annot.Batch.Folder" xml:space="preserve"><value>Folder na nowe pliki</value></data>
+  <data name="Annot.Batch.FolderSuffix" xml:space="preserve"><value>wypełnione</value></data>
+  <data name="Annot.Batch.NameColumn" xml:space="preserve"><value>Nazwy plików z kolumny</value></data>
+  <data name="Annot.Batch.NameNumber" xml:space="preserve"><value>(nazwa formularza i numer wiersza)</value></data>
+  <data name="Annot.Batch.Note" xml:space="preserve"><value>Każdy wiersz to osobny PDF. Istniejące pliki nie są nadpisywane, a otwarty dokument się nie zmienia. W kolumnach pól wyboru wpisz tak lub nie.</value></data>
+  <data name="Annot.Batch.Create" xml:space="preserve"><value>Utwórz pliki</value></data>
+  <data name="Annot.Batch.Done" xml:space="preserve"><value>Utworzono pliki: {0} z {1} wierszy, w folderze:
+{2}</value></data>
+  <data name="Annot.Batch.Cancelled" xml:space="preserve"><value>Przerwano. Utworzone dotąd pliki zostają w folderze:
+{0}</value></data>
+  <data name="Annot.Batch.RowProblem" xml:space="preserve"><value>wiersz {0}: wartości nie pasują do pól: {1}</value></data>
+  <data name="Annot.Batch.RowError" xml:space="preserve"><value>wiersz {0}: {1}</value></data>
+  <data name="Annot.Batch.More" xml:space="preserve"><value>i jeszcze {0}</value></data>
+  <data name="Annot.Batch.Signed" xml:space="preserve"><value>Ten dokument ma podpis cyfrowy. W nowych plikach podpis nie będzie ważny. Kontynuować?</value></data>
+  <data name="Annot.Batch.Error.Protected" xml:space="preserve"><value>Ten dokument jest chroniony hasłem. Najpierw usuń ochronę, bo nowe pliki powstałyby bez niej.</value></data>
+  <data name="Annot.Batch.Error.NoFields" xml:space="preserve"><value>W tym dokumencie nie ma pól formularza do wypełnienia.</value></data>
+  <data name="Annot.Batch.Error.NoMatch" xml:space="preserve"><value>Żaden nagłówek kolumny nie pasuje do pola formularza. Nazwij kolumny tak jak pola, na przykład: {0}.</value></data>
+  <data name="Annot.Batch.Error.NoTable" xml:space="preserve"><value>Pliku nie da się odczytać jako tabeli z wierszem nagłówków i co najmniej jednym wierszem danych.</value></data>
+  <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>Tabela ma za dużo wierszy. Limit to {0}.</value></data>
 </root>

@@ -90,10 +90,32 @@ public sealed class FullTextIndex
 
     // ------------------------------------------------------------------ budowanie
 
-    public Task<IndexBuildResult> BuildAsync(string folder, bool recursive, IProgress<OperationProgress>? progress = null, CancellationToken ct = default) =>
-        Task.Run(() => Build(folder, recursive, progress, ct), ct);
+    /// <summary>Jedna budowa naraz: aktualizacja na polecenie i odświeżanie w tle nie nadpisują sobie wyniku.</summary>
+    private readonly SemaphoreSlim _building = new(1, 1);
 
-    private IndexBuildResult Build(string folder, bool recursive, IProgress<OperationProgress>? progress, CancellationToken ct)
+    public async Task<IndexBuildResult> BuildAsync(string folder, bool recursive, IProgress<OperationProgress>? progress = null, CancellationToken ct = default)
+    {
+        await _building.WaitAsync(ct).ConfigureAwait(false);
+        try { return await Task.Run(() => Build(folder, recursive, progress, saveUnchanged: true, ct), ct).ConfigureAwait(false); }
+        finally { _building.Release(); }
+    }
+
+    /// <summary>Aktualizacja istniejącego indeksu. Null, gdy indeksu nie ma albo folder jest niedostępny (np. odłączony dysk): zapisany indeks zostaje.</summary>
+    public async Task<IndexBuildResult?> RefreshAsync(string folder, CancellationToken ct = default)
+    {
+        await _building.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() =>
+            {
+                var root = NormalizeFolder(folder);
+                return Directory.Exists(root) && Load(root) is { } index ? Build(root, index.Recursive, null, saveUnchanged: false, ct) : null;
+            }, ct).ConfigureAwait(false);
+        }
+        finally { _building.Release(); }
+    }
+
+    private IndexBuildResult Build(string folder, bool recursive, IProgress<OperationProgress>? progress, bool saveUnchanged, CancellationToken ct)
     {
         var root = NormalizeFolder(folder);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
@@ -145,7 +167,7 @@ public sealed class FullTextIndex
         int removed = old.Keys.Count(k => !files.Any(f => f.RelativePath.Equals(k, StringComparison.OrdinalIgnoreCase)));
         progress?.Report(new OperationProgress(1, null, paths.Count, paths.Count));
         var index = new FolderIndex(root, recursive, DateTime.UtcNow, files);
-        Save(index);
+        if (saveUnchanged || indexed > 0 || removed > 0) Save(index);
         return new IndexBuildResult(index, indexed, reused, removed, encrypted, failed);
     }
 
@@ -161,6 +183,11 @@ public sealed class FullTextIndex
         catch (UglyToad.PdfPig.Exceptions.PdfDocumentEncryptedException ex)
         {
             return new IndexedFile(relative, size, ticks, IndexedFileStatus.Encrypted, Array.Empty<string>(), ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ZetPDF.Core.Documents.PdfProbeIncompleteException)
+        {
+            // Plik mógł być tylko chwilowo zajęty: data 0 sprawia, że następna aktualizacja spróbuje ponownie, choć się nie zmienił.
+            return new IndexedFile(relative, size, 0, IndexedFileStatus.Error, Array.Empty<string>(), ex.Message);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
         {

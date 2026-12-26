@@ -171,6 +171,7 @@ internal sealed class SearchRedactDialog : DialogBase
         (SensitiveDataPattern.Pesel, "Edit.Redact.Pattern.Pesel"), (SensitiveDataPattern.Nip, "Edit.Redact.Pattern.Nip"),
         (SensitiveDataPattern.Email, "Edit.Redact.Pattern.Email"), (SensitiveDataPattern.PhonePl, "Edit.Redact.Pattern.Phone"),
         (SensitiveDataPattern.CardNumber, "Edit.Redact.Pattern.Card"), (SensitiveDataPattern.IbanPl, "Edit.Redact.Pattern.Iban"),
+        (SensitiveDataPattern.Regon, "Edit.Redact.Pattern.Regon"), (SensitiveDataPattern.IdCardPl, "Edit.Redact.Pattern.IdCard"),
     };
 
     private readonly Func<RedactionSearch, Task<IReadOnlyList<RedactionCandidate>>> _find;

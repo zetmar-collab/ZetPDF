@@ -511,4 +511,28 @@ Yes – with subfolders, No – this folder only.</value></data>
   <data name="Edit.AutoTag.Skipped.RenderChanged" xml:space="preserve"><value>Pages left untagged because tagging would change their appearance: {0}.</value></data>
   <data name="Edit.AutoTag.Note" xml:space="preserve"><value>This is a basic version: tables are not recognized, vector drawings are artifacts, figures have no alternative text, and form fields and links are not in the structure. The reading order follows the file and must be checked by hand.</value></data>
   <data name="Edit.AutoTag.Error.Render" xml:space="preserve"><value>Tagging changed the appearance of pages and was stopped. The document was not changed.</value></data>
+  <data name="Edit.Redact.Pattern.Regon" xml:space="preserve"><value>REGON (business number)</value></data>
+  <data name="Edit.Redact.Pattern.IdCard" xml:space="preserve"><value>Polish ID card</value></data>
+  <data name="Edit.Redact.CheckingText" xml:space="preserve"><value>Looking for pages without text</value></data>
+  <data name="Edit.Redact.OfferOcr" xml:space="preserve"><value>These pages have no text (scans, for example): {0}. The search will not cover them.
+
+Recognize the text on these pages now?</value></data>
+  <data name="Edit.Redact.Report.Title" xml:space="preserve"><value>Redaction Report</value></data>
+  <data name="Edit.Redact.Report.Progress" xml:space="preserve"><value>Checking the redacted document</value></data>
+  <data name="Edit.Redact.Report.Summary" xml:space="preserve"><value>Areas removed: {0}, pages: {1}.</value></data>
+  <data name="Edit.Redact.Report.Clean" xml:space="preserve"><value>The removed texts were not found anywhere else in the file.</value></data>
+  <data name="Edit.Redact.Report.NoText" xml:space="preserve"><value>The marked areas contained no text to check (images only).</value></data>
+  <data name="Edit.Redact.Report.Found" xml:space="preserve"><value>The same texts are still present elsewhere. Check whether they should be removed too:</value></data>
+  <data name="Edit.Redact.Report.List" xml:space="preserve"><value>Remaining texts</value></data>
+  <data name="Edit.Redact.Report.Item" xml:space="preserve"><value>“{0}” – {1}</value></data>
+  <data name="Edit.Redact.Report.ItemPage" xml:space="preserve"><value>“{0}” – {1}, page {2}</value></data>
+  <data name="Edit.Redact.Report.Pages" xml:space="preserve"><value>Not checked, because they have no text: pages {0}.</value></data>
+  <data name="Edit.Redact.Report.Attachments" xml:space="preserve"><value>Contents of attachments were not checked: {0}.</value></data>
+  <data name="Edit.Redact.Report.Place.PageText" xml:space="preserve"><value>page text</value></data>
+  <data name="Edit.Redact.Report.Place.Comment" xml:space="preserve"><value>comment or link</value></data>
+  <data name="Edit.Redact.Report.Place.FormField" xml:space="preserve"><value>form field</value></data>
+  <data name="Edit.Redact.Report.Place.Bookmark" xml:space="preserve"><value>bookmark</value></data>
+  <data name="Edit.Redact.Report.Place.Metadata" xml:space="preserve"><value>document properties</value></data>
+  <data name="Edit.Redact.Report.Place.Other" xml:space="preserve"><value>other file data</value></data>
+  <data name="Edit.Search.Refreshing" xml:space="preserve"><value>The index is still being updated with new files. Search again in a moment.</value></data>
 </root>

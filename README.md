@@ -1,7 +1,7 @@
 # ZetPDF
 
 Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.3.0-test**.
-Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam nie łączy się z siecią; wyjątki działają tylko na wyraźne polecenie użytkownika: znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów.
+Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam łączy się z siecią tylko w jednym celu: raz dziennie pyta GitHub o nowszą wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia działają tylko na wyraźne polecenie użytkownika: pobranie aktualizacji, znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów.
 
 ## Pobieranie
 
@@ -22,6 +22,10 @@ Pliki nie są podpisane cyfrowo, więc Windows SmartScreen może pokazać ostrze
 - Rozpoznawanie pól formularza, druk wsadowy i broszury, panel warstw, autozapis z odzyskiwaniem po awarii.
 - Podpisy długoterminowe (dane unieważnień w pliku), opcja domyślnie wyłączona.
 - Przywracanie ostatniej sesji, tryb nocny i sepia, skróty Alt+litera na wstążce, edycja pola tekstowego w miejscu, kolory zakładek, profile redakcji (także w Kreatorze działań), prostowanie skanów przed OCR, formularz zachowany przy scalaniu i wyodrębnianiu stron.
+- Aktualizacje: propozycja instalacji nowej wersji, pobranie dopiero po zgodzie, ze sprawdzeniem sumy kontrolnej.
+- Raport po redakcji, propozycja OCR przed redakcją skanów, wzorce REGON i numeru dowodu osobistego.
+- Seryjne wypełnianie formularza z pliku XLSX lub CSV; krok „Podpisz cyfrowo” w Kreatorze działań.
+- Dopisywanie wypełnionych pól i komentarzy do podpisanego pliku bez unieważniania podpisu; kontrola wyglądu stron po optymalizacji; przeniesienie czytelnych stron uszkodzonego pliku do nowego dokumentu; samoczynne odświeżanie indeksu folderu przy wyszukiwaniu.
 
 Ograniczenia opisuje [docs/OGRANICZENIA.md](docs/OGRANICZENIA.md), wyniki kontroli [docs/RAPORT_KONTROLI.md](docs/RAPORT_KONTROLI.md).
 

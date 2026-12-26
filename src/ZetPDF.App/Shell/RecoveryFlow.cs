@@ -10,7 +10,7 @@ namespace ZetPDF.App.Shell;
 
 /// <summary>
 /// Start programu: kopie odzyskiwania po procesach, które już nie działają → okno z listą (Odzyskaj / Odrzuć / Zdecyduj później).
-/// Odzyskany dokument od razu dostaje własną kopię autozapisu, dopiero potem znika kopia po awarii.
+/// Odzyskany dokument od razu dostaje własną kopię autozapisu, a kopia po awarii znika dopiero, gdy nowa jest na dysku.
 /// </summary>
 public sealed class RecoveryFlow
 {
@@ -58,8 +58,7 @@ public sealed class RecoveryFlow
         {
             var session = await ((DocumentManager)_documents).OpenRecoveredAsync(info, pdf, AskNewPassword);
             if (session is null) return false;
-            await _autoSave.SaveNowAsync();
-            store.Delete(info.Id);
+            await _autoSave.AdoptRecoveredAsync(session, info.Id);
             _shell.SetStatus(_loc.Format("Shell.Recovery.Status", info.DisplayName));
             return true;
         }

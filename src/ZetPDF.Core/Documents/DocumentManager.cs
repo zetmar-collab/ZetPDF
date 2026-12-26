@@ -142,6 +142,44 @@ public sealed class DocumentManager : IDocumentManager
         _log.LogInformation("Saved {File} ({Bytes} B)", target, bytes.Length);
     }
 
+    /// <summary>Plik z dopisanymi zmianami, gotowy do zapisu przez <see cref="SaveAppendedAsync"/>.</summary>
+    public sealed record AppendedDocument(byte[] Pdf, DocumentSnapshot Source);
+
+    /// <summary>Próbuje dopisać zmiany do podpisanego pliku tak, by podpisy zostały ważne. Null = nie da się (zwykłe pytanie przy zapisie).</summary>
+    public async Task<AppendedDocument?> TryAppendToSignedAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        if (session is not PdfDocumentSession s || s.FilePath is not { } path || !s.IsModified || !HasSignatures(s) || HasChangedOnDisk(s)) return null;
+        if (_services.GetService<ISignedAppendService>() is not { } appender || _overrides.TryGetValue(s, out _)) return null;
+        var snapshot = s.Current;
+        var edited = snapshot.GetSharedBytes();
+        SaveTransform[] transforms;
+        lock (_saveTransforms) transforms = _saveTransforms.ToArray();
+        foreach (var transform in transforms)
+        {
+            var copy = snapshot.GetBytes();
+            var output = await Task.Run(() => transform(s, copy, ct), ct);
+            if (output is not null && !output.AsSpan().SequenceEqual(edited)) return null; // np. spłaszczanie przy zapisie zmienia treść stron
+        }
+        byte[] signed;
+        try { signed = await File.ReadAllBytesAsync(path, ct); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        var result = await appender.TryAppendAsync(signed, s.SecurityInfo.Password, edited, s.ChangesSinceLoad, ct);
+        return result is null ? null : new AppendedDocument(result, snapshot);
+    }
+
+    /// <summary>Zapisuje plik z dopisanymi zmianami; podpisy zostają, a bieżącym stanem dokumentu staje się zapisany plik.</summary>
+    public async Task SaveAppendedAsync(IPdfDocumentSession session, AppendedDocument appended, CancellationToken ct = default)
+    {
+        var s = (PdfDocumentSession)session;
+        var target = s.FilePath!;
+        var plain = appended.Source.Encryption is null && !s.SecurityInfo.IsEncrypted ? appended.Pdf
+            : await (Renderer ?? throw new InvalidOperationException("Renderer is not available.")).RemoveSecurityAsync(appended.Pdf, s.SecurityInfo.Password ?? string.Empty, ct);
+        await _files.WriteAllBytesSafeAsync(target, appended.Pdf, keepBackup: false, ct);
+        _fileStates.AddOrUpdate(s, new FileState(FileStamp.Of(target), Signed: true));
+        await s.AdoptSavedAsync(appended.Source.Version, appended.Source.WithData(plain));
+        _log.LogInformation("Appended changes to signed {File} ({Bytes} B)", target, appended.Pdf.Length);
+    }
+
     // ------------------------------------------------------------------ stan pliku na dysku
 
     private readonly record struct FileStamp(long Length, long ModifiedUtcTicks)

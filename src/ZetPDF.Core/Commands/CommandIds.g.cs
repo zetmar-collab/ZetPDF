@@ -376,6 +376,8 @@ public static class CommandIds
         public const string ImportData = "Form.ImportData";
         /// <summary>Eksportuj dane / Export Data – moduł Annotations.</summary>
         public const string ExportData = "Form.ExportData";
+        /// <summary>Wypełnij seryjnie / Batch Fill – moduł Annotations.</summary>
+        public const string BatchFill = "Form.BatchFill";
         /// <summary>Resetuj formularz / Reset Form – moduł Annotations.</summary>
         public const string Reset = "Form.Reset";
         /// <summary>Pole kodu kreskowego / Barcode Field – moduł Annotations.</summary>
@@ -466,6 +468,8 @@ public static class CommandIds
         public const string Licenses = "Help.Licenses";
         /// <summary>Folder dziennika / Log Folder – moduł Shell.</summary>
         public const string OpenLogFolder = "Help.OpenLogFolder";
+        /// <summary>Sprawdź aktualizacje / Check for Updates – moduł Shell.</summary>
+        public const string CheckUpdates = "Help.CheckUpdates";
         /// <summary>O programie / About – moduł Shell.</summary>
         public const string About = "Help.About";
     }

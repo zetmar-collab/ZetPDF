@@ -227,7 +227,7 @@
   <data name="Security.Sign.TsaGroup" xml:space="preserve"><value>Znacznik czasu</value></data>
   <data name="Security.Sign.UseTsa" xml:space="preserve"><value>Dodaj znacznik czasu z serwera znacznika czasu (połączenie z Internetem)</value></data>
   <data name="Security.Sign.TsaInfo" xml:space="preserve"><value>Serwer: {0}</value></data>
-  <data name="Security.Sign.TsaNotConfigured" xml:space="preserve"><value>Nie ustawiono serwera znacznika czasu (Ustawienia). Bez niego ZetPDF nie łączy się z siecią.</value></data>
+  <data name="Security.Sign.TsaNotConfigured" xml:space="preserve"><value>Nie ustawiono serwera znacznika czasu (Ustawienia). Bez niego podpisywanie nie wymaga połączenia z siecią.</value></data>
   <data name="Security.Sign.SaveNote" xml:space="preserve"><value>Podpisany dokument zostanie zapisany do wskazanego pliku (podpis jest ostatnią operacją – późniejsze zmiany unieważniłyby podpis).</value></data>
   <data name="Security.Sign.SignButton" xml:space="preserve"><value>Podpisz</value></data>
   <data name="Security.Sign.Error.PfxPassword" xml:space="preserve"><value>Złe hasło PFX lub uszkodzony plik.</value></data>
@@ -377,4 +377,15 @@
   <data name="Security.LongTerm.AllowLocal" xml:space="preserve"><value>Zezwól na adresy w sieci lokalnej</value></data>
   <data name="Security.LongTerm.AllowLocal.Info" xml:space="preserve"><value>Domyślnie wyłączone i niezapamiętywane. Włącz tylko wtedy, gdy firmowy serwer unieważnień jest w sieci lokalnej: adresy pochodzą z certyfikatu, a spreparowany certyfikat mógłby kierować zapytania do Twojej sieci. Ten komputer i adresy łącza pozostają zablokowane.</value></data>
   <data name="Security.LongTerm.Connect" xml:space="preserve"><value>Połącz</value></data>
+  <data name="Security.Param.OcrPagesWithoutText" xml:space="preserve"><value>Najpierw rozpoznaj tekst na skanach</value></data>
+  <data name="Security.Action.Redact.NoMatches" xml:space="preserve"><value>Redakcja: nie znaleziono niczego z profilu.</value></data>
+  <data name="Security.Action.Redact.PagesWithoutText" xml:space="preserve"><value>Redakcja: nie przeszukano stron bez tekstu: {0}.</value></data>
+  <data name="Security.Action.Redact.Leftovers" xml:space="preserve"><value>Redakcja: ten sam tekst został w innych miejscach pliku ({0}).</value></data>
+  <data name="Security.Action.Redact.Attachments" xml:space="preserve"><value>Redakcja: nie sprawdzono zawartości załączników ({0}).</value></data>
+  <data name="Security.Action.Step.Sign" xml:space="preserve"><value>Podpisz cyfrowo</value></data>
+  <data name="Security.Action.Sign.Note" xml:space="preserve"><value>Certyfikat, hasło i powód podasz przy uruchomieniu działania. Nie są zapisywane. Podpis nie jest widoczny na stronie. Ten krok musi być ostatni.</value></data>
+  <data name="Security.Action.Error.SignNotLast" xml:space="preserve"><value>Krok „Podpisz cyfrowo” musi być ostatni, bo każdy późniejszy krok unieważniłby podpis.</value></data>
+  <data name="Security.Action.Error.NoCertificate" xml:space="preserve"><value>Nie wybrano certyfikatu do podpisu.</value></data>
+  <data name="Security.Action.Optimize.Reverted" xml:space="preserve"><value>Optymalizację wycofano, bo te strony wyglądałyby inaczej: {0}.</value></data>
+  <data name="Security.Sign.BatchNote" xml:space="preserve"><value>Każdy plik dostanie własny, niewidoczny podpis tym certyfikatem.</value></data>
 </root>

@@ -206,7 +206,7 @@ Konwencje kontraktów: indeksy stron 0-based; tekstowe zakresy stron („1-3,5�
 
 - `ISettingsService` (Core): `%APPDATA%\ZetPDF\settings.json` – `{"General": AppSettings, "Modules": {...}}`; zapis atomowy. Pola ogólne w `AppSettings` (język, motyw, tożsamość autora, powiększenie/układ, klawisze jednoliterowe, TSA, folder tymczasowy, poziomy Cofnij, ostatnie pliki, okno, QAT, próg OCR). Moduły: `GetModuleSettings<T>("Annotations")`.
 - `IAppPaths`: AppData (`signatures`, `stamps`, `actions`, `digital-ids`), LocalAppData (`logs`, `ocr`), Temp (`%TEMP%\ZetPDF\<pid>`, czyszczony przy wyjściu). `ZETPDF_HOME` przekierowuje wszystko (testy).
-- Dziennik: `%LOCALAPPDATA%\ZetPDF\logs\zetpdf-yyyyMMdd.log` (`ILogger<T>` z DI; retencja 14 dni). Żadnej telemetrii, żadnej sieci (wyjątek: TSA na żądanie użytkownika).
+- Dziennik: `%LOCALAPPDATA%\ZetPDF\logs\zetpdf-yyyyMMdd.log` (`ILogger<T>` z DI; retencja 14 dni). Żadnej telemetrii. Sieć bez polecenia użytkownika: tylko sprawdzanie wersji (`UpdateService`, D-47).
 
 ## 13. Konwencje kodu i nazw
 

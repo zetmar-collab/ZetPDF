@@ -284,7 +284,7 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Status.Zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Shell.About.Description" xml:space="preserve"><value>ZetPDF – a PDF document editor for Windows: viewing, commenting, editing, page organization, forms, OCR, protection and signatures. Test version.</value></data>
-  <data name="Shell.About.Privacy" xml:space="preserve"><value>Privacy: ZetPDF does not collect or send any data – no telemetry, no update checks, no network connections. The only exception is a signature timestamp (TSA) from the address you enter in Settings, used only on your request.</value></data>
+  <data name="Shell.About.Privacy" xml:space="preserve"><value>Privacy: ZetPDF does not collect or send any data – no telemetry, no accounts. On its own it connects to the network only to ask GitHub once a day for a new version (you can turn this off in Settings). Other connections (timestamps, certificate data, web page to PDF) happen only on your request.</value></data>
   <data name="Shell.About.Environment" xml:space="preserve"><value>Environment: {0}, {1}, {2}</value></data>
   <data name="Shell.About.Libraries" xml:space="preserve"><value>Open source libraries</value></data>
   <data name="Shell.About.Column.Name" xml:space="preserve"><value>Library</value></data>
@@ -440,4 +440,31 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Recovery.Status" xml:space="preserve"><value>Recovered: {0}. Save the document to keep the changes.</value></data>
   <data name="Shell.Recovery.NewPassword.Title" xml:space="preserve"><value>Protect recovered document</value></data>
   <data name="Shell.Recovery.NewPassword.Prompt" xml:space="preserve"><value>This document was password protected, but the protection could not be restored from the original file. Enter a new password to open it; it will be used when you save. Cancel keeps the recovery copy.</value></data>
+  <data name="Shell.Settings.CheckForUpdates" xml:space="preserve"><value>Check for new versions</value></data>
+  <data name="Shell.Settings.CheckForUpdates.Hint" xml:space="preserve"><value>Once a day after start, ZetPDF asks GitHub for a newer version. No information about you or your documents is sent. Nothing is downloaded or installed without your consent.</value></data>
+  <data name="Shell.Update.Title" xml:space="preserve"><value>ZetPDF Update</value></data>
+  <data name="Shell.Update.Checking" xml:space="preserve"><value>Checking for updates</value></data>
+  <data name="Shell.Update.None" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
+  <data name="Shell.Update.Available" xml:space="preserve"><value>ZetPDF {0} is available</value></data>
+  <data name="Shell.Update.Details" xml:space="preserve"><value>You have version {0}. The installer ({1} MB) will be downloaded from GitHub and its checksum verified. Then ZetPDF will close, asking about unsaved documents, and the installer will start.</value></data>
+  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>You have the portable version {0}. Download the new one from the project page and replace the program file.</value></data>
+  <data name="Shell.Update.Install" xml:space="preserve"><value>Download and Install</value></data>
+  <data name="Shell.Update.OpenPage" xml:space="preserve"><value>Open Download Page</value></data>
+  <data name="Shell.Update.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Shell.Update.Skip" xml:space="preserve"><value>Skip This Version</value></data>
+  <data name="Shell.Update.Notes" xml:space="preserve"><value>What's new</value></data>
+  <data name="Shell.Update.NoNotes" xml:space="preserve"><value>This version has no description.</value></data>
+  <data name="Shell.Update.Downloading" xml:space="preserve"><value>Downloading ZetPDF {0}</value></data>
+  <data name="Shell.Update.Error.Network" xml:space="preserve"><value>Could not connect to GitHub. Check your internet connection and try again.</value></data>
+  <data name="Shell.Update.Error.Invalid" xml:space="preserve"><value>The data received from GitHub is not valid or the downloaded file does not match its checksum. Nothing was installed.</value></data>
+  <data name="Shell.Update.Error.File" xml:space="preserve"><value>The installer could not be saved to disk.</value></data>
+  <data name="Cmd.Help.CheckUpdates" xml:space="preserve"><value>Check for Updates</value></data>
+  <data name="Shell.Save.SignedAppend" xml:space="preserve"><value>“{0}” contains digital signatures. Your changes (filled fields or comments) can be added at the end of the file. The signature then stays valid for the signed version, and readers will show that something was added later.</value></data>
+  <data name="Shell.Save.SignedAppendButton" xml:space="preserve"><value>Add and keep signature</value></data>
+  <data name="Shell.Status.CheckingSignature" xml:space="preserve"><value>Checking whether the changes can be added without invalidating the signature…</value></data>
+  <data name="Shell.Status.SavedAppended" xml:space="preserve"><value>Changes added to {0}, signature kept</value></data>
+  <data name="Shell.Damaged.Info" xml:space="preserve"><value>Some pages of “{0}” are damaged and cannot be read: {1}. The other pages work normally.</value></data>
+  <data name="Shell.Damaged.Offer" xml:space="preserve"><value>Some pages of “{0}” are damaged and cannot be read: {1}. Copy the other pages to a new document? The original file will not be changed.</value></data>
+  <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - readable pages</value></data>
+  <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Batch Fill</value></data>
 </root>

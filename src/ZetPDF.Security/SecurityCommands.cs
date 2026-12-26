@@ -59,7 +59,7 @@ internal sealed class SecurityCommands
         _registry.Register(CommandIds.File.ActionWizard, new Relay(() => Guard(() =>
         {
             var files = _documents.ActiveDocument?.FilePath is { } p ? new[] { p } : Array.Empty<string>();
-            Dialogs.ShowDialog(new ActionWizardWindow(_loc, _services.GetRequiredService<IActionWizard>(), Dialogs, files));
+            Dialogs.ShowDialog(new ActionWizardWindow(_loc, _services.GetRequiredService<IActionWizard>(), Dialogs, files, AskBatchSignature));
         })));
 
         _services.GetService<IPanelRegistry>()?.Register(new PanelDescriptor(PanelIds.Signatures, "Security.Panel.Title", "", 50, sp => _panel = new SignaturesPanel(sp)));
@@ -167,6 +167,21 @@ internal sealed class SecurityCommands
         var bytes = await _documents.GetBytesForSaveAsync(session);
         var enc = session.Current.Encryption;
         return (bytes, enc?.OwnerPassword, enc is null ? null : enc.UserPassword ?? enc.OwnerPassword);
+    }
+
+    /// <summary>Certyfikat i dane podpisu dla kroku „Podpisz cyfrowo” w Kreatorze działań (jedno okno na wszystkie pliki).</summary>
+    private SignRequest? AskBatchSignature()
+    {
+        var settings = Settings?.GetModuleSettings<SecurityModuleSettings>("Security") ?? new SecurityModuleSettings();
+        var tsa = Settings?.Current.TsaUrl ?? string.Empty;
+        var dlg = new SignDialog(_loc, Signatures, _services.GetRequiredService<IAppPaths>(), Dialogs, settings, tsa, hasRectangle: false, batch: true);
+        if (Dialogs.ShowDialog(dlg) != true || dlg.Certificate is null) return null;
+        Settings?.SetModuleSettings("Security", settings);
+        return new SignRequest
+        {
+            Certificate = new SigningCertificate(dlg.Source, dlg.Certificate, dlg.PfxPath),
+            Reason = dlg.Reason, Location = dlg.Location, ContactInfo = dlg.ContactInfo, TsaUrl = dlg.UseTsa ? tsa : null,
+        };
     }
 
     private string? AskTarget(IPdfDocumentSession session, string suffixKey)

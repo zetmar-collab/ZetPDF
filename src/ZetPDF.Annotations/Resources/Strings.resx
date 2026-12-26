@@ -321,4 +321,28 @@ Save this file?</value></data>
   <data name="Annot.Recognize.SelectNone" xml:space="preserve"><value>Clear all</value></data>
   <data name="Annot.Undo.RecognizeFields" xml:space="preserve"><value>Recognize form fields</value></data>
   <data name="Annot.Recognize.Skipped" xml:space="preserve"><value>Pages skipped because they exceed the analysis limits (too many words, lines or shapes): {0}.</value></data>
+  <data name="Annot.Batch.Title" xml:space="preserve"><value>Batch fill</value></data>
+  <data name="Annot.Batch.ChooseData" xml:space="preserve"><value>Choose a spreadsheet with data</value></data>
+  <data name="Annot.Batch.Filter" xml:space="preserve"><value>Spreadsheets (XLSX, CSV)</value></data>
+  <data name="Annot.Batch.Summary" xml:space="preserve"><value>Rows: {0}. Columns matched to form fields: {1} ({2}).</value></data>
+  <data name="Annot.Batch.Ignored" xml:space="preserve"><value>Columns without a matching field will not be used in the form: {0}.</value></data>
+  <data name="Annot.Batch.Folder" xml:space="preserve"><value>Folder for the new files</value></data>
+  <data name="Annot.Batch.FolderSuffix" xml:space="preserve"><value>filled</value></data>
+  <data name="Annot.Batch.NameColumn" xml:space="preserve"><value>File names from column</value></data>
+  <data name="Annot.Batch.NameNumber" xml:space="preserve"><value>(form name and row number)</value></data>
+  <data name="Annot.Batch.Note" xml:space="preserve"><value>Each row becomes a separate PDF. Existing files are not overwritten and the open document does not change. In check box columns enter yes or no.</value></data>
+  <data name="Annot.Batch.Create" xml:space="preserve"><value>Create files</value></data>
+  <data name="Annot.Batch.Done" xml:space="preserve"><value>Created {0} files from {1} rows in the folder:
+{2}</value></data>
+  <data name="Annot.Batch.Cancelled" xml:space="preserve"><value>Stopped. Files created so far stay in the folder:
+{0}</value></data>
+  <data name="Annot.Batch.RowProblem" xml:space="preserve"><value>row {0}: values do not fit these fields: {1}</value></data>
+  <data name="Annot.Batch.RowError" xml:space="preserve"><value>row {0}: {1}</value></data>
+  <data name="Annot.Batch.More" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Annot.Batch.Signed" xml:space="preserve"><value>This document is digitally signed. The signature will not be valid in the new files. Continue?</value></data>
+  <data name="Annot.Batch.Error.Protected" xml:space="preserve"><value>This document is protected with a password. Remove the protection first, otherwise the new files would not be protected.</value></data>
+  <data name="Annot.Batch.Error.NoFields" xml:space="preserve"><value>This document has no form fields to fill.</value></data>
+  <data name="Annot.Batch.Error.NoMatch" xml:space="preserve"><value>No column header matches a form field. Name the columns like the fields, for example: {0}.</value></data>
+  <data name="Annot.Batch.Error.NoTable" xml:space="preserve"><value>The file cannot be read as a table with a header row and at least one row of data.</value></data>
+  <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>The table has too many rows. The limit is {0}.</value></data>
 </root>

@@ -168,7 +168,10 @@ public enum SensitiveDataPattern
     PhonePl = 8,
     CardNumber = 16,
     IbanPl = 32,
-    All = Pesel | Nip | Email | PhonePl | CardNumber | IbanPl,
+    Regon = 64,
+    /// <summary>Seria i numer polskiego dowodu osobistego.</summary>
+    IdCardPl = 128,
+    All = Pesel | Nip | Email | PhonePl | CardNumber | IbanPl | Regon | IdCardPl,
 }
 
 public sealed record RedactionSearch
@@ -189,6 +192,26 @@ public sealed record RedactionApplyOptions
     public bool RemoveIntersectingAnnotations { get; init; } = true;
     /// <summary>Usuń metadane zawierające zredagowane frazy.</summary>
     public bool ScrubMetadata { get; init; } = true;
+}
+
+public enum RedactionLeftoverPlace { PageText, Comment, FormField, Bookmark, Metadata, Other }
+
+/// <summary>Zredagowany tekst, który nadal jest w innym miejscu pliku. PageIndex = -1, gdy miejsce nie należy do strony.</summary>
+public sealed record RedactionLeftover(string Text, RedactionLeftoverPlace Place, int PageIndex);
+
+/// <summary>Wynik kontroli po redakcji. Strony bez tekstu i załączniki nie dają się sprawdzić – są tylko wskazane.</summary>
+public sealed record RedactionReport(int Pages, int Areas, int Fragments, IReadOnlyList<RedactionLeftover> Leftovers,
+    IReadOnlyList<int> PagesNotChecked, int AttachmentsNotChecked)
+{
+    public bool IsClean => Leftovers.Count == 0 && PagesNotChecked.Count == 0 && AttachmentsNotChecked == 0;
+}
+
+public interface IRedactionVerifier
+{
+    /// <summary>Strony (od 0) z widoczną treścią, ale bez tekstu, np. skany – wyszukiwanie do redakcji ich nie obejmie.</summary>
+    Task<IReadOnlyList<int>> FindPagesWithoutTextAsync(byte[] pdf, CancellationToken ct = default);
+    /// <summary>Sprawdza, czy teksty zakryte oznaczeniami w <paramref name="before"/> nie zostały w pliku <paramref name="after"/>.</summary>
+    Task<RedactionReport> VerifyAsync(byte[] before, byte[] after, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
 }
 
 public interface IRedactionService

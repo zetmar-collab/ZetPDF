@@ -6,7 +6,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 - **Model pracy na dokumencie.** Cały plik jest trzymany w pamięci, a każda zmiana zapisuje go od nowa (tak działa Cofnij/Ponów). Przy bardzo dużych plikach (setki MB) każda edycja trwa dłużej; plik większy niż 1 GB jest odrzucany przy otwieraniu z komunikatem (bez wczytywania). Historia Cofnij ma budżet 256 MB na dokument – starsze kroki trafiają do folderu tymczasowego (dla plików zaszyfrowanych chronione DPAPI).
 - **PDFsharp zostaje na wersji 6.2.4** (nowsze mają licencję AGPL), więc poprawki tej biblioteki z nowszych wersji nie trafią do programu.
-- **Program nie łączy się z siecią.** Jedyny wyjątek to znacznik czasu podpisu (TSA) pod adresem wpisanym przez użytkownika – wysyłany jest tylko skrót SHA-256. Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
+- **Sieć.** Sam z siebie program łączy się tylko z GitHub, raz dziennie, żeby sprawdzić, czy jest nowsza wersja (wyłącznik w Ustawieniach, D-47). Pozostałe połączenia są na polecenie użytkownika: pobranie aktualizacji, znacznik czasu podpisu (wysyłany jest tylko skrót SHA-256), strona WWW do PDF i dane unieważnień certyfikatów. Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
 - **Okna wyboru plików i folderów** są systemowe – ich język i motyw zależą od Windows, nie od ustawień ZetPDF.
 - **Interfejs nie był przeklikany ręcznie na pulpicie** (sesja Windows była zablokowana w czasie budowy i kontroli). Sprawdzono go testami automatycznymi, renderem okien do PNG (`ZetPDF.exe --diag-screenshots`) i uruchomieniem exe z plikami (szczegóły w `docs\RAPORT_KONTROLI.md`).
 
@@ -143,7 +143,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 ## 21. Podpisy cyfrowe i znacznik czasu (etap 2.9)
 
 - Format `adbe.pkcs7.detached`, SHA-256; brak profilu PAdES-B-B i danych długoterminowej weryfikacji (LTV).
-- Wcześniejsze podpisy zostają ważne tylko wtedy, gdy dokument nie był zmieniany od otwarcia (każda edycja w ZetPDF to pełny zapis, który – zgodnie z prawdą – unieważnia podpisy).
+- Wcześniejsze podpisy zostają ważne, gdy dokument nie był zmieniany od otwarcia albo zmieniono tylko pola formularza i komentarze (patrz 31.5). Każda inna edycja to pełny zapis, który – zgodnie z prawdą – unieważnia podpisy.
 - Tekst widocznego podpisu jest rysowany konturami (nie da się go zaznaczyć).
 - Weryfikacja: łańcuch certyfikatów tylko z magazynów Windows, **bez sprawdzania unieważnień** (CRL/OCSP wymagałyby sieci); „zmieniono po podpisaniu” nie rozróżnia zmian dozwolonych (DocMDP/FieldMDP). Format `adbe.x509.rsa_sha1` nieobsługiwany.
 - **Znacznika czasu z prawdziwym serwerem TSA nie testowano** (brak sieci) – tylko lokalna atrapa i nieosiągalny adres.
@@ -274,7 +274,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - Okno nie było oglądane na pulpicie.
 
 ### 28.5 PDF ze strony WWW
-- **Program nie łączy się sam z siecią, tylko na to polecenie i przy TSA.** Serwer strony zobaczy adres IP użytkownika, a Edge mimo wyłączonych usług w tle może wykonać własne połączenia, nad którymi ZetPDF nie ma kontroli. Lokalny plik HTML też może pobierać zasoby z internetu, jeśli się do nich odwołuje, i uruchamia swoje skrypty w przeglądarce.
+- **Połączenie powstaje tylko na to polecenie.** Serwer strony zobaczy adres IP użytkownika, a Edge mimo wyłączonych usług w tle może wykonać własne połączenia, nad którymi ZetPDF nie ma kontroli. Lokalny plik HTML też może pobierać zasoby z internetu, jeśli się do nich odwołuje, i uruchamia swoje skrypty w przeglądarce.
 - Wymaga Microsoft Edge (bez niej komunikat). Limit 2 minuty. Strony logowania, wyskakujące zgody na ciasteczka i treść ładowana dopiero po przewinięciu nie są obsługiwane; PDF pokazuje to, co widać po załadowaniu w świeżym profilu. Układ jak na wydruku, bez wyboru rozmiaru papieru. Pełne witryny (poziomy łączy z raportu Foxita) nie są obsługiwane.
 - Sprawdzono prawdziwą Edge tylko dla lokalnego pliku HTML z polskimi znakami i polską ścieżką (test). **Pobierania z internetu nie uruchamiano** w testach. Kończenie procesów przy limicie sprawdzono na procesach zastępczych (cmd, ping), a nie na prawdziwej Edge. Okno nie było oglądane na pulpicie.
 
@@ -340,3 +340,36 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - **Tryb nocny i sepia** (karta Widok): tylko podgląd na ekranie – miniatury, druk, migawka, eksport i plik mają oryginalne kolory. Tryb nocny odwraca jasność z zachowaniem odcienia, więc zdjęcia wyglądają nienaturalnie. Ustawienie jest wspólne dla wszystkich kart i zapamiętywane.
 - **Prostowanie przed OCR** (domyślnie włączone, `OcrOptions.Deskew`): kąt do ±5° dla całej strony; OCR zaznaczonego obszaru nie jest prostowany. Pozycje słów warstwy tekstu są przeliczane do układu strony jako prostokąty otaczające. Na prawdziwych skanach nie sprawdzano – tylko na stronach wygenerowanych i obróconych w teście.
 - **Profile redakcji** (okno Szukaj i redaguj, krok Kreatora „Redakcja według profilu”): zapisane w `settings.json` w profilu użytkownika Windows – frazy w profilu mogą same być danymi wrażliwymi. Krok Kreatora od razu stosuje redakcję (trwale), bez podglądu; limit 50 profili.
+
+## 31. Aktualizacje i funkcje z audytu (2026-12-26)
+
+### 31.1 Aktualizacje programu
+- Źródłem są publiczne wydania projektu na GitHub. Wydanie musi mieć plik `ZetPDF-Setup-<wersja>.exe` i podaną przez GitHub sumę SHA-256; inne są pomijane. Wersje testowe są proponowane tylko w wersji testowej.
+- **Instalator nie jest podpisany cyfrowo.** Suma kontrolna chroni przed uszkodzonym pobraniem, ale nie przed przejęciem konta, z którego pochodzą wydania. Windows może pokazać ostrzeżenie SmartScreen.
+- GitHub zobaczy adres IP użytkownika. Wersja programu i dane komputera nie są wysyłane.
+- Wersja przenośna tylko otwiera stronę pobierania; plik trzeba podmienić samodzielnie.
+- Sprawdzono na atrapie serwera. Prawdziwego pobrania z GitHub i instalacji nie wykonano.
+
+### 31.2 Raport po redakcji i OCR przed redakcją
+- Raport szuka zredagowanych fraz w tekście i danych pliku. Nie rozpoznaje treści obrazów, więc nie zastępuje obejrzenia dokumentu.
+- Wzorce REGON i numeru dowodu sprawdzają cyfrę kontrolną, ale przypadkowy ciąg cyfr też może ją spełnić. Listę trafień trzeba zatwierdzić.
+
+### 31.3 Kontrola po optymalizacji
+- Strony są porównywane w małej rozdzielczości (48 DPI). Drobne różnice, na przykład w cienkich liniach, mogą zostać niezauważone. Przy różnicy wynik jest odrzucany w całości.
+
+### 31.4 Uszkodzone pliki
+- Program proponuje nowy dokument z czytelnych stron. Zakładki i działanie pól formularza nie są przenoszone. Dla plików zabezpieczonych pokazuje tylko numery nieczytelnych stron.
+
+### 31.5 Dopisywanie zmian do podpisanego pliku
+- Dotyczy wypełnionych pól i komentarzy, w granicach ustawionych przez podpisującego (DocMDP, FieldMDP). Przy każdej innej zmianie albo wątpliwości program wraca do pełnego zapisu z ostrzeżeniem.
+- Poprawność podpisu po dopisaniu sprawdza sam ZetPDF. Wyniku nie sprawdzano w programie Adobe Acrobat.
+
+### 31.6 Seryjne wypełnianie formularzy
+- Nagłówek kolumny musi być nazwą pola. Z XLSX czytany jest pierwszy arkusz, z ostatnio zapisanymi wynikami formuł. Limity: 20 000 wierszy i 1000 kolumn. Dawny format XLS nie jest obsługiwany.
+- Pola podpisu i przyciski są pomijane. Dokument chroniony hasłem jest odrzucany, a podpis z wzoru nie jest ważny w nowych plikach.
+
+### 31.7 Krok „Podpisz cyfrowo”
+- Musi być ostatni. Podpis jest niewidoczny na stronie i nie ma danych długoterminowych. Karta kryptograficzna może pytać o PIN przy każdym pliku.
+
+### 31.8 Odświeżanie indeksu
+- Folder jest sprawdzany przy wyszukiwaniu, najwyżej raz na 30 sekund. Wyszukiwanie czeka do 3 sekund, potem pokazuje wyniki z dotychczasowego indeksu i informację, że trwa uzupełnianie. Między wyszukiwaniami nic się nie dzieje.

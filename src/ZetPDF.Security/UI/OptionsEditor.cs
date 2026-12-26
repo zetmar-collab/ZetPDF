@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using ZetPDF.Core.Contracts;
+using ZetPDF.Security.Actions;
 using ZetPDF.Core.Theming;
 
 namespace ZetPDF.Security.UI;
@@ -39,6 +40,12 @@ internal static class OptionsEditor
             grid.Children.Add(label);
             grid.Children.Add(editor);
             row++;
+        }
+        if (options is SignStepOptions)
+        {
+            var note = Ui.Plain(loc["Security.Action.Sign.Note"], secondary: true); // certyfikat i powód: przy uruchomieniu
+            Grid.SetColumnSpan(note, 2);
+            grid.Children.Add(note);
         }
         return grid;
     }

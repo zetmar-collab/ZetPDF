@@ -52,7 +52,7 @@ internal sealed class SignDialog : SecurityDialog
     private readonly string _tsaUrl;
 
     public SignDialog(ILocalizationService loc, ISignatureService signatures, IAppPaths paths, IDialogService dialogs, SecurityModuleSettings settings,
-        string tsaUrl, bool hasRectangle) : base(loc, "Security.Sign.Title", 560)
+        string tsaUrl, bool hasRectangle, bool batch = false) : base(loc, "Security.Sign.Title", 560)
     {
         _signatures = signatures;
         _paths = paths;
@@ -120,7 +120,7 @@ internal sealed class SignDialog : SecurityDialog
         foreach (var c in new[] { _showName, _showDate, _showReason, _showLocation }) { c.Margin = new Thickness(0, 3, 14, 3); showRow.Children.Add(c); }
         appearance.Children.Add(showRow);
         appearance.Children.Add(Form((Ui.Text(loc, "Security.Sign.Image"), imageRow)));
-        body.Children.Add(Ui.Group(loc, "Security.Sign.AppearanceGroup", appearance));
+        if (!batch) body.Children.Add(Ui.Group(loc, "Security.Sign.AppearanceGroup", appearance)); // seryjnie podpis jest niewidoczny
         var tsaPanel = new StackPanel();
         tsaPanel.Children.Add(_useTsa);
         tsaPanel.Children.Add(tsaInfo);
@@ -130,8 +130,9 @@ internal sealed class SignDialog : SecurityDialog
         longTermPanel.Children.Add(_archive);
         longTermPanel.Children.Add(Ui.Plain(loc["Security.Sign.LongTerm.Info"], secondary: true));
         longTermPanel.Children.Add(Form((Ui.Text(loc, "Security.Sign.LongTerm.ExtraUrls"), _extraUrls)));
-        body.Children.Add(Ui.Group(loc, "Security.Sign.LongTerm.Group", longTermPanel));
-        body.Children.Add(Ui.Plain(loc["Security.Sign.SaveNote"], secondary: true));
+        // Dane długoterminowe wymagają zgody na adresy z każdego pliku osobno.
+        if (!batch) body.Children.Add(Ui.Group(loc, "Security.Sign.LongTerm.Group", longTermPanel));
+        body.Children.Add(Ui.Plain(loc[batch ? "Security.Sign.BatchNote" : "Security.Sign.SaveNote"], secondary: true));
         SetBody(body);
         AddOkCancel("Security.Sign.SignButton");
         _pfxPassword.IsEnabled = (_identity.SelectedItem as IdentityItem)?.PfxPath is not null;

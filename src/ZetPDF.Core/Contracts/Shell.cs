@@ -269,6 +269,12 @@ public sealed class AppSettings
     /// <summary>Pliki otwarte przy ostatnim zamknięciu (tylko gdy <see cref="RestoreSession"/>).</summary>
     public List<SessionEntry> LastSession { get; set; } = new();
 
+    /// <summary>Raz dziennie po starcie zapytaj GitHub o nowszą wersję programu.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+    public DateTime? LastUpdateCheckUtc { get; set; }
+    /// <summary>Wersja, której użytkownik nie chce (nie proponuj jej po starcie).</summary>
+    public string? SkippedUpdateVersion { get; set; }
+
     public const int MinUndoLevels = 1, MaxUndoLevels = 500, MinRecentFiles = 1, MaxRecentFilesLimit = 50;
     public const int MinAutoSaveMinutes = 1, MaxAutoSaveMinutes = 120;
 

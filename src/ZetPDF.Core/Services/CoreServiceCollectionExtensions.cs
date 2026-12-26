@@ -37,6 +37,7 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IDocumentManager, DocumentManager>();
         services.AddSingleton<IMetadataService, MetadataService>();
         services.AddSingleton<AutoSaveService>();
+        services.AddSingleton(_ => new UpdateService());
         return services;
     }
 }

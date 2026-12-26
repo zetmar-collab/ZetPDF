@@ -80,6 +80,7 @@ public sealed class DocumentActions
     public async Task<bool> SaveAsync(IPdfDocumentSession d)
     {
         if (d.FilePath is null) return await SaveAsAsync(d);
+        if (await TryAppendAsync(d) is { } appended) return appended;
         switch (ConfirmOverwriteOwnFile(d))
         {
             case OverwriteDecision.Cancel: return false;
@@ -116,6 +117,7 @@ public sealed class DocumentActions
         // Wskazanie w oknie „Zapisz jako” tego samego pliku to zwykły zapis – te same ostrzeżenia (zmiana na dysku, podpisy).
         if (d.FilePath is { } own && string.Equals(Path.GetFullPath(own), full, StringComparison.OrdinalIgnoreCase))
         {
+            if (await TryAppendAsync(d) is { } appended) return appended;
             switch (ConfirmOverwriteOwnFile(d))
             {
                 case OverwriteDecision.Cancel: return false;
@@ -134,6 +136,48 @@ public sealed class DocumentActions
         {
             _shell.SetStatus(null);
             _dialogs.ShowError(ex, path);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Podpisany plik, a zmiany to tylko wypełnione pola i komentarze: propozycja dopisania ich z zachowaniem podpisu.
+    /// Null = nie dotyczy, dalej zwykły zapis z ostrzeżeniem.
+    /// </summary>
+    private async Task<bool?> TryAppendAsync(IPdfDocumentSession d)
+    {
+        if (_documents is not Core.Documents.DocumentManager dm || !d.IsModified || !dm.HasSignatures(d)) return null;
+        try
+        {
+            _shell.SetStatus(_loc["Shell.Status.CheckingSignature"]);
+            var appended = await dm.TryAppendToSignedAsync(d);
+            _shell.SetStatus(null);
+            if (appended is null) return null;
+            if (_dialogs is DialogService ds)
+            {
+                switch (ds.AskSaveSignedAppend(d.DisplayName))
+                {
+                    case DialogService.SignedAppendAnswer.SaveCopy: return await SaveAsAsync(d);
+                    case DialogService.SignedAppendAnswer.Overwrite: return null;
+                    case DialogService.SignedAppendAnswer.Cancel: return false;
+                }
+            }
+            else
+            {
+                switch (_dialogs.AskYesNoCancel(_loc.Format("Shell.Save.SignedAppend", d.DisplayName)))
+                {
+                    case YesNoCancel.No: return null;
+                    case YesNoCancel.Cancel: return false;
+                }
+            }
+            await dm.SaveAppendedAsync(d, appended);
+            _shell.SetStatus(_loc.Format("Shell.Status.SavedAppended", d.DisplayName));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _shell.SetStatus(null);
+            _dialogs.ShowError(ex, d.FilePath);
             return false;
         }
     }

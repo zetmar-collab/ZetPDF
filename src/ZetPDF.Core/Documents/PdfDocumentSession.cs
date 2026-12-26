@@ -39,6 +39,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         _ui = SynchronizationContext.Current;
         _history = new UndoRedoHistory(this, storage, undoLimit);
         _savedVersion = startModified ? -1 : initial.Version;
+        ChangesSinceLoad = startModified ? DocumentChangeKind.All : DocumentChangeKind.None;
     }
 
     public Guid Id { get; } = Guid.NewGuid();
@@ -49,6 +50,9 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     public PdfSecurityInfo SecurityInfo { get; private set; }
     public DocumentPermissions Permissions { get; private set; }
     public IUndoRedoService History => _history;
+
+    /// <summary>Rodzaje zmian względem pliku na dysku (Cofnij ich nie odejmuje). Dla kopii odzyskanej i nowego dokumentu nieznane = wszystkie.</summary>
+    internal DocumentChangeKind ChangesSinceLoad { get; private set; }
 
     public event EventHandler<DocumentChangedEventArgs>? Changed;
     public event EventHandler? StateChanged;
@@ -74,6 +78,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
             wasModified = IsModified;
             _history.Push(input, result.Output, command.DescriptionKey, result.Kind, result.AffectedPages);
             _current = result.Output;
+            ChangesSinceLoad |= result.Kind;
         }
         finally
         {
@@ -122,6 +127,27 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         RaiseState();
     }
 
+    /// <summary>Po dopisaniu zmian do podpisanego pliku: bieżącym stanem jest dokładnie zapisany plik. False, gdy dokument zmienił się w trakcie zapisu.</summary>
+    internal async Task<bool> AdoptSavedAsync(long savedVersion, DocumentSnapshot saved)
+    {
+        await _editLock.WaitAsync();
+        try
+        {
+            if (_disposed || _current.Version != savedVersion) return false;
+            _current = saved;
+            _savedVersion = saved.Version;
+            ChangesSinceLoad = DocumentChangeKind.None;
+        }
+        finally
+        {
+            ReleaseEditLock();
+        }
+        // numery obiektów są inne niż przed zapisem, więc widoki i panele czytają komentarze i pola od nowa
+        Raise(new DocumentChangedEventArgs(DocumentChangeKind.Annotations | DocumentChangeKind.FormFields, null, DocumentChangeSource.Revert));
+        RaiseState();
+        return true;
+    }
+
     /// <summary>Przywróć / ponowne wczytanie: nowy stan bazowy, czyści historię.</summary>
     internal async Task ResetAsync(DocumentSnapshot snapshot, PdfSecurityInfo info, DocumentPermissions permissions, CancellationToken ct)
     {
@@ -133,6 +159,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
             _history.ClearInternal();
             _current = snapshot;
             _savedVersion = snapshot.Version;
+            ChangesSinceLoad = DocumentChangeKind.None;
             SecurityInfo = info;
             Permissions = permissions;
         }

@@ -29,6 +29,7 @@ public sealed class EditingModule : IFeatureModule
         services.AddSingleton<IConversionService>(sp => new ConversionService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<ILocalizationService>(), sp.GetService<Conversion.IOfficeConverter>()));
         services.AddSingleton<Conversion.IOfficeConverter, Conversion.OfficeComConverter>();
         services.AddSingleton<IRedactionService>(sp => new RedactionService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<ILocalizationService>()));
+        services.AddSingleton<IRedactionVerifier>(sp => new Redaction.RedactionVerifier(sp.GetRequiredService<IPdfRenderer>()));
         services.AddSingleton<IPdfAService>(sp => new PdfA.PdfAService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<ILocalizationService>()));
         services.AddSingleton<Scanning.IScannerBackend, Scanning.WiaScannerBackend>();
         services.AddSingleton<Conversion.IWebPdfPrinter>(sp => new Conversion.EdgePdfPrinter(sp.GetRequiredService<IAppPaths>().TempDirectory));

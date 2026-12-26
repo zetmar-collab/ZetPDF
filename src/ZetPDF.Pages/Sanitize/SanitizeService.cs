@@ -227,12 +227,11 @@ public sealed class SanitizeService : ISanitizeService
             {
                 ct.ThrowIfCancellationRequested();
                 var res = PdfIo.GetDict(page, "/Resources");
-                foreach (var c in PdfIo.ContentDicts(page).ToList())
-                {
-                    var data = PdfIo.StreamData(c);
-                    var nd = StripOptionalContent(data, res, off);
-                    if (!ReferenceEquals(nd, data)) PdfIo.SetStreamData(c, nd);
-                }
+                // Warstwa może zaczynać się w jednym strumieniu, a kończyć w innym, więc sprawdzamy całą treść strony. Wynik to nowy
+                // strumień tylko tej strony – dotychczasowe mogą być wspólne z innymi stronami.
+                var data = PdfIo.ReadContent(page);
+                var stripped = StripOptionalContent(data, res, off);
+                if (!ReferenceEquals(stripped, data)) page.Elements["/Contents"] = PdfIo.NewStream(doc, stripped).Reference!;
                 if (PdfIo.GetArray(page, "/Annots") is { } annots)
                     for (int i = annots.Elements.Count - 1; i >= 0; i--)
                         if (PdfIo.Resolve(annots.Elements[i]) is PdfDictionary a && IsHidden(a.Elements["/OC"], off)) annots.Elements.RemoveAt(i);
@@ -337,7 +336,8 @@ public sealed class SanitizeService : ISanitizeService
     {
         foreach (var f in AllFields(acro))
         {
-            f.Elements.Remove("/V");
+            // wartość ma kopie: domyślna (/DV), sformatowana (/RV) i zaznaczone pozycje listy (/I)
+            foreach (var key in new[] { "/V", "/DV", "/RV", "/I" }) f.Elements.Remove(key);
             if (f.Elements.ContainsKey("/AS")) f.Elements["/AS"] = new PdfName("/Off");
             // wygląd pól tekstowych/list zawiera starą wartość – usuwamy, czytnik odtworzy pusty
             var ft = PdfIo.GetName(f, "/FT");

@@ -46,8 +46,10 @@ Gdzie są dane
   - Zmienna środowiskowa ZETPDF_HOME=<folder> przenosi wszystkie te foldery (np. wersja przenośna, testy).
 
 Prywatność
-  - Brak telemetrii, brak sprawdzania aktualizacji, brak kont. Program nie łączy się sam z siecią.
-  - Trzy wyjątki, zawsze na Twoje polecenie:
+  - Brak telemetrii, brak kont.
+  - Raz dziennie po uruchomieniu program pyta GitHub, czy jest nowsza wersja (wyłączysz to w Ustawieniach).
+    GitHub zobaczy Twój adres IP. Pobranie i instalacja zaczynają się dopiero po Twojej zgodzie.
+  - Pozostałe połączenia, zawsze na Twoje polecenie:
     1) znacznik czasu podpisu cyfrowego (TSA) pod adresem, który sam wpiszesz w Ustawieniach – tylko wtedy,
        gdy zaznaczysz tę opcję przy podpisywaniu (wysyłany jest wyłącznie skrót SHA-256);
     2) polecenie Konwertuj > Ze strony WWW: po wpisaniu adresu i zatwierdzeniu w oknie stronę pobiera
@@ -115,8 +117,10 @@ Where data is stored
   - Environment variable ZETPDF_HOME=<folder> relocates all of them (portable use, tests).
 
 Privacy
-  - No telemetry, no update checks, no accounts. The program never connects to the network on its own.
-  - Three exceptions, always on your command: (1) the digital signature timestamp (TSA), see below;
+  - No telemetry, no accounts.
+  - Once a day after starting, the program asks GitHub if there is a newer version (you can turn this off in Settings).
+    GitHub will see your IP address. Download and installation start only after you agree.
+  - Other connections, always on your command: (1) the digital signature timestamp (TSA), see below;
     (2) Convert > From Web Page: after you enter an address and confirm in the window, the installed Microsoft Edge
     downloads the page (separate temporary profile, removed afterwards);
     (3) long-term signatures: an option in the signing window (off by default) and buttons in the Signatures panel download

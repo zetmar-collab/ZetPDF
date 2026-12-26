@@ -126,6 +126,10 @@
                         <CheckBox Content="{loc:Loc Shell.Settings.RestoreSession}" IsChecked="{Binding RestoreSession}" Margin="0,18,0,0"
                                   AutomationProperties.AutomationId="Shell.Settings.RestoreSession" />
                         <TextBlock Text="{loc:Loc Shell.Settings.RestoreSession.Hint}" Style="{StaticResource Hint}" />
+
+                        <CheckBox Content="{loc:Loc Shell.Settings.CheckForUpdates}" IsChecked="{Binding CheckForUpdates}" Margin="0,18,0,0"
+                                  AutomationProperties.AutomationId="Shell.Settings.CheckForUpdates" />
+                        <TextBlock Text="{loc:Loc Shell.Settings.CheckForUpdates.Hint}" Style="{StaticResource Hint}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

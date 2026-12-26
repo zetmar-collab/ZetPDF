@@ -24,6 +24,12 @@ public interface IPdfRenderer
     /// Zweryfikowane na PDFium 157 + AES-256 (patrz docs/ARCHITEKTURA.md).
     /// </summary>
     Task<byte[]> RemoveSecurityAsync(byte[] pdf, string password, CancellationToken ct = default);
+
+    /// <summary>
+    /// Nowy dokument z wybranych stron (od 0), numerowanych jak w widoku. Do ratowania uszkodzonych plików: PDFsharp po cichu pomija nieczytelne
+    /// strony, więc jego numery są inne. Zakładki i działanie pól formularza nie są przenoszone.
+    /// </summary>
+    Task<byte[]> CopyPagesAsync(byte[] pdf, IReadOnlyList<int> pages, CancellationToken ct = default) => throw new NotSupportedException();
 }
 
 public enum PdfProbeStatus { Ok, PasswordRequired, InvalidPassword, Corrupt }
@@ -45,6 +51,9 @@ public interface IRenderDocument : IDisposable
 
     /// <summary>Informacje o stronach (rozmiar, /Rotate) – wczytane przy otwarciu.</summary>
     IReadOnlyList<PageInfo> Pages { get; }
+
+    /// <summary>Strony (od 0), których nie da się odczytać: mają obraz zastępczy, bez tekstu i łączy.</summary>
+    IReadOnlyList<int> DamagedPages => Array.Empty<int>();
 
     /// <summary>Render strony lub jej fragmentu do BGRA (premultiplied), z anulowaniem.</summary>
     Task<RenderedBitmap> RenderPageAsync(int pageIndex, RenderRequest request, CancellationToken ct = default);
