@@ -178,6 +178,8 @@ public sealed class ActionWizard : IActionWizard
             {
                 var bytes = await PdfFileProbes.ReadVerifiedAsync(input, null, ct).ConfigureAwait(false);
                 if (PdfSecurityHelper.IsEncrypted(bytes)) throw new ActionStepException(Txt("Security.Action.Error.Encrypted"));
+                // Każdy krok po podpisie unieważniłby go, więc błąd jest przed zapisaniem czegokolwiek.
+                if (action.Steps.SkipLast(1).Any(x => x.StepType == ActionStepTypes.Sign)) throw new ActionStepException(Txt("Security.Action.Error.SignNotLast"));
                 int s = 0;
                 string? warning = null;
                 foreach (var step in action.Steps)
@@ -189,7 +191,27 @@ public sealed class ActionWizard : IActionWizard
                     {
                         var (converted, note) = await ApplyPdfAAsync(step, bytes, stepProgress, ct).ConfigureAwait(false);
                         bytes = converted;
-                        warning = note ?? warning;
+                        warning = Join(warning, note);
+                    }
+                    else if (step.StepType == ActionStepTypes.Redact)
+                    {
+                        var (redacted, note) = await ApplyRedactAsync(step, bytes, stepProgress, ct).ConfigureAwait(false);
+                        bytes = redacted;
+                        warning = Join(warning, note);
+                    }
+                    else if (step.StepType == ActionStepTypes.Optimize)
+                    {
+                        var optimized = await Require<IOptimizerService>().OptimizeAsync(bytes, ReadOptions<OptimizeOptions>(step), stepProgress, ct).ConfigureAwait(false);
+                        bytes = optimized.Pdf;
+                        if (optimized.DamagedPages.Count > 0)
+                            warning = Join(warning, string.Format(Culture, Txt("Security.Action.Optimize.Reverted"), string.Join(", ", optimized.DamagedPages.Take(20).Select(p => p + 1))));
+                    }
+                    else if (step.StepType == ActionStepTypes.Sign)
+                    {
+                        if (options.Signature is not { } request) throw new ActionStepException(Txt("Security.Action.Error.NoCertificate"));
+                        var password = action.Steps.LastOrDefault(x => x.StepType == ActionStepTypes.Encrypt) is { } e && ReadOptions<EncryptStepOptions>(e) is { } o
+                            ? string.IsNullOrEmpty(o.OwnerPassword) ? o.UserPassword : o.OwnerPassword : null;
+                        bytes = await Require<ISignatureService>().SignAsync(bytes, request, password, ct).ConfigureAwait(false);
                     }
                     else bytes = await ApplyStepAsync(step, bytes, Path.GetFileNameWithoutExtension(input), stepProgress, ct).ConfigureAwait(false);
                     s++;
@@ -225,6 +247,37 @@ public sealed class ActionWizard : IActionWizard
             PdfANotConverted.RemovesContent => "Security.Action.PdfA.RemovesContent",
             _ => "Security.Action.PdfA.RulesFailing",
         }));
+    }
+
+    private static string? Join(string? a, string? b) => a is null ? b : b is null ? a : a + " " + b;
+
+    /// <summary>Redakcja według profilu. Wsadu nikt nie ogląda, więc wszystko, co mogło zostać w pliku, trafia do raportu jako ostrzeżenie.</summary>
+    private async Task<(byte[] Pdf, string? Warning)> ApplyRedactAsync(ActionStep step, byte[] pdf, IProgress<OperationProgress>? progress, CancellationToken ct)
+    {
+        var o = ReadOptions<RedactStepOptions>(step);
+        var profile = Require<ZetPDF.Core.Services.RedactionProfileStore>().Find(o.Profile)
+            ?? throw new ActionStepException(string.Format(Culture, Txt("Security.Action.Error.NoProfile"), o.Profile));
+        var redaction = Require<IRedactionService>();
+        var verifier = Require<IRedactionVerifier>();
+        string List(IEnumerable<int> pages) => string.Join(", ", pages.Take(20).Select(p => p + 1));
+        string? warning = null;
+        var scans = await verifier.FindPagesWithoutTextAsync(pdf, ct).ConfigureAwait(false);
+        if (scans.Count > 0 && o.OcrPagesWithoutText && _services.GetService<IOcrService>() is { } ocr && await ocr.IsAvailableAsync(ct).ConfigureAwait(false))
+        {
+            pdf = await ocr.OcrDocumentAsync(pdf, new OcrOptions { Pages = scans }, progress, ct).ConfigureAwait(false);
+            scans = await verifier.FindPagesWithoutTextAsync(pdf, ct).ConfigureAwait(false);
+        }
+        if (scans.Count > 0) warning = string.Format(Culture, Txt("Security.Action.Redact.PagesWithoutText"), List(scans));
+
+        var found = await redaction.FindAsync(pdf, profile.ToSearch(), null, ct).ConfigureAwait(false);
+        if (found.Count == 0) return (pdf, Join(Txt("Security.Action.Redact.NoMatches"), warning));
+        var marked = await redaction.MarkAsync(pdf, found.Select(c => new RedactionMark(c.PageIndex, c.Quads)).ToList(), ct).ConfigureAwait(false);
+        var result = await redaction.ApplyAsync(marked, new RedactionApplyOptions(), progress, ct).ConfigureAwait(false);
+        var report = await verifier.VerifyAsync(marked, result, null, ct).ConfigureAwait(false);
+        if (report.Leftovers.Count > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Leftovers"), report.Leftovers.Count));
+        if (report.AttachmentsNotChecked > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Attachments"), report.AttachmentsNotChecked));
+        if (report.DataNotChecked > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Data"), report.DataNotChecked));
+        return (result, warning);
     }
 
     /// <summary>Ścieżka wyniku: folder wyjściowy + nazwa + przyrostek; nigdy oryginał (chyba że zgoda) ani istniejący plik.</summary>
@@ -277,8 +330,6 @@ public sealed class ActionWizard : IActionWizard
                 }
             case ActionStepTypes.PageNumbers:
                 return await Require<IStampingService>().AddPageNumbersAsync(pdf, ReadOptions<PageNumberOptions>(step), ct).ConfigureAwait(false);
-            case ActionStepTypes.Optimize:
-                return (await Require<IOptimizerService>().OptimizeAsync(pdf, ReadOptions<OptimizeOptions>(step), progress, ct).ConfigureAwait(false)).Pdf;
             case ActionStepTypes.Flatten:
                 return await Require<IPageOperations>().FlattenAsync(pdf, ReadOptions<FlattenOptions>(step), progress, ct).ConfigureAwait(false);
             case ActionStepTypes.Ocr:
@@ -316,6 +367,8 @@ public sealed class ActionWizard : IActionWizard
 
     /// <summary>Czy działanie ma krok wymagający podania hasła przed uruchomieniem.</summary>
     public static bool NeedsPasswords(ActionDefinition action) => action.Steps.Any(s => s.StepType == ActionStepTypes.Encrypt);
+
+    public static bool NeedsSignature(ActionDefinition action) => action.Steps.Any(s => s.StepType == ActionStepTypes.Sign);
 
     /// <summary>Kopia działania z hasłami wstawionymi do kroków „Szyfruj” (tylko w pamięci, na czas uruchomienia).</summary>
     public static ActionDefinition WithPasswords(ActionDefinition action, string? user, string? owner) => action with

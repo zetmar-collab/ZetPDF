@@ -232,6 +232,7 @@
 | `Form.Design` Projektowanie | `Form.RecognizeFields` | Rozpoznaj pola formularza | Recognize Form Fields | Annotations (annotations-forms) | Button |  |  |
 | `Form.Data` Dane | `Form.ImportData` | Importuj dane | Import Data | Annotations (annotations-forms) | Button |  |  |
 | `Form.Data` Dane | `Form.ExportData` | Eksportuj dane | Export Data | Annotations (annotations-forms) | Button |  |  |
+| `Form.Data` Dane | `Form.BatchFill` | Wypełnij seryjnie | Batch Fill | Annotations (annotations-forms) | Button |  |  |
 | `Form.Data` Dane | `Form.Reset` | Resetuj formularz | Reset Form | Annotations (annotations-forms) | Button |  |  |
 
 ## Karta `Protect` – Ochrona / Protect
@@ -273,6 +274,7 @@
 | `Help.Main` Pomoc | `Help.Shortcuts` | Skróty klawiszowe | Keyboard Shortcuts | Shell (ui-shell) | Button | F1 |  |
 | `Help.Main` Pomoc | `Help.Licenses` | Licencje bibliotek | Third-party Licenses | Shell (ui-shell) | Button |  |  |
 | `Help.Main` Pomoc | `Help.OpenLogFolder` | Folder dziennika | Log Folder | Shell (ui-shell) | Button |  |  |
+| `Help.Main` Pomoc | `Help.CheckUpdates` | Sprawdź aktualizacje | Check for Updates | Shell (ui-shell) | Button |  |  |
 | `Help.Main` Pomoc | `Help.About` | O programie | About | Shell (ui-shell) | Button |  |  |
 
 ## Karta `FillSign` – Wypełnij i podpisz / Fill & Sign (kontekstowa)
@@ -312,11 +314,11 @@
 
 | Moduł | Agent | Liczba |
 |---|---|---|
-| Shell | ui-shell | 25 |
+| Shell | ui-shell | 26 |
 | Viewer | renderer-viewer | 39 |
 | Pages | pages-engine | 40 |
-| Annotations | annotations-forms | 57 |
+| Annotations | annotations-forms | 58 |
 | Editing | edit-convert-ocr | 37 |
 | Security | security-signatures | 13 |
 
-Razem: 211 poleceń, 12 kart, 46 grup.
+Razem: 213 poleceń, 12 kart, 46 grup.

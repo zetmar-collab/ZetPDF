@@ -131,6 +131,19 @@ public sealed record SignatureValidationResult
 
 public sealed record DigitalIdRequest(string Name, string Organization, string Email, int ValidityYears, string Password);
 
+/// <param name="OldContentRemains">Usunięty komentarz albo zastąpioną wartość pola nadal można odczytać z wcześniejszej części pliku.</param>
+public sealed record SignedAppendResult(byte[] Pdf, bool OldContentRemains);
+
+/// <summary>Dopisanie zmian na końcu podpisanego pliku, bez naruszania podpisanej treści.</summary>
+public interface ISignedAppendService
+{
+    /// <summary>
+    /// <paramref name="signedFile"/> z dopisanymi różnicami względem <paramref name="edited"/> (bez szyfrowania) albo null, gdy zmiany wykraczają poza
+    /// wypełnione pola i komentarze, zabrania ich podpis lub wynik nie przeszedł kontroli.
+    /// </summary>
+    Task<SignedAppendResult?> TryAppendAsync(byte[] signedFile, string? password, byte[] edited, DocumentChangeKind changes, CancellationToken ct = default);
+}
+
 public interface ISignatureService
 {
     /// <summary>Podpisuje KOŃCOWE bajty (już zaszyfrowane, jeśli trzeba – IDocumentManager.GetBytesForSaveAsync). Zwraca podpisany plik.</summary>
@@ -191,6 +204,8 @@ public sealed record ActionRunOptions
     public required string OutputDirectory { get; init; }
     public string FileNameSuffix { get; init; } = string.Empty;
     public bool OverwriteExisting { get; init; }
+    /// <summary>Podpis dla kroku „Podpisz” (certyfikat, powód, znacznik czasu). Tylko w pamięci, na czas uruchomienia.</summary>
+    public SignRequest? Signature { get; init; }
 }
 
 /// <param name="Warning">Plik zapisany, ale z zastrzeżeniem (np. „Archiwizuj” nie mogło zrobić z niego PDF/A).</param>

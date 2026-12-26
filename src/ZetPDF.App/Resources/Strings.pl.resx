@@ -284,7 +284,7 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Status.Zoom" xml:space="preserve"><value>Powiększenie</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Wersja {0}</value></data>
   <data name="Shell.About.Description" xml:space="preserve"><value>ZetPDF – edytor dokumentów PDF dla Windows: przeglądanie, komentowanie, edycja, organizacja stron, formularze, OCR, ochrona i podpisy. Wersja testowa.</value></data>
-  <data name="Shell.About.Privacy" xml:space="preserve"><value>Prywatność: ZetPDF nie zbiera ani nie wysyła żadnych danych – brak telemetrii, brak sprawdzania aktualizacji, brak połączeń sieciowych. Jedyny wyjątek to znacznik czasu podpisu (TSA) pod adresem wpisanym przez Ciebie w Ustawieniach, użyty tylko na Twoje żądanie.</value></data>
+  <data name="Shell.About.Privacy" xml:space="preserve"><value>Prywatność: ZetPDF nie zbiera ani nie wysyła żadnych danych – brak telemetrii i kont. Sam łączy się z siecią tylko po to, by raz dziennie zapytać GitHub o nową wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia (znacznik czasu, dane certyfikatów, strona WWW do PDF) działają tylko na Twoje polecenie.</value></data>
   <data name="Shell.About.Environment" xml:space="preserve"><value>Środowisko: {0}, {1}, {2}</value></data>
   <data name="Shell.About.Libraries" xml:space="preserve"><value>Biblioteki open source</value></data>
   <data name="Shell.About.Column.Name" xml:space="preserve"><value>Biblioteka</value></data>
@@ -424,6 +424,8 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Settings.AutoSave" xml:space="preserve"><value>Automatycznie zapisuj kopie odzyskiwania zmienionych dokumentów</value></data>
   <data name="Shell.Settings.AutoSaveMinutes" xml:space="preserve"><value>Co ile minut (autozapis)</value></data>
   <data name="Shell.Settings.AutoSave.Hint" xml:space="preserve"><value>Kopie są szyfrowane dla Twojego konta Windows i istnieją tylko do zapisania lub zamknięcia dokumentu. Nie zastępują zapisu.</value></data>
+  <data name="Shell.Settings.RestoreSession" xml:space="preserve"><value>Otwieraj pliki z ostatniej sesji</value></data>
+  <data name="Shell.Settings.RestoreSession.Hint" xml:space="preserve"><value>Przy następnym uruchomieniu otworzą się pliki, które były otwarte przy zamykaniu programu, na tych samych stronach. Hasła nie są zapamiętywane.</value></data>
   <data name="Shell.Recovery.Title" xml:space="preserve"><value>Odzyskiwanie dokumentów</value></data>
   <data name="Shell.Recovery.Intro" xml:space="preserve"><value>ZetPDF nie został ostatnio zamknięty prawidłowo. Znaleziono niezapisane kopie tych dokumentów:</value></data>
   <data name="Shell.Recovery.Recover" xml:space="preserve"><value>Odzyskaj</value></data>
@@ -438,4 +440,32 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Recovery.Status" xml:space="preserve"><value>Odzyskano: {0}. Zapisz dokument, aby zachować zmiany.</value></data>
   <data name="Shell.Recovery.NewPassword.Title" xml:space="preserve"><value>Ochrona odzyskanego dokumentu</value></data>
   <data name="Shell.Recovery.NewPassword.Prompt" xml:space="preserve"><value>Ten dokument był chroniony hasłem, ale ochrony nie udało się odtworzyć z pliku oryginalnego. Podaj nowe hasło otwarcia; zostanie użyte przy zapisie. Anuluj zachowa kopię odzyskiwania.</value></data>
+  <data name="Shell.Settings.CheckForUpdates" xml:space="preserve"><value>Sprawdzaj nowe wersje programu</value></data>
+  <data name="Shell.Settings.CheckForUpdates.Hint" xml:space="preserve"><value>Raz dziennie po uruchomieniu ZetPDF pyta GitHub o nowszą wersję. Nie wysyła informacji o Tobie ani o dokumentach. Niczego nie pobiera ani nie instaluje bez Twojej zgody.</value></data>
+  <data name="Shell.Update.Title" xml:space="preserve"><value>Aktualizacja ZetPDF</value></data>
+  <data name="Shell.Update.Checking" xml:space="preserve"><value>Sprawdzanie aktualizacji</value></data>
+  <data name="Shell.Update.None" xml:space="preserve"><value>Masz najnowszą wersję ({0}).</value></data>
+  <data name="Shell.Update.Available" xml:space="preserve"><value>Jest nowa wersja: ZetPDF {0}</value></data>
+  <data name="Shell.Update.Details" xml:space="preserve"><value>Masz wersję {0}. Instalator ({1} MB) zostanie pobrany z GitHub, a jego suma kontrolna sprawdzona. Potem ZetPDF się zamknie, zapyta o niezapisane dokumenty i uruchomi instalator.</value></data>
+  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>Masz wersję przenośną {0}. Pobierz nową ze strony projektu i podmień plik programu.</value></data>
+  <data name="Shell.Update.Install" xml:space="preserve"><value>Pobierz i zainstaluj</value></data>
+  <data name="Shell.Update.OpenPage" xml:space="preserve"><value>Otwórz stronę pobierania</value></data>
+  <data name="Shell.Update.Later" xml:space="preserve"><value>Później</value></data>
+  <data name="Shell.Update.Skip" xml:space="preserve"><value>Pomiń tę wersję</value></data>
+  <data name="Shell.Update.Notes" xml:space="preserve"><value>Lista zmian</value></data>
+  <data name="Shell.Update.NoNotes" xml:space="preserve"><value>Ta wersja nie ma opisu.</value></data>
+  <data name="Shell.Update.Downloading" xml:space="preserve"><value>Pobieranie ZetPDF {0}</value></data>
+  <data name="Shell.Update.Error.Network" xml:space="preserve"><value>Nie udało się połączyć z GitHub. Sprawdź połączenie z internetem i spróbuj ponownie.</value></data>
+  <data name="Shell.Update.Error.Invalid" xml:space="preserve"><value>Dane z GitHub są nieprawidłowe albo pobrany plik nie zgadza się z sumą kontrolną. Niczego nie zainstalowano.</value></data>
+  <data name="Shell.Update.Error.File" xml:space="preserve"><value>Nie udało się zapisać instalatora na dysku.</value></data>
+  <data name="Cmd.Help.CheckUpdates" xml:space="preserve"><value>Sprawdź aktualizacje</value></data>
+  <data name="Shell.Save.SignedAppend" xml:space="preserve"><value>„{0}” zawiera podpisy cyfrowe. Twoje zmiany (wypełnione pola lub komentarze) można dopisać na końcu pliku. Podpis pozostanie wtedy ważny dla podpisanej wersji, a czytniki PDF pokażą, że coś dopisano później.</value></data>
+  <data name="Shell.Save.SignedAppendButton" xml:space="preserve"><value>Dopisz i zachowaj podpis</value></data>
+  <data name="Shell.Status.CheckingSignature" xml:space="preserve"><value>Sprawdzanie, czy zmiany można dopisać bez unieważnienia podpisu…</value></data>
+  <data name="Shell.Status.SavedAppended" xml:space="preserve"><value>Dopisano zmiany do {0}, podpis zachowany</value></data>
+  <data name="Shell.Damaged.Info" xml:space="preserve"><value>Nie da się odczytać części stron pliku „{0}”: {1}. Pozostałe strony działają normalnie.</value></data>
+  <data name="Shell.Damaged.Offer" xml:space="preserve"><value>Nie da się odczytać części stron pliku „{0}”: {1}. Przenieść pozostałe strony do nowego dokumentu? Oryginalny plik nie zostanie zmieniony.</value></data>
+  <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - czytelne strony</value></data>
+  <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Wypełnij seryjnie</value></data>
+  <data name="Shell.Save.SignedAppendOld" xml:space="preserve"><value>Uwaga: usunięte komentarze i zastąpione wartości pól nadal można odczytać z podpisanej części pliku. Aby usunąć je naprawdę, zapisz plik bez zachowania podpisu.</value></data>
 </root>

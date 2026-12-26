@@ -31,6 +31,28 @@ internal sealed class IndexController
     }
 
     public FullTextIndex Index { get; }
+    /// <summary>Ile wyszukiwanie czeka na odświeżenie, zanim pokaże wyniki z dotychczasowego indeksu.</summary>
+    internal TimeSpan RefreshWait { get; init; } = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
+    private readonly Dictionary<string, (Task Task, long Started)> _refreshes = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsRefreshing(string folder) => _refreshes.TryGetValue(folder, out var r) && !r.Task.IsCompleted;
+
+    /// <summary>Nowe, zmienione i usunięte pliki trafiają do indeksu przed wyszukiwaniem; duży zaległy zestaw dokańcza się w tle.</summary>
+    private async Task RefreshAsync(string folder, CancellationToken ct)
+    {
+        if (!_refreshes.TryGetValue(folder, out var refresh) || (refresh.Task.IsCompleted && Environment.TickCount64 - refresh.Started > RefreshInterval.TotalMilliseconds))
+        {
+            async Task Run()
+            {
+                try { await Index.RefreshAsync(folder); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException) { } // zostaje dotychczasowy indeks
+            }
+            _refreshes[folder] = refresh = (Run(), Environment.TickCount64);
+        }
+        await Task.WhenAny(refresh.Task, Task.Delay(RefreshWait, ct));
+        ct.ThrowIfCancellationRequested();
+    }
     private ILocalizationService L => _ctx.Loc;
 
     public void Register(ICommandRegistry? registry, IPanelRegistry? panels)
@@ -135,6 +157,7 @@ internal sealed class IndexController
         if (scope == SearchScope.FolderIndex)
         {
             if (folder is null) return (Array.Empty<FullTextHit>(), 0);
+            await RefreshAsync(folder, ct);
             return await Task.Run(() =>
             {
                 var index = Index.Load(folder) ?? throw new FileNotFoundException(L.Format("Edit.Index.Missing", folder));
@@ -197,10 +220,9 @@ internal sealed class IndexController
     /// <summary>Prostokąty (wiersze) n-tego wystąpienia frazy w tekście strony z PDFium; gdy brak – pierwszego.</summary>
     internal static IReadOnlyList<PdfRect> HitRects(PageText text, string query, TextSearchOptionsEx options, int occurrence)
     {
-        var positions = FullTextIndex.FindAll(text.Text, query, options);
-        if (positions.Count == 0) return Array.Empty<PdfRect>();
-        int start = positions[Math.Clamp(occurrence, 0, positions.Count - 1)];
-        int len = string.Join(' ', query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Length;
+        var spans = FullTextIndex.FindSpans(text.Text, query, options);
+        if (spans.Count == 0) return Array.Empty<PdfRect>();
+        var (start, len) = spans[Math.Clamp(occurrence, 0, spans.Count - 1)];
         var result = new List<PdfRect>();
         PdfRect? cur = null;
         for (int i = start; i < Math.Min(text.Chars.Count, start + len); i++)

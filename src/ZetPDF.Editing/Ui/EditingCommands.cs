@@ -520,13 +520,29 @@ internal sealed class EditingCommands
 
     private async Task SearchRedactAsync(IPdfDocumentSession session)
     {
+        if (!await OfferOcrBeforeRedactionAsync(session)) return;
         var svc = _ctx.Get<IRedactionService>();
         var pdf = session.Current.GetSharedBytes();
-        var dlg = new SearchRedactDialog(L, s => svc.FindAsync(pdf, s));
+        var dlg = new SearchRedactDialog(L, s => svc.FindAsync(pdf, s), _ctx.Get<ZetPDF.Core.Services.RedactionProfileStore>());
         if (_ctx.ShowDialog(dlg) != true) return;
         var marks = dlg.Selected.Select(c => new RedactionMark(c.PageIndex, c.Quads)).ToList();
         await _ctx.ExecuteAsync(session, "Edit.Undo.MarkRedaction", (b, _, ct) => svc.MarkAsync(b, marks, ct), DocumentChangeKind.Annotations);
         _ctx.Status(L.Format("Edit.Redact.MarkedCount", marks.Count));
+    }
+
+    /// <summary>Skanów bez tekstu wyszukiwanie nie obejmie: propozycja OCR tych stron. False = użytkownik przerwał.</summary>
+    private async Task<bool> OfferOcrBeforeRedactionAsync(IPdfDocumentSession session)
+    {
+        if (_ctx.Dialogs is not { } dialogs) return true;
+        IReadOnlyList<int> pages = Array.Empty<int>();
+        var pdf = session.Current.GetSharedBytes();
+        if (!await _ctx.RunAsync("Edit.Redact.CheckingText", async (_, ct) => pages = await _ctx.Get<IRedactionVerifier>().FindPagesWithoutTextAsync(pdf, ct))) return false;
+        if (pages.Count == 0) return true;
+        var answer = dialogs.AskYesNoCancel(L.Format("Edit.Redact.OfferOcr", RedactionReportDialog.Pages(pages)), L["Edit.Redact.Search.Title"]);
+        if (answer == YesNoCancel.Cancel) return false;
+        if (answer == YesNoCancel.Yes)
+            await RecognizeAndApplyAsync(session, new OcrOptions { Languages = _ctx.Settings.OcrLanguages, Pages = pages, SuspectThreshold = _ctx.SettingsService?.Current.OcrSuspectThreshold ?? 70 }, review: false);
+        return true;
     }
 
     private async Task ApplyRedactionsAsync(IPdfDocumentSession session)
@@ -536,10 +552,16 @@ internal sealed class EditingCommands
         var text = L.Format("Edit.Redact.Warning.Irreversible", marks.Values.Sum(v => v.Count), marks.Count);
         if (_ctx.Dialogs is { } d && !d.Confirm(text, L["Edit.Redact.Warning.Title"], MessageSeverity.Warning)) return;
         var svc = _ctx.Get<IRedactionService>();
-        await _ctx.ExecuteAsync(session, "Edit.Undo.ApplyRedactions", (pdf, p, ct) => svc.ApplyAsync(pdf, new RedactionApplyOptions(), p, ct),
+        var before = session.Current.GetSharedBytes();
+        bool applied = await _ctx.ExecuteAsync(session, "Edit.Undo.ApplyRedactions", (pdf, p, ct) => svc.ApplyAsync(pdf, new RedactionApplyOptions(), p, ct),
             DocumentChangeKind.PageContent | DocumentChangeKind.Annotations | DocumentChangeKind.FormFields | DocumentChangeKind.Metadata | DocumentChangeKind.Bookmarks,
             DocumentPermissions.ModifyContent, "Edit.Redact.Applying");
+        if (!applied) return;
         _ctx.Status(L["Edit.Redact.Applied"]);
+        var after = session.Current.GetSharedBytes();
+        RedactionReport? report = null;
+        await _ctx.RunAsync("Edit.Redact.Report.Progress", async (p, ct) => report = await _ctx.Get<IRedactionVerifier>().VerifyAsync(before, after, p, ct));
+        if (report is not null) _ctx.ShowDialog(new RedactionReportDialog(L, report));
     }
 
     /// <summary>Polecenie niezależne od aktywnego dokumentu (Utwórz…).</summary>

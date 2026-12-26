@@ -10,11 +10,13 @@ public static class SensitivePatterns
     // Kolejność = priorytet przy nakładaniu się trafień (wyższy wypiera niższy).
     public static readonly (SensitiveDataPattern Pattern, Regex Regex)[] All =
     {
-        (SensitiveDataPattern.IbanPl, new Regex(@"(?<![A-Za-z0-9])PL ?\d{2}(?:[ -]?\d{4}){6}(?!\d)", RegexOptions.Compiled | RegexOptions.IgnoreCase)),
+        (SensitiveDataPattern.IbanPl, new Regex(@"(?<![A-Za-z0-9])(?:PL ?)?\d{2}(?:[ -]?\d{4}){6}(?!\d)", RegexOptions.Compiled | RegexOptions.IgnoreCase)),
         (SensitiveDataPattern.CardNumber, new Regex(@"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)", RegexOptions.Compiled)),
         (SensitiveDataPattern.Email, new Regex(@"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w-])", RegexOptions.Compiled)),
         (SensitiveDataPattern.Pesel, new Regex(@"(?<!\d)\d{11}(?!\d)", RegexOptions.Compiled)),
         (SensitiveDataPattern.Nip, new Regex(@"(?<!\d)(?:\d{10}|\d{3}-\d{3}-\d{2}-\d{2}|\d{3}-\d{2}-\d{2}-\d{3}|\d{3} \d{3} \d{2} \d{2})(?!\d)", RegexOptions.Compiled)),
+        (SensitiveDataPattern.Regon, new Regex(@"(?<!\d)(?:\d{14}|\d{9})(?!\d)", RegexOptions.Compiled)),
+        (SensitiveDataPattern.IdCardPl, new Regex(@"(?<![A-Za-z0-9])[A-Za-z]{3} ?\d{6}(?!\d)", RegexOptions.Compiled)),
         (SensitiveDataPattern.PhonePl, new Regex(@"(?<![\d+])(?:(?:\+|00)48[ -]?)?(?:\d{3}[ -]?\d{3}[ -]?\d{3}|\(?\d{2}\)?[ -]?\d{3}[ -]?\d{2}[ -]?\d{2})(?!\d)", RegexOptions.Compiled)),
     };
 
@@ -46,6 +48,23 @@ public static class SensitivePatterns
                 int c = sum % 11;
                 return c != 10 && c == d[9] - '0';
             }
+            case SensitiveDataPattern.Regon:
+            {
+                var d = Digits(value);
+                return d.Length switch
+                {
+                    9 => RegonChecksum(d, 8, 9, 2, 3, 4, 5, 6, 7),
+                    14 => RegonChecksum(d[..9], 8, 9, 2, 3, 4, 5, 6, 7) && RegonChecksum(d, 2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8),
+                    _ => false,
+                };
+            }
+            case SensitiveDataPattern.IdCardPl:
+            {
+                var s = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+                if (s.Length != 9 || !s.Take(3).All(char.IsAsciiLetterUpper) || !s.Skip(3).All(char.IsAsciiDigit)) return false;
+                int[] w = { 7, 3, 1, 9, 7, 3, 1, 7, 3 }; // A = 10 … Z = 35; cyfra kontrolna na 4. miejscu
+                return s.Select((c, i) => (char.IsAsciiDigit(c) ? c - '0' : c - 'A' + 10) * w[i]).Sum() % 10 == 0;
+            }
             case SensitiveDataPattern.CardNumber:
             {
                 var d = Digits(value);
@@ -64,6 +83,7 @@ public static class SensitivePatterns
             case SensitiveDataPattern.IbanPl:
             {
                 var s = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+                if (s.Length == 26) s = "PL" + s; // numer krajowy (NRB) bez kodu kraju
                 if (s.Length != 28 || !s.StartsWith("PL", StringComparison.Ordinal) || !s.Skip(2).All(char.IsDigit)) return false;
                 var rearranged = s[4..] + "2521" + s[2..4];
                 return BigInteger.Parse(rearranged, System.Globalization.CultureInfo.InvariantCulture) % 97 == 1;
@@ -81,6 +101,9 @@ public static class SensitivePatterns
                 return false;
         }
     }
+
+    private static bool RegonChecksum(string digits, params int[] weights) =>
+        weights.Select((w, i) => (digits[i] - '0') * w).Sum() % 11 % 10 == digits[^1] - '0';
 
     /// <summary>Trafienia wzorców w tekście (indeks, długość, wzorzec) – po walidacji, bez nakładania się.</summary>
     public static List<(int Index, int Length, SensitiveDataPattern Pattern)> Find(string text, SensitiveDataPattern patterns)

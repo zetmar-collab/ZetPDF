@@ -1,10 +1,10 @@
-ZetPDF 0.2.0-test
+ZetPDF 0.4.1-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.2.0-test). Jeden plik ZetPDF.exe – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.4.1-test). Jeden plik ZetPDF.exe – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
@@ -46,8 +46,10 @@ Gdzie są dane
   - Zmienna środowiskowa ZETPDF_HOME=<folder> przenosi wszystkie te foldery (np. wersja przenośna, testy).
 
 Prywatność
-  - Brak telemetrii, brak sprawdzania aktualizacji, brak kont. Program nie łączy się sam z siecią.
-  - Trzy wyjątki, zawsze na Twoje polecenie:
+  - Brak telemetrii, brak kont.
+  - Raz dziennie po uruchomieniu program pyta GitHub, czy jest nowsza wersja (wyłączysz to w Ustawieniach).
+    GitHub zobaczy Twój adres IP. Pobranie i instalacja zaczynają się dopiero po Twojej zgodzie.
+  - Pozostałe połączenia, zawsze na Twoje polecenie:
     1) znacznik czasu podpisu cyfrowego (TSA) pod adresem, który sam wpiszesz w Ustawieniach – tylko wtedy,
        gdy zaznaczysz tę opcję przy podpisywaniu (wysyłany jest wyłącznie skrót SHA-256);
     2) polecenie Konwertuj > Ze strony WWW: po wpisaniu adresu i zatwierdzeniu w oknie stronę pobiera
@@ -68,13 +70,13 @@ Licencje
     https://github.com/bblanchon/pdfium-binaries (wersja 157.0.8100). Noty wymagane przez te licencje są
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
 
-Wersja: 0.2.0-test (wersja do testów, nie do produkcji).
+Wersja: 0.4.1-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.2.0-test). A single ZetPDF.exe – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.4.1-test). A single ZetPDF.exe – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
@@ -115,8 +117,10 @@ Where data is stored
   - Environment variable ZETPDF_HOME=<folder> relocates all of them (portable use, tests).
 
 Privacy
-  - No telemetry, no update checks, no accounts. The program never connects to the network on its own.
-  - Three exceptions, always on your command: (1) the digital signature timestamp (TSA), see below;
+  - No telemetry, no accounts.
+  - Once a day after starting, the program asks GitHub if there is a newer version (you can turn this off in Settings).
+    GitHub will see your IP address. Download and installation start only after you agree.
+  - Other connections, always on your command: (1) the digital signature timestamp (TSA), see below;
     (2) Convert > From Web Page: after you enter an address and confirm in the window, the installed Microsoft Edge
     downloads the page (separate temporary profile, removed afterwards);
     (3) long-term signatures: an option in the signing window (off by default) and buttons in the Signatures panel download
@@ -136,4 +140,4 @@ Licenses
     https://github.com/bblanchon/pdfium-binaries (version 157.0.8100). The notices required by these licenses are
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
 
-Version: 0.2.0-test (test build, not for production use).
+Version: 0.4.1-test (test build, not for production use).

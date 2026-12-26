@@ -26,6 +26,7 @@ public sealed class SecurityModule : IFeatureModule
         services.AddSingleton<ISignatureService>(sp => new SignatureService(sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<ITimestampClient>(), sp.GetService<ILocalizationService>()));
         services.AddSingleton<Signatures.IRevocationTransport, Signatures.HttpRevocationTransport>();
         services.AddSingleton<ILongTermSignatureService>(sp => new Signatures.LongTermService(sp.GetRequiredService<Signatures.IRevocationTransport>()));
+        services.AddSingleton<ISignedAppendService>(sp => new Signatures.SignedAppender(sp.GetRequiredService<IPdfRenderer>()));
         services.AddSingleton<ICompareService>(sp => new CompareService(sp));
         services.AddSingleton<IActionWizard>(sp => new ActionWizard(sp, sp.GetRequiredService<IAppPaths>()));
     }

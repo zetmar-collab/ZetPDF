@@ -27,6 +27,8 @@ public sealed class AutoSaveService
     private readonly ILogger<AutoSaveService> _log;
     private readonly Dictionary<IPdfDocumentSession, Tracked> _tracked = new();
     private readonly long _processStart = RecoveryStore.CurrentProcessStartUtcTicks();
+    /// <summary>Kopie po awarii, z których odzyskano otwarte dokumenty – zostają, dopóki nie zastąpi ich nowa kopia lub zapis.</summary>
+    private readonly Dictionary<IPdfDocumentSession, string> _recoveredFrom = new();
     private DispatcherTimer? _timer;
     private bool _started, _running;
 
@@ -68,7 +70,23 @@ public sealed class AutoSaveService
         if (!deleteFiles) return;
         foreach (var t in _tracked.Values) t.Cancelled = true;
         _tracked.Clear();
+        foreach (var d in _recoveredFrom.Keys.ToArray()) ReleaseRecovered(d);
         Store.DeleteOwn();
+    }
+
+    /// <summary>
+    /// Przejmuje kopię, z której odzyskano dokument, i od razu próbuje zapisać nową. Stara kopia znika dopiero wtedy, gdy nowa
+    /// jest na dysku albo dokument zapisano lub zamknięto – autozapis może być wyłączony, zajęty albo się nie udać.
+    /// </summary>
+    public Task AdoptRecoveredAsync(IPdfDocumentSession session, string recoveryId)
+    {
+        _recoveredFrom[session] = recoveryId;
+        return SaveNowAsync();
+    }
+
+    private void ReleaseRecovered(IPdfDocumentSession session)
+    {
+        if (_recoveredFrom.Remove(session, out var id)) Store.Delete(id);
     }
 
     /// <summary>Jeden przebieg autozapisu; zmienione dokumenty zapisywane kolejno w tle. Równoległy przebieg jest pomijany.</summary>
@@ -129,6 +147,7 @@ public sealed class AutoSaveService
             {
                 tracked.Version = snapshot.Version;
                 tracked.Path = path;
+                ReleaseRecovered(session);
             }
         }
         catch (OperationCanceledException) { throw; }
@@ -152,11 +171,14 @@ public sealed class AutoSaveService
     {
         d.StateChanged -= OnStateChanged;
         Drop(d);
+        ReleaseRecovered(d);
     }
 
     private void OnStateChanged(object? sender, EventArgs e)
     {
-        if (sender is IPdfDocumentSession { IsModified: false } d) Drop(d);
+        if (sender is not IPdfDocumentSession { IsModified: false } d) return;
+        Drop(d);
+        ReleaseRecovered(d);
     }
 
     private void OnSettingsChanged(object? sender, EventArgs e) => ApplySettings();

@@ -60,6 +60,17 @@ public sealed class PdfiumRenderer : IPdfRenderer
         finally { CloseDocument(doc, ref pin); }
     }
 
+    public Task<byte[]> CopyPagesAsync(byte[] pdf, IReadOnlyList<int> pages, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(pdf);
+        return _thread.InvokeAsync(() =>
+        {
+            var source = LoadDocument(pdf, null, out var pin);
+            try { return PdfiumDocument.CopyPages(source, pages); }
+            finally { CloseDocument(source, ref pin); }
+        }, ct);
+    }
+
     public Task<byte[]> RemoveSecurityAsync(byte[] pdf, string password, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(pdf);

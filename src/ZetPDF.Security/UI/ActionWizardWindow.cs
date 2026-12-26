@@ -43,11 +43,13 @@ internal sealed class ActionWizardWindow : Window
     private readonly CheckBox _overwrite;
     private readonly TextBlock _builtInNote;
     private readonly Button _save, _delete, _addStep, _removeStep, _up, _down;
+    private readonly Func<SignRequest?>? _askSignature;
     private List<ActionVm> _all = new();
     private bool _loading;
 
-    public ActionWizardWindow(ILocalizationService loc, IActionWizard wizard, IDialogService dialogs, IReadOnlyList<string> initialFiles)
+    public ActionWizardWindow(ILocalizationService loc, IActionWizard wizard, IDialogService dialogs, IReadOnlyList<string> initialFiles, Func<SignRequest?>? askSignature = null)
     {
+        _askSignature = askSignature;
         _loc = loc;
         _wizard = wizard;
         _dialogs = dialogs;
@@ -280,10 +282,12 @@ internal sealed class ActionWizardWindow : Window
     private void AddStep()
     {
         if (Current is not { IsBuiltIn: false } a || (_stepType.SelectedItem as ComboBoxItem)?.Tag is not string type) return;
-        a.Steps.Add(new StepVm(type, Activator.CreateInstance(ActionStepTypes.OptionTypes[type])!));
+        // „Podpisz” zostaje na końcu: późniejszy krok unieważniłby podpis
+        int at = type != ActionStepTypes.Sign && a.Steps.Count > 0 && a.Steps[^1].Type == ActionStepTypes.Sign ? a.Steps.Count - 1 : a.Steps.Count;
+        a.Steps.Insert(at, new StepVm(type, Activator.CreateInstance(ActionStepTypes.OptionTypes[type])!));
         a.Dirty = true;
         RefreshActionTitles();
-        RefreshSteps(a.Steps.Count - 1);
+        RefreshSteps(at);
     }
 
     private void RemoveStep()
@@ -360,7 +364,13 @@ internal sealed class ActionWizardWindow : Window
             if (_dialogs.ShowDialog(pwd) != true || pwd.Result is not { } enc) return;
             definition = ActionWizard.WithPasswords(definition, enc.UserPassword, enc.OwnerPassword);
         }
-        var options = new ActionRunOptions { OutputDirectory = _output.Text.Trim(), FileNameSuffix = _suffix.Text, OverwriteExisting = _overwrite.IsChecked == true };
+        SignRequest? signature = null;
+        if (ActionWizard.NeedsSignature(definition))
+        {
+            if (definition.Steps[^1].StepType != ActionStepTypes.Sign) { _dialogs.ShowMessage(_loc["Security.Action.Error.SignNotLast"], _loc["Security.Wizard.Title"], MessageSeverity.Warning); return; }
+            if (_askSignature is null || (signature = _askSignature()) is null) return;
+        }
+        var options = new ActionRunOptions { OutputDirectory = _output.Text.Trim(), FileNameSuffix = _suffix.Text, OverwriteExisting = _overwrite.IsChecked == true, Signature = signature };
         ActionRunReport? report = null;
         bool completed;
         try

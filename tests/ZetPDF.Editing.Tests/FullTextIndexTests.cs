@@ -194,10 +194,65 @@ public class FullTextIndexTests
         Assert.InRange(r1.Width, 15, 60);
     }
 
+    [Fact]
+    public async Task Search_in_folder_index_first_picks_up_new_changed_and_deleted_files()
+    {
+        var folder = TestPaths.NewDirectory();
+        File.WriteAllBytes(Path.Combine(folder, "stary.pdf"), Pdf("jaskółka"));
+        File.WriteAllBytes(Path.Combine(folder, "zmieniony.pdf"), Pdf("bocian"));
+        var index = new FullTextIndex(TestPaths.NewDirectory());
+        await index.BuildAsync(folder, true);
+        File.Delete(Path.Combine(folder, "stary.pdf"));
+        File.WriteAllBytes(Path.Combine(folder, "zmieniony.pdf"), Pdf("teraz jaskółka i bocian"));
+        File.WriteAllBytes(Path.Combine(folder, "nowy.pdf"), Pdf("jaskółka"));
+
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Core.Services.CoreServiceCollectionExtensions.AddZetPdfCore(services, new Core.Services.AppPaths(TestPaths.NewDirectory()));
+        using var sp = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+        var controller = new Ui.Indexing.IndexController(new Ui.EditingContext(sp), index) { RefreshWait = TimeSpan.FromSeconds(60) };
+        var (hits, _) = await controller.SearchAsync(Ui.Indexing.SearchScope.FolderIndex, folder, "jaskółka", new TextSearchOptionsEx(), CancellationToken.None);
+        Assert.Equal(new[] { "nowy.pdf", "zmieniony.pdf" }, hits.Select(h => Path.GetFileName(h.Source)).Order());
+        Assert.False(controller.IsRefreshing(folder));
+    }
+
+    [Fact]
+    public async Task Refresh_keeps_index_when_folder_is_gone_and_does_not_rewrite_unchanged_one()
+    {
+        var folder = TestPaths.NewDirectory();
+        File.WriteAllBytes(Path.Combine(folder, "a.pdf"), Pdf("jaskółka"));
+        var index = new FullTextIndex(TestPaths.NewDirectory());
+        Assert.Null(await index.RefreshAsync(folder)); // brak indeksu: nic nie powstaje samo
+        Assert.False(File.Exists(index.IndexFileFor(folder)));
+        await index.BuildAsync(folder, true);
+        var saved = File.ReadAllBytes(index.IndexFileFor(folder));
+        Assert.Equal(1, (await index.RefreshAsync(folder))!.Reused);
+        Assert.Equal(saved, File.ReadAllBytes(index.IndexFileFor(folder)));
+        var moved = folder + "-przeniesiony";
+        Directory.Move(folder, moved);
+        Assert.Null(await index.RefreshAsync(folder));
+        Assert.Single(index.Load(folder)!.Files);
+    }
+
     private sealed class SyncProgress : IProgress<Core.Contracts.OperationProgress>
     {
         private readonly Action<Core.Contracts.OperationProgress> _a;
         public SyncProgress(Action<Core.Contracts.OperationProgress> a) => _a = a;
         public void Report(Core.Contracts.OperationProgress value) => _a(value);
+    }
+
+    [Fact]
+    public void Hyphenated_word_is_found_in_index_pages_and_highlight_span_covers_both_lines()
+    {
+        var pages = new[] { "Pierwsza linia z wyrazem przeno-\r\nszonym do drugiej." };
+        var hits = new List<FullTextHit>();
+        FullTextIndex.SearchPages("a.pdf", "a.pdf", pages, "przeniesionym", new TextSearchOptionsEx(), hits);
+        Assert.Empty(hits);
+        FullTextIndex.SearchPages("a.pdf", "a.pdf", pages, "przenoszonym", new TextSearchOptionsEx(), hits);
+        var hit = Assert.Single(hits);
+        Assert.Equal("przeno-\r\nszonym", pages[0].Substring(hit.CharIndex, hit.Length));
+
+        var span = Assert.Single(FullTextIndex.FindSpans(pages[0], "PRZENOSZONYM", new TextSearchOptionsEx()));
+        Assert.Equal((hit.CharIndex, hit.Length), span);
+        Assert.Equal(new[] { hit.CharIndex }, FullTextIndex.FindAll(pages[0], "przenoszonym", new TextSearchOptionsEx { WholeWords = true }));
     }
 }

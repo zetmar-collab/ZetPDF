@@ -6,6 +6,7 @@ using ZetPDF.Annotations.UI.Signatures;
 using ZetPDF.Annotations.UI.Tools;
 using ZetPDF.Core.Commands;
 using ZetPDF.Core.Contracts;
+using ZetPDF.Core.Localization;
 
 namespace ZetPDF.Annotations.UI;
 
@@ -38,6 +39,7 @@ internal sealed partial class AnnotationCommands
     {
         // ---------------------------------------------------------------- wybór
         _select.OpenProperties = sel => AnnotationActions.OpenAsync(_ctx, sel);
+        _select.EditInPlace = (view, sel) => AnnotationActions.EditInPlaceOrOpenAsync(_ctx, view, sel);
         _select.DeleteSelected = sel => AnnotationActions.DeleteAsync(_ctx, sel);
         Tool(_select, DocumentPermissions.None);
 
@@ -110,6 +112,7 @@ internal sealed partial class AnnotationCommands
         // ---------------------------------------------------------------- formularze – dane
         _registry.Register(CommandIds.Form.ImportData, Doc(ImportDataAsync, DocumentPermissions.FillForms));
         _registry.Register(CommandIds.Form.ExportData, Doc(ExportDataAsync, DocumentPermissions.None));
+        _registry.Register(CommandIds.Form.BatchFill, Doc(BatchFillAsync, DocumentPermissions.FillForms));
         _registry.Register(CommandIds.Form.Reset, Doc(ResetFormAsync, DocumentPermissions.FillForms));
 
         // ---------------------------------------------------------------- Wypełnij i podpisz
@@ -409,6 +412,43 @@ internal sealed partial class AnnotationCommands
         var report = new Forms.Scripting.ScriptReport();
         await _ctx.RunAsync(s, "Annot.Undo.FormImport", (pdf, ct) => _ctx.Forms.SetValuesAsync(pdf, Forms.FormDataIO.Import(data, fmt), policy, report, ct), DocumentChangeKind.FormFields, DocumentPermissions.FillForms, cancellation: AnnotContext.ScriptCommandToken());
         _ctx.ShowScriptReport(s, report);
+    }
+
+    /// <summary>Jeden wypełniony PDF na wiersz arkusza; otwarty dokument się nie zmienia.</summary>
+    private async Task BatchFillAsync(IPdfDocumentSession s)
+    {
+        if (Dialogs is not { } dialogs) return;
+        var title = _loc["Annot.Batch.Title"];
+        // Pliki powstają obok, bez ustawień zapisu dokumentu, więc hasło by z nich zniknęło.
+        if (s.Current.Encryption is not null) { dialogs.ShowMessage(_loc["Annot.Batch.Error.Protected"], title, MessageSeverity.Warning); return; }
+        var pdf = s.Current.GetSharedBytes();
+        var fields = await _ctx.Forms.GetFieldsAsync(pdf);
+        if (!fields.Any(f => f.Kind is not (FormFieldKind.PushButton or FormFieldKind.Signature))) { dialogs.ShowMessage(_loc["Annot.Batch.Error.NoFields"], title, MessageSeverity.Warning); return; }
+        // Każdy nowy plik powstaje przez pełny zapis, a ten unieważnia podpis.
+        if (fields.Any(f => f.IsSigned) && !dialogs.Confirm(_loc["Annot.Batch.Signed"], title)) return;
+        if (dialogs.OpenFiles(_loc["Annot.Batch.ChooseData"], new[] { new FileFilter(_loc["Annot.Batch.Filter"], "*.xlsx", "*.xlsm", "*.csv", "*.txt") }) is not { Count: > 0 } files) return;
+        var data = await File.ReadAllBytesAsync(files[0]);
+        var table = await Task.Run(() => Forms.SheetReader.Read(data, _loc.CurrentCulture));
+        var matched = Forms.FormBatch.MatchedColumns(table, fields);
+        if (matched.Count == 0)
+        {
+            dialogs.ShowMessage(_loc.Format("Annot.Batch.Error.NoMatch", string.Join(", ", fields.Select(f => f.FullName).Distinct().Take(15))), title, MessageSeverity.Warning);
+            return;
+        }
+        var baseName = Path.GetFileNameWithoutExtension(s.FilePath ?? s.DisplayName);
+        var dlg = new BatchFillDialog(_loc, dialogs, table, matched, Path.Combine(Path.GetDirectoryName(files[0])!, baseName + " - " + _loc["Annot.Batch.FolderSuffix"]));
+        if (dialogs.ShowDialog(dlg) != true) return;
+        IReadOnlyList<Forms.FormBatchFile>? result = null;
+        var options = new Forms.FormBatchOptions(dlg.Folder, baseName, dlg.NameColumn);
+        var policy = _ctx.ScriptPolicyFor(s);
+        bool completed = await dialogs.RunWithProgressAsync(title, async (p, ct) => result = await Forms.FormBatch.RunAsync(_ctx.Forms, pdf, table, options, policy, p, ct));
+        if (!completed || result is null) { dialogs.ShowMessage(_loc.Format("Annot.Batch.Cancelled", dlg.Folder), title); return; }
+        var problems = result.Where(f => f.Error is not null || f.Problems.Count > 0).ToList();
+        var text = _loc.Format("Annot.Batch.Done", result.Count(f => f.Path is not null), table.Rows.Count, dlg.Folder);
+        foreach (var f in problems.Take(15))
+            text += "\n• " + (f.Error is { } error ? _loc.Format("Annot.Batch.RowError", f.Row, _loc.Describe(error)) : _loc.Format("Annot.Batch.RowProblem", f.Row, string.Join(", ", f.Problems)));
+        if (problems.Count > 15) text += "\n" + _loc.Format("Annot.Batch.More", problems.Count - 15);
+        dialogs.ShowMessage(text, title, problems.Count > 0 ? MessageSeverity.Warning : MessageSeverity.Info);
     }
 
     private async Task ExportDataAsync(IPdfDocumentSession s)

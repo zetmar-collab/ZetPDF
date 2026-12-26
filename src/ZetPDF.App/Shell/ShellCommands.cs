@@ -115,6 +115,7 @@ internal static class ShellCommands
             SettingsWindow.OpenFolder(paths.LogDirectory);
             return Task.CompletedTask;
         }));
+        registry.Register(CommandIds.Help.CheckUpdates, new AsyncCommand(dialogs, () => sp.GetRequiredService<UpdateFlow>().CheckNowAsync()));
         registry.Register(CommandIds.Help.About, new AsyncCommand(dialogs, () =>
         {
             dialogs.ShowDialog(new AboutWindow(loc, lib => dialogs.ShowDialog(new LicensesWindow(lib))));

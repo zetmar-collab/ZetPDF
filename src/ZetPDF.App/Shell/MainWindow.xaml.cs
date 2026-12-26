@@ -205,6 +205,7 @@ public partial class MainWindow : RibbonWindow
             ((IDialogService)_services.GetService(typeof(IDialogService))!).ShowError(ex, session.DisplayName);
             return;
         }
+        (_services.GetService(typeof(DamagedPagesFlow)) as DamagedPagesFlow)?.Watch(view);
         var tab = new DocumentTab(session, view, t => _actions.CloseAsync(t.Session));
         session.StateChanged += (_, _) =>
         {
@@ -690,10 +691,13 @@ public partial class MainWindow : RibbonWindow
                 _closingConfirmed = true;
                 await Dispatcher.InvokeAsync(Close);
             }
+            else (_services.GetService(typeof(UpdateFlow)) as UpdateFlow)?.CancelInstall();
             return;
         }
         try { SavePlacement(); }
         catch (Exception ex) { _log.LogWarning(ex, "Saving window placement failed"); }
+        try { (_services.GetService(typeof(SessionRestore)) as SessionRestore)?.Capture(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { _log.LogWarning(ex, "Saving session failed"); }
         base.OnClosing(e);
     }
 }

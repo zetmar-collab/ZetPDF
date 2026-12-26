@@ -75,21 +75,32 @@ internal static class PdfObjects
         return removed.Count;
     }
 
+    /// <summary>Odłącza widżet od formularza razem z polami i grupami, które przez to zostały puste (z ich wartością /V).</summary>
     private static void RemoveField(PdfDocument doc, PdfDictionary widget)
     {
         if (Resolve(doc.Internals.Catalog.Elements["/AcroForm"]) is not PdfDictionary acro) return;
-        if (Resolve(acro.Elements["/Fields"]) is not PdfArray fields) return;
-        // Widżet może być samym polem albo dzieckiem pola (/Parent).
-        var parent = Resolve(widget.Elements["/Parent"]) as PdfDictionary;
-        if (parent is not null && Resolve(parent.Elements["/Kids"]) is PdfArray kids)
+        var node = widget;
+        for (int depth = 0; depth < 64; depth++)
         {
-            for (int i = kids.Elements.Count - 1; i >= 0; i--)
-                if (ReferenceEquals(Resolve(kids.Elements[i]), widget)) kids.Elements.RemoveAt(i);
-            if (kids.Elements.Count > 0) return;
-            widget = parent;
+            RemoveItem(acro, "/CO", node); // kolejność obliczeń też trzyma pole
+            // Widżet może być samym polem albo dzieckiem pola (/Parent), a pole – dzieckiem grupy.
+            if (Resolve(node.Elements["/Parent"]) is not PdfDictionary parent || Resolve(parent.Elements["/Kids"]) is not PdfArray)
+            {
+                RemoveItem(acro, "/Fields", node);
+                return;
+            }
+            if (RemoveItem(parent, "/Kids", node) > 0) return;
+            node = parent;
         }
-        for (int i = fields.Elements.Count - 1; i >= 0; i--)
-            if (ReferenceEquals(Resolve(fields.Elements[i]), widget)) fields.Elements.RemoveAt(i);
+    }
+
+    /// <summary>Usuwa element z tablicy słownika; zwraca liczbę pozostałych.</summary>
+    private static int RemoveItem(PdfDictionary owner, string key, PdfDictionary item)
+    {
+        if (Resolve(owner.Elements[key]) is not PdfArray array) return 0;
+        for (int i = array.Elements.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(Resolve(array.Elements[i]), item)) array.Elements.RemoveAt(i);
+        return array.Elements.Count;
     }
 
     public static int PageIndexOf(PdfDocument doc, PdfItem? pageRef)

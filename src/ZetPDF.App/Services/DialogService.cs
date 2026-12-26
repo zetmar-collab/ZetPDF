@@ -111,6 +111,23 @@ public sealed class DialogService : IDialogService, IOwnerProtectionPrompts
                 new MessageWindow.ButtonSpec(_loc["Core.Button.Cancel"], (int)YesNoCancel.Cancel, IsCancel: true),
             }, (int)YesNoCancel.Cancel);
 
+    internal enum SignedAppendAnswer { Append = 101, SaveCopy, Overwrite, Cancel }
+
+    internal static string SignedAppendText(ILocalizationService loc, string documentName, bool oldContentRemains) =>
+        loc.Format("Shell.Save.SignedAppend", documentName)
+        + (oldContentRemains ? Environment.NewLine + Environment.NewLine + loc["Shell.Save.SignedAppendOld"] : string.Empty);
+
+    /// <summary>Zapis zmian w podpisanym pliku, gdy można je dopisać bez unieważniania podpisu.</summary>
+    internal SignedAppendAnswer AskSaveSignedAppend(string documentName, bool oldContentRemains) =>
+        (SignedAppendAnswer)Show(_loc["Shell.AppTitle"], SignedAppendText(_loc, documentName, oldContentRemains), MessageSeverity.Info, true,
+            new[]
+            {
+                new MessageWindow.ButtonSpec(_loc["Shell.Save.SignedAppendButton"], (int)SignedAppendAnswer.Append, IsDefault: true),
+                new MessageWindow.ButtonSpec(_loc["Shell.Save.SignedCopy"], (int)SignedAppendAnswer.SaveCopy),
+                new MessageWindow.ButtonSpec(_loc["Shell.Save.SignedOverwrite"], (int)SignedAppendAnswer.Overwrite),
+                new MessageWindow.ButtonSpec(_loc["Core.Button.Cancel"], (int)SignedAppendAnswer.Cancel, IsCancel: true),
+            }, (int)SignedAppendAnswer.Cancel);
+
     private static int Show(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<MessageWindow.ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null)
     {
         var owner = Owner;

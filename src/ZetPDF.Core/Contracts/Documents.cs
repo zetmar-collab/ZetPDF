@@ -56,6 +56,13 @@ public interface IDocumentManager
     void Close(IPdfDocumentSession session);
 }
 
+/// <summary>Pytanie o ochronę pliku otwartego bez hasła właściciela, zadawane przed zapisem jego zmienionej wersji (DECYZJE D-23).</summary>
+public interface IOwnerProtection
+{
+    /// <summary>False, gdy użytkownik anulował.</summary>
+    Task<bool> EnsureAsync(IPdfDocumentSession session);
+}
+
 /// <summary>
 /// Hak przed zapisem (<see cref="IDocumentManager.AddSaveTransform"/>). Wołany w tle; zwróć <paramref name="pdf"/>
 /// bez zmian, gdy hak nie dotyczy sesji. Nie modyfikuj tablicy wejściowej.

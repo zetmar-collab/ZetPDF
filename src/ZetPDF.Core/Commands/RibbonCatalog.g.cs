@@ -154,6 +154,7 @@ public static partial class RibbonCatalog
         new("Form.HighlightFields", FeatureModuleId.Annotations, CommandKind.Toggle, "\uE7E6", "", ""),
         new("Form.ImportData", FeatureModuleId.Annotations, CommandKind.Button, "\uE8B5", "", ""),
         new("Form.ExportData", FeatureModuleId.Annotations, CommandKind.Button, "\uEDE1", "", ""),
+        new("Form.BatchFill", FeatureModuleId.Annotations, CommandKind.Button, "\uE9D5", "", ""),
         new("Form.Reset", FeatureModuleId.Annotations, CommandKind.Button, "\uE72C", "", ""),
         new("FillSign.Open", FeatureModuleId.Annotations, CommandKind.Button, "\uEE56", "", ""),
         new("FillSign.Text", FeatureModuleId.Annotations, CommandKind.Toggle, "\uE8D2", "", ""),
@@ -184,6 +185,7 @@ public static partial class RibbonCatalog
         new("Help.Shortcuts", FeatureModuleId.Shell, CommandKind.Button, "\uE765", "F1", ""),
         new("Help.Licenses", FeatureModuleId.Shell, CommandKind.Button, "\uE8F1", "", ""),
         new("Help.OpenLogFolder", FeatureModuleId.Shell, CommandKind.Button, "\uE838", "", ""),
+        new("Help.CheckUpdates", FeatureModuleId.Shell, CommandKind.Button, "\uE777", "", ""),
         new("Help.About", FeatureModuleId.Shell, CommandKind.Button, "\uE946", "", ""),
         new("Measure.Distance", FeatureModuleId.Annotations, CommandKind.Toggle, "\uED5E", "", ""),
         new("Measure.Perimeter", FeatureModuleId.Annotations, CommandKind.Toggle, "\uE879", "", ""),
@@ -273,7 +275,7 @@ public static partial class RibbonCatalog
         {
             new("Form.Fields", new[] { "Form.TextField", "Form.CheckBox", "Form.RadioButton", "Form.ComboBox", "Form.ListBox", "Form.Button", "Form.SignatureField", "Form.DateField", "Form.BarcodeField" }),
             new("Form.Design", new[] { "Tool.SelectAnnotation", "Form.TabOrder", "Form.HighlightFields", "Form.JavaScript", "Form.RecognizeFields" }),
-            new("Form.Data", new[] { "Form.ImportData", "Form.ExportData", "Form.Reset" }),
+            new("Form.Data", new[] { "Form.ImportData", "Form.ExportData", "Form.BatchFill", "Form.Reset" }),
         }),
         new("Protect", false, new RibbonGroupDescriptor[]
         {
@@ -289,7 +291,7 @@ public static partial class RibbonCatalog
         }),
         new("Help", false, new RibbonGroupDescriptor[]
         {
-            new("Help.Main", new[] { "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.About" }),
+            new("Help.Main", new[] { "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About" }),
         }),
         new("FillSign", true, new RibbonGroupDescriptor[]
         {

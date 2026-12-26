@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
 using ZetPDF.Core.Commands;
 using ZetPDF.Core.Contracts;
+using ZetPDF.Security.Signatures;
 using ZetPDF.Core.Documents;
 using ZetPDF.Security.UI;
 
@@ -59,7 +60,7 @@ internal sealed class SecurityCommands
         _registry.Register(CommandIds.File.ActionWizard, new Relay(() => Guard(() =>
         {
             var files = _documents.ActiveDocument?.FilePath is { } p ? new[] { p } : Array.Empty<string>();
-            Dialogs.ShowDialog(new ActionWizardWindow(_loc, _services.GetRequiredService<IActionWizard>(), Dialogs, files));
+            Dialogs.ShowDialog(new ActionWizardWindow(_loc, _services.GetRequiredService<IActionWizard>(), Dialogs, files, AskBatchSignature));
         })));
 
         _services.GetService<IPanelRegistry>()?.Register(new PanelDescriptor(PanelIds.Signatures, "Security.Panel.Title", "", 50, sp => _panel = new SignaturesPanel(sp)));
@@ -159,14 +160,21 @@ internal sealed class SecurityCommands
         Shell?.SetStatus(_loc[tool.EmptyFields.Count > 0 ? "Security.Sign.DrawOrPick" : "Security.Sign.Draw"]);
     }
 
-    /// <summary>Bajty do podpisu/znacznika czasu: oryginalny plik, gdy dokument niezmieniony (zachowuje wcześniejsze podpisy), inaczej wersja do zapisu (zaszyfrowana, jeśli trzeba).</summary>
-    private async Task<(byte[] Pdf, string? Password, string? ReopenPassword)> GetFinalBytesAsync(IPdfDocumentSession session)
+    private SigningSource Source => new(_documents, Dialogs, _loc, _services.GetService<IOwnerProtection>());
+
+    /// <summary>Certyfikat i dane podpisu dla kroku „Podpisz cyfrowo” w Kreatorze działań (jedno okno na wszystkie pliki).</summary>
+    private SignRequest? AskBatchSignature()
     {
-        if (session.FilePath is { } path && !session.IsModified && File.Exists(path))
-            return (await File.ReadAllBytesAsync(path), session.SecurityInfo.Password, session.SecurityInfo.Password);
-        var bytes = await _documents.GetBytesForSaveAsync(session);
-        var enc = session.Current.Encryption;
-        return (bytes, enc?.OwnerPassword, enc is null ? null : enc.UserPassword ?? enc.OwnerPassword);
+        var settings = Settings?.GetModuleSettings<SecurityModuleSettings>("Security") ?? new SecurityModuleSettings();
+        var tsa = Settings?.Current.TsaUrl ?? string.Empty;
+        var dlg = new SignDialog(_loc, Signatures, _services.GetRequiredService<IAppPaths>(), Dialogs, settings, tsa, hasRectangle: false, batch: true);
+        if (Dialogs.ShowDialog(dlg) != true || dlg.Certificate is null) return null;
+        Settings?.SetModuleSettings("Security", settings);
+        return new SignRequest
+        {
+            Certificate = new SigningCertificate(dlg.Source, dlg.Certificate, dlg.PfxPath),
+            Reason = dlg.Reason, Location = dlg.Location, ContactInfo = dlg.ContactInfo, TsaUrl = dlg.UseTsa ? tsa : null,
+        };
     }
 
     private string? AskTarget(IPdfDocumentSession session, string suffixKey)
@@ -195,9 +203,9 @@ internal sealed class SecurityCommands
             allowLocal = choice;
         }
         var target = AskTarget(session, "Security.Sign.FileSuffix");
-        if (target is null) return;
+        if (target is null || !Source.ConfirmTarget(session, target)) return;
 
-        var (pdf, password, reopen) = await GetFinalBytesAsync(session);
+        if (await Source.PrepareAsync(session) is not var (pdf, password, reopen)) return;
         var request = new SignRequest
         {
             Certificate = new SigningCertificate(dlg.Source, dlg.Certificate, dlg.PfxPath),
@@ -248,7 +256,7 @@ internal sealed class SecurityCommands
     private async Task WriteAndOpenAsync(IPdfDocumentSession session, string target, byte[] data, string? reopenPassword)
     {
         await _services.GetRequiredService<IFileService>().WriteAllBytesSafeAsync(target, data);
-        if (session.FilePath is { } p && string.Equals(Path.GetFullPath(p), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+        if (SigningSource.IsOwnFile(session, target))
             await _documents.RevertAsync(session);
         else
             await _documents.OpenAsync(target, reopenPassword);
@@ -272,8 +280,8 @@ internal sealed class SecurityCommands
         }
         if (!Dialogs.Confirm(_loc.Format("Security.Timestamp.Confirm", tsa), _loc["Cmd.Sign.Timestamp"], MessageSeverity.Info)) return;
         var target = AskTarget(session, "Security.Timestamp.FileSuffix");
-        if (target is null) return;
-        var (pdf, password, reopen) = await GetFinalBytesAsync(session);
+        if (target is null || !Source.ConfirmTarget(session, target)) return;
+        if (await Source.PrepareAsync(session) is not var (pdf, password, reopen)) return;
         byte[]? stamped = null;
         if (!await Dialogs.RunWithProgressAsync(_loc["Security.Timestamp.Progress"], async (_, ct) => stamped = await Signatures.TimestampDocumentAsync(pdf, tsa, password, ct))
             || stamped is null) return;

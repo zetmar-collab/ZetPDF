@@ -66,6 +66,10 @@
   <data name="Security.Action.Error.NotAvailable" xml:space="preserve"><value>This step is not available in this version of ZetPDF (module not installed).</value></data>
   <data name="Security.Action.Error.NoPassword" xml:space="preserve"><value>The "Protect with password" step needs a password.</value></data>
   <data name="Security.Action.Error.UnknownStep" xml:space="preserve"><value>Unknown step type: {0}.</value></data>
+  <data name="Security.Action.Step.Redact" xml:space="preserve"><value>Redact using profile</value></data>
+  <data name="Security.Param.Profile" xml:space="preserve"><value>Redaction profile</value></data>
+  <data name="Security.Param.Deskew" xml:space="preserve"><value>Straighten skewed scans</value></data>
+  <data name="Security.Action.Error.NoProfile" xml:space="preserve"><value>There is no redaction profile “{0}”. Save it in the Search and Redact window.</value></data>
   <data name="Security.Compare.Title" xml:space="preserve"><value>Compare documents</value></data>
   <data name="Security.Compare.Old" xml:space="preserve"><value>Old document:</value></data>
   <data name="Security.Compare.New" xml:space="preserve"><value>New document:</value></data>
@@ -223,7 +227,7 @@
   <data name="Security.Sign.TsaGroup" xml:space="preserve"><value>Time stamp</value></data>
   <data name="Security.Sign.UseTsa" xml:space="preserve"><value>Add a time stamp from the time stamp server (connects to the Internet)</value></data>
   <data name="Security.Sign.TsaInfo" xml:space="preserve"><value>Server: {0}</value></data>
-  <data name="Security.Sign.TsaNotConfigured" xml:space="preserve"><value>No time stamp server is set (Settings). Without it ZetPDF does not connect to the network.</value></data>
+  <data name="Security.Sign.TsaNotConfigured" xml:space="preserve"><value>No time stamp server is set (Settings). Without it signing does not need a network connection.</value></data>
   <data name="Security.Sign.SaveNote" xml:space="preserve"><value>The signed document will be saved to a file you choose (signing is the last operation – later changes would invalidate the signature).</value></data>
   <data name="Security.Sign.SignButton" xml:space="preserve"><value>Sign</value></data>
   <data name="Security.Sign.Error.PfxPassword" xml:space="preserve"><value>Wrong PFX password or damaged file.</value></data>
@@ -373,4 +377,21 @@
   <data name="Security.LongTerm.AllowLocal" xml:space="preserve"><value>Allow addresses in the local network</value></data>
   <data name="Security.LongTerm.AllowLocal.Info" xml:space="preserve"><value>Off by default and not remembered. Turn it on only if your company revocation server is in the local network: the addresses come from the certificate, and a crafted certificate could otherwise send queries into your network. This computer and link-local addresses stay blocked.</value></data>
   <data name="Security.LongTerm.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Security.Param.OcrPagesWithoutText" xml:space="preserve"><value>Recognize text on scans first</value></data>
+  <data name="Security.Action.Redact.NoMatches" xml:space="preserve"><value>Redaction: nothing matching the profile was found.</value></data>
+  <data name="Security.Action.Redact.PagesWithoutText" xml:space="preserve"><value>Redaction: pages without text were not searched: {0}.</value></data>
+  <data name="Security.Action.Redact.Leftovers" xml:space="preserve"><value>Redaction: the same text remains elsewhere in the file ({0}).</value></data>
+  <data name="Security.Action.Redact.Attachments" xml:space="preserve"><value>Redaction: contents of attachments were not checked ({0}).</value></data>
+  <data name="Security.Action.Step.Sign" xml:space="preserve"><value>Sign digitally</value></data>
+  <data name="Security.Action.Sign.Note" xml:space="preserve"><value>You choose the certificate, password and reason when you run the action. They are not saved. The signature is invisible on the page. This step must be the last one.</value></data>
+  <data name="Security.Action.Error.SignNotLast" xml:space="preserve"><value>“Sign digitally” must be the last step, because any later step would invalidate the signature.</value></data>
+  <data name="Security.Action.Error.NoCertificate" xml:space="preserve"><value>No certificate was chosen for signing.</value></data>
+  <data name="Security.Action.Optimize.Reverted" xml:space="preserve"><value>Optimization was undone, because these pages would have looked different: {0}.</value></data>
+  <data name="Security.Sign.BatchNote" xml:space="preserve"><value>Every file will get its own invisible signature with this certificate.</value></data>
+  <data name="Security.Sign.ChangedOnDisk" xml:space="preserve"><value>The file “{0}” was changed on disk by another program after it was opened here, so the signature would cover different content than you see. Use File &gt; Revert to load the current version, then sign.</value></data>
+  <data name="Security.Sign.BreaksSignatures" xml:space="preserve"><value>“{0}” already contains digital signatures, and your changes will invalidate them in the new file. To keep them, undo the changes before signing. Continue?</value></data>
+  <data name="Security.Sign.OverwriteChanged" xml:space="preserve"><value>The file “{0}” was changed on disk by another program after it was opened here. Saving will overwrite those changes. Save anyway?</value></data>
+  <data name="Security.Sign.TargetOpen" xml:space="preserve"><value>“{0}” is open in another tab. Close that tab or choose a different name.</value></data>
+  <data name="Security.Sign.KeepsOldContent" xml:space="preserve"><value>“{0}” is already signed, so your changes will be added at the end of the file. Removed comments and replaced field values can still be recovered from its signed part. Continue?</value></data>
+  <data name="Security.Action.Redact.Data" xml:space="preserve"><value>Redaction: some data in the file could not be checked ({0}).</value></data>
 </root>

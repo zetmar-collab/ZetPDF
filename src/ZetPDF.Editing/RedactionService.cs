@@ -295,11 +295,16 @@ public sealed class RedactionService : IRedactionService
     {
         var removedFields = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var w in removed.Where(a => PdfObjects.Subtype(a) == "/Widget"))
-            if (PdfObjects.Resolve(w.Elements["/Parent"]) is PdfDictionary field) removedFields.Add(field);
+            if (SharedField(w) is { } field) removedFields.Add(field);
+
+        // Pole wspólne dla kilku widżetów. Widżet z własną nazwą /T jest osobnym polem, a /Parent to tylko grupa –
+        // chyba że grupa ma wartość /V, którą widżety dziedziczą.
+        static PdfDictionary? SharedField(PdfDictionary w) =>
+            PdfObjects.Resolve(w.Elements["/Parent"]) is PdfDictionary p && (!w.Elements.ContainsKey("/T") || p.Elements.ContainsKey("/V")) ? p : null;
 
         bool Depends(PdfDictionary a)
         {
-            if (PdfObjects.Subtype(a) == "/Widget") return PdfObjects.Resolve(a.Elements["/Parent"]) is PdfDictionary f && removedFields.Contains(f);
+            if (PdfObjects.Subtype(a) == "/Widget") return SharedField(a) is { } f && removedFields.Contains(f);
             return (PdfObjects.Resolve(a.Elements["/Parent"]) is PdfDictionary p && removed.Contains(p))
                 || (PdfObjects.Resolve(a.Elements["/IRT"]) is PdfDictionary irt && removed.Contains(irt));
         }

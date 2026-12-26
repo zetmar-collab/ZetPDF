@@ -23,6 +23,8 @@ internal sealed class PdfiumDocument : IRenderDocument
     public const long MaxBitmapPixels = 120_000_000;
 
     private readonly PdfiumThread _thread;
+    /// <summary>Strony, których PDFium nie umie wczytać: mają obraz zastępczy, bez tekstu i łączy.</summary>
+    private readonly IReadOnlySet<int> _damaged;
     private FpdfDocumentT? _doc;
     private GCHandle _pin;
     private FpdfFormHandleT? _form;
@@ -30,13 +32,17 @@ internal sealed class PdfiumDocument : IRenderDocument
     private volatile bool _disposed;
     private bool _closed;
 
-    private PdfiumDocument(PdfiumThread thread, FpdfDocumentT doc, GCHandle pin, IReadOnlyList<PageInfo> pages)
+    private PdfiumDocument(PdfiumThread thread, FpdfDocumentT doc, GCHandle pin, IReadOnlyList<PageInfo> pages, IReadOnlySet<int> damaged)
     {
+        _damaged = damaged;
         _thread = thread;
         _doc = doc;
         _pin = pin;
         Pages = pages;
+        DamagedPages = damaged.Order().ToList();
     }
+
+    public IReadOnlyList<int> DamagedPages { get; }
 
     /// <summary>Otwiera dokument. Wołać na wątku PDFium.</summary>
     internal static PdfiumDocument OpenOnThread(PdfiumThread thread, byte[] pdf, string? password, CancellationToken ct)
@@ -48,12 +54,22 @@ internal sealed class PdfiumDocument : IRenderDocument
             int count = fpdfview.FPDF_GetPageCount(doc);
             if (count <= 0) throw new PdfCorruptException(Text("Render.Error.NoPages"));
             var pages = new PageInfo[count];
+            var damaged = new HashSet<int>();
+            PdfCorruptException? firstError = null;
             for (int i = 0; i < count; i++)
             {
                 if ((i & 31) == 0) ct.ThrowIfCancellationRequested();
-                pages[i] = ReadPageInfo(doc, i);
+                try { pages[i] = ReadPageInfo(doc, i); }
+                catch (PdfCorruptException ex)
+                {
+                    // Jedna uszkodzona strona nie może blokować reszty dokumentu.
+                    firstError ??= ex;
+                    damaged.Add(i);
+                    pages[i] = new PageInfo(i, PdfSize.A4, 0, new PdfPoint(0, 0));
+                }
             }
-            var result = new PdfiumDocument(thread, doc, pin, pages);
+            if (damaged.Count == count) throw firstError!;
+            var result = new PdfiumDocument(thread, doc, pin, pages, damaged);
             result.InitForms();
             return result;
         }
@@ -164,6 +180,8 @@ internal sealed class PdfiumDocument : IRenderDocument
         int cw = Math.Clamp(clip.Width, 1, Math.Max(1, fullW - cx)), ch = Math.Clamp(clip.Height, 1, Math.Max(1, fullH - cy));
         if ((long)cw * ch > MaxBitmapPixels) throw new ArgumentOutOfRangeException(nameof(request), Text("Render.Error.TooLarge"));
 
+        if (_damaged.Contains(pageIndex)) return DamagedPage(fullW, fullH, cx, cy, cw, ch, request.Scale);
+
         int rotate = ((request.ViewRotation % 360 + 360) % 360) / 90;
         int flags = 0;
         if (request.Flags.HasFlag(RenderFlags.Annotations)) flags |= FlagAnnot;
@@ -196,6 +214,30 @@ internal sealed class PdfiumDocument : IRenderDocument
         finally { ClosePage(page); }
     }
 
+    /// <summary>Obraz zastępczy uszkodzonej strony: szare tło z ramką i przekątnymi, żeby nie wyglądała jak pusta.</summary>
+    private static RenderedBitmap DamagedPage(int fullW, int fullH, int cx, int cy, int cw, int ch, double scale)
+    {
+        const byte Fill = 0xEE, Line = 0x99;
+        double thickness = Math.Max(1, 2 * scale), length = Math.Sqrt((double)fullW * fullW + (double)fullH * fullH);
+        int stride = cw * 4;
+        var buffer = new byte[stride * ch];
+        for (int y = 0; y < ch; y++)
+        {
+            double fy = cy + y + 0.5;
+            for (int x = 0; x < cw; x++)
+            {
+                double fx = cx + x + 0.5;
+                bool line = fx < thickness || fy < thickness || fullW - fx < thickness || fullH - fy < thickness
+                    || Math.Abs(fx * fullH - fy * fullW) / length < thickness / 2
+                    || Math.Abs((fullW - fx) * fullH - fy * fullW) / length < thickness / 2;
+                int o = y * stride + x * 4;
+                buffer[o] = buffer[o + 1] = buffer[o + 2] = line ? Line : Fill;
+                buffer[o + 3] = 0xFF;
+            }
+        }
+        return new RenderedBitmap(cw, ch, stride, buffer, scale);
+    }
+
     private static void Premultiply(byte[] bgra)
     {
         for (int i = 0; i + 3 < bgra.Length; i += 4)
@@ -214,6 +256,7 @@ internal sealed class PdfiumDocument : IRenderDocument
     {
         ThrowIfDisposed();
         CheckPage(pageIndex);
+        if (_damaged.Contains(pageIndex)) return Task.FromResult(PageText.Empty(pageIndex));
         return _thread.InvokeAsync(() => WithTextPage(pageIndex, tp => ReadText(pageIndex, tp)), ct);
     }
 
@@ -274,6 +317,7 @@ internal sealed class PdfiumDocument : IRenderDocument
         {
             ct.ThrowIfCancellationRequested();
             int pageIndex = p;
+            if (_damaged.Contains(pageIndex)) continue;
             var hits = await _thread.InvokeAsync(() => WithTextPage(pageIndex, tp => SearchPage(pageIndex, tp, query, flags)), ct).ConfigureAwait(false);
             progress?.Report(OperationProgress.Of(p + 1, total));
             foreach (var h in hits) yield return h;
@@ -283,6 +327,7 @@ internal sealed class PdfiumDocument : IRenderDocument
     /// <summary>Wyszukiwanie na jednej stronie (wątek PDFium). Do testów i wyszukiwania w widoku.</summary>
     internal Task<IReadOnlyList<TextSearchHit>> SearchPageAsync(int pageIndex, string query, TextSearchOptions options, CancellationToken ct = default)
     {
+        if (_damaged.Contains(pageIndex)) return Task.FromResult<IReadOnlyList<TextSearchHit>>(Array.Empty<TextSearchHit>());
         ulong flags = (options.HasFlag(TextSearchOptions.MatchCase) ? MatchCase : 0) | (options.HasFlag(TextSearchOptions.WholeWord) ? MatchWholeWord : 0);
         return _thread.InvokeAsync(() => WithTextPage(pageIndex, tp => SearchPage(pageIndex, tp, query, flags)), ct);
     }
@@ -353,6 +398,7 @@ internal sealed class PdfiumDocument : IRenderDocument
     {
         ThrowIfDisposed();
         CheckPage(pageIndex);
+        if (_damaged.Contains(pageIndex)) return Task.FromResult<IReadOnlyList<PdfLinkInfo>>(Array.Empty<PdfLinkInfo>());
         return _thread.InvokeAsync(() => ReadLinks(pageIndex), ct);
     }
 
@@ -459,6 +505,20 @@ internal sealed class PdfiumDocument : IRenderDocument
     // ------------------------------------------------------------------ zapis bez zabezpieczeń
 
     /// <summary>FPDF_SaveAsCopy(FPDF_REMOVE_SECURITY) – wątek PDFium.</summary>
+    /// <summary>Nowy dokument z wybranych stron. Wołać na wątku PDFium.</summary>
+    internal static byte[] CopyPages(FpdfDocumentT source, IReadOnlyList<int> pages)
+    {
+        var target = fpdf_edit.FPDF_CreateNewDocument();
+        try
+        {
+            for (int i = 0; i < pages.Count; i++)
+                if (fpdf_ppo.FPDF_ImportPages(target, source, (pages[i] + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), i) == 0)
+                    throw new PdfCorruptException(Text("Render.Error.Save"));
+            return SaveWithoutSecurity(target);
+        }
+        finally { fpdfview.FPDF_CloseDocument(target); }
+    }
+
     internal static byte[] SaveWithoutSecurity(FpdfDocumentT doc)
     {
         using var output = new MemoryStream();

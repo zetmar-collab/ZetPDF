@@ -12,7 +12,7 @@ namespace ZetPDF.App.Shell;
 public sealed class DocumentActions
 {
     private readonly IDocumentManager _documents;
-    private readonly DialogService _dialogs;
+    private readonly IDialogService _dialogs;
     private readonly ILocalizationService _loc;
     private readonly IRecentFilesService _recent;
     private readonly IShellService _shell;
@@ -23,7 +23,7 @@ public sealed class DocumentActions
     {
         _ownerGuard = ownerGuard;
         _documents = documents;
-        _dialogs = (DialogService)dialogs;
+        _dialogs = dialogs;
         _loc = loc;
         _recent = recent;
         _shell = shell;
@@ -80,17 +80,11 @@ public sealed class DocumentActions
     public async Task<bool> SaveAsync(IPdfDocumentSession d)
     {
         if (d.FilePath is null) return await SaveAsAsync(d);
-        if (_documents is Core.Documents.DocumentManager dm)
+        if (await TryAppendAsync(d) is { } appended) return appended;
+        switch (await ConfirmOverwriteOwnFileAsync(d))
         {
-            if (dm.HasChangedOnDisk(d) && !_dialogs.Confirm(_loc.Format("Shell.Save.ChangedOnDisk", d.DisplayName))) return false;
-            if (d.IsModified && dm.HasSignatures(d))
-            {
-                switch (_dialogs.AskSaveSigned(d.DisplayName))
-                {
-                    case YesNoCancel.Yes: return await SaveAsAsync(d);
-                    case YesNoCancel.Cancel: return false;
-                }
-            }
+            case OverwriteDecision.Cancel: return false;
+            case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
         }
         if (!await _ownerGuard.EnsureAsync(d)) return false;
         try
@@ -120,6 +114,16 @@ public sealed class DocumentActions
             _dialogs.ShowMessage(_loc.Format("Shell.SaveAs.AlreadyOpen", Path.GetFileName(full)), null, MessageSeverity.Warning);
             return false;
         }
+        // Wskazanie w oknie „Zapisz jako” tego samego pliku to zwykły zapis – te same ostrzeżenia (zmiana na dysku, podpisy).
+        if (d.FilePath is { } own && string.Equals(Path.GetFullPath(own), full, StringComparison.OrdinalIgnoreCase))
+        {
+            if (await TryAppendAsync(d) is { } appended) return appended;
+            switch (await ConfirmOverwriteOwnFileAsync(d))
+            {
+                case OverwriteDecision.Cancel: return false;
+                case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
+            }
+        }
         if (!await _ownerGuard.EnsureAsync(d)) return false;
         try
         {
@@ -137,6 +141,68 @@ public sealed class DocumentActions
     }
 
     /// <summary>
+    /// Podpisany plik, a zmiany to tylko wypełnione pola i komentarze: propozycja dopisania ich z zachowaniem podpisu.
+    /// Null = nie dotyczy, dalej zwykły zapis z ostrzeżeniem.
+    /// </summary>
+    private async Task<bool?> TryAppendAsync(IPdfDocumentSession d)
+    {
+        if (_documents is not Core.Documents.DocumentManager dm || !d.IsModified || !dm.HasSignatures(d)) return null;
+        try
+        {
+            _shell.SetStatus(_loc["Shell.Status.CheckingSignature"]);
+            var appended = await dm.TryAppendToSignedAsync(d);
+            _shell.SetStatus(null);
+            if (appended is null) return null;
+            if (_dialogs is DialogService ds)
+            {
+                switch (ds.AskSaveSignedAppend(d.DisplayName, appended.OldContentRemains))
+                {
+                    case DialogService.SignedAppendAnswer.SaveCopy: return await SaveAsAsync(d);
+                    case DialogService.SignedAppendAnswer.Overwrite: return null;
+                    case DialogService.SignedAppendAnswer.Cancel: return false;
+                }
+            }
+            else
+            {
+                switch (_dialogs.AskYesNoCancel(DialogService.SignedAppendText(_loc, d.DisplayName, appended.OldContentRemains)))
+                {
+                    case YesNoCancel.No: return null;
+                    case YesNoCancel.Cancel: return false;
+                }
+            }
+            await dm.SaveAppendedAsync(d, appended);
+            _shell.SetStatus(_loc.Format("Shell.Status.SavedAppended", d.DisplayName));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _shell.SetStatus(null);
+            _dialogs.ShowError(ex, d.FilePath);
+            return false;
+        }
+    }
+
+    internal enum OverwriteDecision { Proceed, Cancel, SaveCopy }
+
+    /// <summary>Przed nadpisaniem własnego pliku dokumentu: plik zmieniony na dysku przez inny program i podpisy, które zapis unieważni.</summary>
+    internal async Task<OverwriteDecision> ConfirmOverwriteOwnFileAsync(IPdfDocumentSession d)
+    {
+        if (_documents is not Core.Documents.DocumentManager dm) return OverwriteDecision.Proceed;
+        if (dm.HasChangedOnDisk(d) && !_dialogs.Confirm(_loc.Format("Shell.Save.ChangedOnDisk", d.DisplayName))) return OverwriteDecision.Cancel;
+        if (dm.HasSignatures(d) && !await dm.SaveKeepsSignaturesAsync(d))
+        {
+            var answer = _dialogs is DialogService ds ? ds.AskSaveSigned(d.DisplayName) : _dialogs.AskYesNoCancel(_loc.Format("Shell.Save.Signed", d.DisplayName));
+            return answer switch
+            {
+                YesNoCancel.Yes => OverwriteDecision.SaveCopy,
+                YesNoCancel.No => OverwriteDecision.Proceed,
+                _ => OverwriteDecision.Cancel,
+            };
+        }
+        return OverwriteDecision.Proceed;
+    }
+
+    /// <summary>
     /// Tekst paska stanu po zapisie. DECYZJE D-22: plik RC4 (lub o nieznanej metodzie) zapisany z ochroną jest
     /// szyfrowany ponownie AES-256 – użytkownik dostaje o tym informację.
     /// </summary>
@@ -146,7 +212,8 @@ public sealed class DocumentActions
     {
         var effective = documents is Core.Documents.DocumentManager dm ? dm.GetEffectiveSaveEncryption(d) : d.Current.Encryption;
         var source = d.SecurityInfo;
-        if (effective is not null && source.IsEncrypted && source.Method != effective.Method)
+        bool original = documents is Core.Documents.DocumentManager m && m.HasSignatures(d); // zapisany bez ponownego szyfrowania
+        if (!original && effective is not null && source.IsEncrypted && source.Method != effective.Method)
             return loc.Format("Shell.Status.SavedReencrypted", name, loc["Shell.Encryption." + source.Method], loc["Shell.Encryption." + effective.Method]);
         return loc.Format("Shell.Status.Saved", name);
     }
@@ -183,7 +250,8 @@ public sealed class DocumentActions
     private async Task<bool> ConfirmDiscardOrSaveAsync(IPdfDocumentSession d)
     {
         if (!d.IsModified) return true;
-        return _dialogs.AskSaveChanges(d.DisplayName) switch
+        var answer = _dialogs is DialogService ds ? ds.AskSaveChanges(d.DisplayName) : _dialogs.AskYesNoCancel(_loc.Format("Shell.Close.SavePrompt", d.DisplayName));
+        return answer switch
         {
             YesNoCancel.Yes => await SaveAsync(d),
             YesNoCancel.No => true,

@@ -35,6 +35,18 @@ public sealed class DocumentManager : IDocumentManager
         _recent = recent;
         _log = log;
         Documents = new ReadOnlyObservableCollection<IPdfDocumentSession>(_documents);
+        _settings.Changed += (_, _) => ApplyUndoLimit();
+    }
+
+    /// <summary>Zmiana liczby poziomów Cofnij w Ustawieniach działa też na już otwarte dokumenty.</summary>
+    private void ApplyUndoLimit()
+    {
+        int limit = _settings.Current.UndoLevels;
+        foreach (var d in _documents.ToArray())
+        {
+            try { if (d.History.Limit != limit) d.History.Limit = limit; }
+            catch (ObjectDisposedException) { }
+        }
     }
 
     public ReadOnlyObservableCollection<IPdfDocumentSession> Documents { get; }
@@ -60,6 +72,10 @@ public sealed class DocumentManager : IDocumentManager
     private ISecurityService? Security => _services.GetService<ISecurityService>();
     private IDialogService? Dialogs => _services.GetService<IDialogService>();
 
+    // Otwarcia w toku: drugie otwarcie tej samej ścieżki (dwuklik dwa razy, przeciągnięcie, lista ostatnich) czeka na pierwsze
+    // zamiast tworzyć drugą kartę tego samego pliku. Dostęp tylko z wątku UI, jak cały menedżer.
+    private readonly Dictionary<string, Task<IPdfDocumentSession?>> _opening = new(StringComparer.OrdinalIgnoreCase);
+
     public async Task<IPdfDocumentSession?> OpenAsync(string path, string? password = null, CancellationToken ct = default)
     {
         var full = Path.GetFullPath(path);
@@ -69,8 +85,29 @@ public sealed class DocumentManager : IDocumentManager
             ActiveDocument = existing;
             return existing;
         }
+        if (_opening.TryGetValue(full, out var pending))
+        {
+            IPdfDocumentSession? session;
+            try { session = await pending; }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { return null; } // błąd pokazało pierwsze otwarcie
+            if (session is not null && _documents.Contains(session)) ActiveDocument = session;
+            return session;
+        }
 
+        var task = OpenNewAsync(full, password, ct);
+        _opening[full] = task;
+        try { return await task; }
+        finally { if (_opening.TryGetValue(full, out var t) && ReferenceEquals(t, task)) _opening.Remove(full); }
+    }
+
+    /// <summary>Największy otwierany plik: cały dokument i jego zrzuty są w pamięci (OGRANICZENIA, rozdz. 0).</summary>
+    public const long MaxOpenFileBytes = 1024L * 1024 * 1024;
+
+    private async Task<IPdfDocumentSession?> OpenNewAsync(string full, string? password, CancellationToken ct)
+    {
         var stamp = FileStamp.Of(full);
+        if (stamp.Length > MaxOpenFileBytes)
+            throw new IOException("File is too large.").WithMessageKey("Core.Error.FileTooLarge", Path.GetFileName(full), stamp.Length / (1024 * 1024), MaxOpenFileBytes / (1024 * 1024));
         var original = await File.ReadAllBytesAsync(full, ct);
         var loaded = await LoadAsync(original, Path.GetFileName(full), password, ct);
         if (loaded is null) return null;
@@ -95,14 +132,85 @@ public sealed class DocumentManager : IDocumentManager
         // Zapisana wersja to ten zrzut – edycje wykonane w trakcie zapisu zostają niezapisane.
         var snapshot = session.Current;
         bool wasModified = session.IsModified;
-        var bytes = await GetBytesForSaveAsync(session, snapshot, ct);
+        // Ponowne szyfrowanie zmieniłoby bajty, więc niezmieniony podpisany plik jest zapisywany w oryginalnej postaci.
+        var original = HasSignatures(session) && snapshot.Encryption is not null && !wasModified ? await TryGetUnchangedFileAsync(session, ct) : null;
+        var bytes = original ?? await GetBytesForSaveAsync(session, snapshot, ct);
+        bool stillSigned = original is not null
+            || (HasSignatures(session) && !wasModified && snapshot.Encryption is null && bytes.AsSpan().SequenceEqual(snapshot.GetSharedBytes()));
         await _files.WriteAllBytesSafeAsync(target, bytes, keepBackup: false, ct);
         if (session is PdfDocumentSession s) s.MarkSaved(target, snapshot.Version);
-        // Zapis zmian przepisuje plik, więc wcześniejsze podpisy przestają obowiązywać.
-        bool stillSigned = HasSignatures(session) && !wasModified && snapshot.Encryption is null;
         _fileStates.AddOrUpdate(session, new FileState(FileStamp.Of(target), stillSigned));
         _recent.Add(target);
         _log.LogInformation("Saved {File} ({Bytes} B)", target, bytes.Length);
+    }
+
+    /// <summary>Plik z dopisanymi zmianami, gotowy do zapisu przez <see cref="SaveAppendedAsync"/>.</summary>
+    /// <param name="OldContentRemains">Usunięta lub zastąpiona treść nadal jest we wcześniejszej, podpisanej części pliku.</param>
+    public sealed record AppendedDocument(byte[] Pdf, DocumentSnapshot Source, bool OldContentRemains = false);
+
+    /// <summary>Czy przekształcenia przy zapisie (np. spłaszczanie) zmieniają treść dokumentu.</summary>
+    private async Task<bool> TransformsChangeAsync(IPdfDocumentSession session, DocumentSnapshot snapshot, CancellationToken ct)
+    {
+        SaveTransform[] transforms;
+        lock (_saveTransforms) transforms = _saveTransforms.ToArray();
+        foreach (var transform in transforms)
+        {
+            var copy = snapshot.GetBytes();
+            var output = await Task.Run(() => transform(session, copy, ct), ct);
+            if (output is not null && !output.AsSpan().SequenceEqual(snapshot.GetSharedBytes())) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Oryginalny plik, gdy zapis niczego by w nim nie zmienił (dokument, plik na dysku i ochrona bez zmian). Inaczej null.</summary>
+    public async Task<byte[]?> TryGetUnchangedFileAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.FilePath is not { } path || session.IsModified || HasChangedOnDisk(session)) return null;
+        var snapshot = session.Current;
+        if (!Equals(GetEffectiveSaveEncryption(session), snapshot.Encryption) || await TransformsChangeAsync(session, snapshot, ct)) return null;
+        try
+        {
+            var bytes = await File.ReadAllBytesAsync(path, ct);
+            return HasChangedOnDisk(session) ? null : bytes;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Czy zwykły zapis zostawi podpisy ważne, czyli nie zmieni podpisanych bajtów.</summary>
+    public async Task<bool> SaveKeepsSignaturesAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.IsModified) return false;
+        return session.Current.Encryption is null ? !await TransformsChangeAsync(session, session.Current, ct) : await TryGetUnchangedFileAsync(session, ct) is not null;
+    }
+
+    /// <summary>Próbuje dopisać zmiany do podpisanego pliku tak, by podpisy zostały ważne. Null = nie da się (zwykłe pytanie przy zapisie).</summary>
+    public async Task<AppendedDocument?> TryAppendToSignedAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        if (session is not PdfDocumentSession s || s.FilePath is not { } path || !s.IsModified || !HasSignatures(s) || HasChangedOnDisk(s)) return null;
+        if (_services.GetService<ISignedAppendService>() is not { } appender || _overrides.TryGetValue(s, out _)) return null;
+        var snapshot = s.Current;
+        var edited = snapshot.GetSharedBytes();
+        if (await TransformsChangeAsync(s, snapshot, ct)) return null; // np. spłaszczanie przy zapisie zmienia treść stron
+        byte[] signed;
+        try { signed = await File.ReadAllBytesAsync(path, ct); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        var result = await appender.TryAppendAsync(signed, s.SecurityInfo.Password, edited, s.ChangesSinceLoad, ct);
+        return result is null ? null : new AppendedDocument(result.Pdf, snapshot, result.OldContentRemains);
+    }
+
+    /// <summary>Zapisuje plik z dopisanymi zmianami; podpisy zostają, a bieżącym stanem dokumentu staje się zapisany plik.</summary>
+    public async Task SaveAppendedAsync(IPdfDocumentSession session, AppendedDocument appended, CancellationToken ct = default)
+    {
+        var s = (PdfDocumentSession)session;
+        var target = s.FilePath!;
+        var plain = appended.Source.Encryption is null && !s.SecurityInfo.IsEncrypted ? appended.Pdf
+            : await (Renderer ?? throw new InvalidOperationException("Renderer is not available.")).RemoveSecurityAsync(appended.Pdf, s.SecurityInfo.Password ?? string.Empty, ct);
+        await _files.WriteAllBytesSafeAsync(target, appended.Pdf, keepBackup: false, ct);
+        _fileStates.AddOrUpdate(s, new FileState(FileStamp.Of(target), Signed: true));
+        await s.AdoptSavedAsync(appended.Source.Version, appended.Source.WithData(plain));
+        _log.LogInformation("Appended changes to signed {File} ({Bytes} B)", target, appended.Pdf.Length);
     }
 
     // ------------------------------------------------------------------ stan pliku na dysku

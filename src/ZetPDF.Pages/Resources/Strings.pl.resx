@@ -304,4 +304,5 @@ ukryte warstwy: {4}
   <data name="Pages.Error.Rotation90" xml:space="preserve"><value>Obrót musi być wielokrotnością 90°.</value></data>
   <data name="Pages.Error.InvalidOrder" xml:space="preserve"><value>Nieprawidłowa kolejność stron.</value></data>
   <data name="Pages.Error.NoSources" xml:space="preserve"><value>Nie wybrano plików do scalenia.</value></data>
+  <data name="Pages.Optimize.Reverted" xml:space="preserve"><value>Optymalizację wycofano: te strony wyglądałyby inaczej: {0}. Dokument nie został zmieniony.</value></data>
 </root>

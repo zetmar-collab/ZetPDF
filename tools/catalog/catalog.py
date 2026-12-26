@@ -190,6 +190,7 @@ cmd("Form.TabOrder", ANNOT, "", "", B, "E8FD", "Kolejność tabulacji", "Tab Ord
 cmd("Form.HighlightFields", ANNOT, "", "", T, "E7E6", "Wyróżnij pola", "Highlight Fields")
 cmd("Form.ImportData", ANNOT, "", "", B, "E8B5", "Importuj dane", "Import Data")
 cmd("Form.ExportData", ANNOT, "", "", B, "EDE1", "Eksportuj dane", "Export Data")
+cmd("Form.BatchFill", ANNOT, "", "", B, "E9D5", "Wypełnij seryjnie", "Batch Fill")
 cmd("Form.Reset", ANNOT, "", "", B, "E72C", "Resetuj formularz", "Reset Form")
 cmd("FillSign.Open", ANNOT, "", "", B, "EE56", "Wypełnij i podpisz", "Fill & Sign")
 cmd("FillSign.Text", ANNOT, "", "", T, "E8D2", "Tekst", "Text")
@@ -224,6 +225,7 @@ cmd("Compare.Close", SEC, "", "", B, "E711", "Zamknij porównanie", "Close Compa
 cmd("Help.Shortcuts", SHELL, "F1", "", B, "E765", "Skróty klawiszowe", "Keyboard Shortcuts")
 cmd("Help.Licenses", SHELL, "", "", B, "E8F1", "Licencje bibliotek", "Third-party Licenses")
 cmd("Help.OpenLogFolder", SHELL, "", "", B, "E838", "Folder dziennika", "Log Folder")
+cmd("Help.CheckUpdates", SHELL, "", "", B, "E777", "Sprawdź aktualizacje", "Check for Updates")
 cmd("Help.About", SHELL, "", "", B, "E946", "O programie", "About")
 
 # ---- Etap 3: pomiary, kalkulator, kod kreskowy, JavaScript (annotations-forms)
@@ -322,7 +324,7 @@ TABS = [
     ("Form", False, "Formularz", "Form", [
         ("Form.Fields", "Pola formularza", "Form Fields", ["Form.TextField", "Form.CheckBox", "Form.RadioButton", "Form.ComboBox", "Form.ListBox", "Form.Button", "Form.SignatureField", "Form.DateField", "Form.BarcodeField"]),
         ("Form.Design", "Projektowanie", "Design", ["Tool.SelectAnnotation", "Form.TabOrder", "Form.HighlightFields", "Form.JavaScript", "Form.RecognizeFields"]),
-        ("Form.Data", "Dane", "Data", ["Form.ImportData", "Form.ExportData", "Form.Reset"]),
+        ("Form.Data", "Dane", "Data", ["Form.ImportData", "Form.ExportData", "Form.BatchFill", "Form.Reset"]),
     ]),
     ("Protect", False, "Ochrona", "Protect", [
         ("Protect.Security", "Zabezpieczenia", "Security", ["Security.PasswordProtect", "Security.RemoveSecurity", "Security.Properties"]),
@@ -335,7 +337,7 @@ TABS = [
         ("Access.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop"]),
     ]),
     ("Help", False, "Pomoc", "Help", [
-        ("Help.Main", "Pomoc", "Help", ["Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.About"]),
+        ("Help.Main", "Pomoc", "Help", ["Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About"]),
     ]),
     ("FillSign", True, "Wypełnij i podpisz", "Fill & Sign", [
         ("FillSign.Tools", "Narzędzia", "Tools", ["FillSign.Text", "FillSign.Check", "FillSign.Cross", "FillSign.Dot", "FillSign.Line"]),

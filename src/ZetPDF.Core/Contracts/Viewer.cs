@@ -39,6 +39,8 @@ public interface IDocumentView : IDisposable
     FrameworkElement Element { get; }
 
     int PageCount { get; }
+    /// <summary>Strony (od 0), których nie da się odczytać (pusto przed wczytaniem widoku).</summary>
+    IReadOnlyList<int> DamagedPages => Array.Empty<int>();
     int CurrentPageIndex { get; }
     event EventHandler? CurrentPageChanged;
     void GoToPage(int pageIndex, PdfPoint? target = null);
@@ -160,7 +162,7 @@ public interface IToolService
 // ------------------------------------------------------------------ zakładki
 
 /// <summary>Węzeł drzewa zakładek. PageIndex = -1, gdy cel nieznany/zewnętrzny.</summary>
-public sealed record BookmarkNode(string Title, int PageIndex, IReadOnlyList<BookmarkNode> Children, PdfPoint? Target = null, bool IsOpen = false, bool Bold = false, bool Italic = false)
+public sealed record BookmarkNode(string Title, int PageIndex, IReadOnlyList<BookmarkNode> Children, PdfPoint? Target = null, bool IsOpen = false, bool Bold = false, bool Italic = false, PdfColor? Color = null)
 {
     public static IReadOnlyList<BookmarkNode> NoChildren { get; } = Array.Empty<BookmarkNode>();
 }

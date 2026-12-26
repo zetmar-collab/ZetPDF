@@ -167,6 +167,7 @@ internal sealed class AdvancedSearchPanel : UserControl
             var text = hits.Count == 0 ? _loc["Edit.Search.NoResults"] : _loc.Format("Edit.Search.Count", hits.Count, files);
             if (hits.Count >= MaxHits) text += " " + _loc.Format("Edit.Search.Limit", MaxHits);
             if (skipped > 0) text += " " + _loc.Format("Edit.Search.Skipped", skipped);
+            if (Scope == SearchScope.FolderIndex && _controller.IsRefreshing(folder!)) text += " " + _loc["Edit.Search.Refreshing"];
             _status.Text = text;
             _export.IsEnabled = hits.Count > 0;
             if (_results.Items.Count > 0) _results.SelectedIndex = 0;

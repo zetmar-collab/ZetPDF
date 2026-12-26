@@ -57,8 +57,12 @@ public partial class App : Application
         services.AddSingleton<IShellService>(sp => sp.GetRequiredService<ShellService>());
         services.AddSingleton<IOwnerProtectionPrompts>(sp => sp.GetRequiredService<DialogService>());
         services.AddSingleton<OwnerProtectionGuard>();
+        services.AddSingleton<IOwnerProtection>(sp => sp.GetRequiredService<OwnerProtectionGuard>());
         services.AddSingleton<DocumentActions>();
         services.AddSingleton<RecoveryFlow>();
+        services.AddSingleton<SessionRestore>();
+        services.AddSingleton<UpdateFlow>();
+        services.AddSingleton<DamagedPagesFlow>();
         services.AddSingleton<MainWindow>();
         foreach (var m in modules) m.ConfigureServices(services);
         // tryby diagnostyczne (test dymny, zrzuty): czytanie na głos przez prawdziwy System.Speech, ale bez dźwięku
@@ -146,7 +150,7 @@ public partial class App : Application
         (modal ?? main).Activate();
     }
 
-    /// <summary>Po pokazaniu okna: autozapis, okno odzyskiwania (kopie po awarii), potem pliki z linii poleceń.</summary>
+    /// <summary>Po pokazaniu okna: autozapis, okno odzyskiwania (kopie po awarii), pliki z linii poleceń, na końcu sprawdzenie aktualizacji.</summary>
     private async Task FinishStartupAsync(string[] args)
     {
         await Dispatcher.Yield(DispatcherPriority.Background); // najpierw okno się rysuje
@@ -163,6 +167,8 @@ public partial class App : Application
         var pending = _pendingForwarded;
         _pendingForwarded = null;
         if (pending is not null) foreach (var m in pending) OnForwarded(m);
+        // ZETPDF_HOME = testy albo wersja przenośna: tam sprawdzanie tylko na polecenie.
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ZETPDF_HOME"))) await Services.GetRequiredService<UpdateFlow>().CheckOnStartupAsync();
     }
 
     /// <summary>Argumenty: pliki PDF (wiele) i opcjonalnie -pwd&lt;hasło&gt; (dla wszystkich plików).</summary>
@@ -182,8 +188,15 @@ public partial class App : Application
     private async Task OpenFromCommandLineAsync(string[] args)
     {
         var (files, password) = ParseArgs(args);
-        if (files.Count == 0) return;
-        await Services.GetRequiredService<DocumentActions>().OpenAsync(files, password);
+        var actions = Services.GetRequiredService<DocumentActions>();
+        if (files.Count == 0)
+        {
+            // Bez plików w linii poleceń: ostatnia sesja (opcja w Ustawieniach).
+            try { await Services.GetRequiredService<SessionRestore>().RestoreAsync(paths => actions.OpenAsync(paths)); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { _log?.LogError(ex, "Session restore failed"); }
+            return;
+        }
+        await actions.OpenAsync(files, password);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -192,8 +205,10 @@ public partial class App : Application
         _channel?.Dispose();
         // Normalne wyjście usuwa kopie odzyskiwania; zamykanie Windows ich nie usuwa (niezapisane zmiany zostają do odzyskania).
         _services?.GetService<AutoSaveService>()?.Stop(deleteFiles: !_sessionEnding);
+        var updates = _sessionEnding ? null : _services?.GetService<UpdateFlow>();
         _services?.Dispose();
         _paths?.CleanupTemp();
+        updates?.LaunchPendingInstaller();
         base.OnExit(e);
     }
 

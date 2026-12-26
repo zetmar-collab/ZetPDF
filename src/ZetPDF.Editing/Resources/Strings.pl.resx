@@ -142,6 +142,14 @@
   <data name="Edit.Redact.Pattern.Iban" xml:space="preserve"><value>IBAN (PL)</value></data>
   <data name="Edit.Redact.Pattern.Phrase" xml:space="preserve"><value>Fraza</value></data>
   <data name="Edit.Redact.Search.Title" xml:space="preserve"><value>Wyszukaj i redaguj</value></data>
+  <data name="Edit.Redact.Profile.Title" xml:space="preserve"><value>Profil redakcji</value></data>
+  <data name="Edit.Redact.Profile.List" xml:space="preserve"><value>Zapisane profile</value></data>
+  <data name="Edit.Redact.Profile.None" xml:space="preserve"><value>(bez profilu)</value></data>
+  <data name="Edit.Redact.Profile.Name" xml:space="preserve"><value>Nazwa profilu</value></data>
+  <data name="Edit.Redact.Profile.Save" xml:space="preserve"><value>Zapisz profil</value></data>
+  <data name="Edit.Redact.Profile.Delete" xml:space="preserve"><value>Usuń profil</value></data>
+  <data name="Edit.Redact.Profile.NoName" xml:space="preserve"><value>Wpisz nazwę profilu.</value></data>
+  <data name="Edit.Redact.Profile.Limit" xml:space="preserve"><value>Można zapisać najwyżej {0} profili. Usuń któryś, aby dodać nowy.</value></data>
   <data name="Edit.Redact.Search.Phrases" xml:space="preserve"><value>Frazy (po jednej w linii):</value></data>
   <data name="Edit.Redact.Search.Patterns" xml:space="preserve"><value>Wzorce (sumy kontrolne są sprawdzane):</value></data>
   <data name="Edit.Redact.Search.Find" xml:space="preserve"><value>Szukaj</value></data>
@@ -503,4 +511,29 @@ Tak – z podfolderami, Nie – tylko ten folder.</value></data>
   <data name="Edit.AutoTag.Skipped.RenderChanged" xml:space="preserve"><value>Strony pozostawione bez oznaczeń, bo oznaczanie zmieniłoby ich wygląd: {0}.</value></data>
   <data name="Edit.AutoTag.Note" xml:space="preserve"><value>To wersja podstawowa: tabele nie są rozpoznawane, rysunki wektorowe są artefaktami, figury nie mają tekstu alternatywnego, a pola formularzy i łącza nie wchodzą do struktury. Kolejność odczytu wynika z pliku i trzeba ją sprawdzić ręcznie.</value></data>
   <data name="Edit.AutoTag.Error.Render" xml:space="preserve"><value>Oznaczanie zmieniało wygląd stron i zostało przerwane. Dokument nie został zmieniony.</value></data>
+  <data name="Edit.Redact.Pattern.Regon" xml:space="preserve"><value>REGON</value></data>
+  <data name="Edit.Redact.Pattern.IdCard" xml:space="preserve"><value>Numer dowodu osobistego</value></data>
+  <data name="Edit.Redact.CheckingText" xml:space="preserve"><value>Szukanie stron bez tekstu</value></data>
+  <data name="Edit.Redact.OfferOcr" xml:space="preserve"><value>Te strony nie mają tekstu (np. skany): {0}. Wyszukiwanie ich nie obejmie.
+
+Rozpoznać teraz tekst na tych stronach?</value></data>
+  <data name="Edit.Redact.Report.Title" xml:space="preserve"><value>Raport po redakcji</value></data>
+  <data name="Edit.Redact.Report.Progress" xml:space="preserve"><value>Sprawdzanie dokumentu po redakcji</value></data>
+  <data name="Edit.Redact.Report.Summary" xml:space="preserve"><value>Usunięte obszary: {0}, strony: {1}.</value></data>
+  <data name="Edit.Redact.Report.Clean" xml:space="preserve"><value>Usuniętych tekstów nie znaleziono w innych miejscach pliku.</value></data>
+  <data name="Edit.Redact.Report.NoText" xml:space="preserve"><value>Oznaczone obszary nie zawierały tekstu do sprawdzenia (tylko obraz).</value></data>
+  <data name="Edit.Redact.Report.Found" xml:space="preserve"><value>Te same teksty są nadal w innych miejscach. Sprawdź, czy je też usunąć:</value></data>
+  <data name="Edit.Redact.Report.List" xml:space="preserve"><value>Pozostałe teksty</value></data>
+  <data name="Edit.Redact.Report.Item" xml:space="preserve"><value>„{0}” – {1}</value></data>
+  <data name="Edit.Redact.Report.ItemPage" xml:space="preserve"><value>„{0}” – {1}, strona {2}</value></data>
+  <data name="Edit.Redact.Report.Pages" xml:space="preserve"><value>Nie sprawdzono, bo nie mają tekstu: strony {0}.</value></data>
+  <data name="Edit.Redact.Report.Attachments" xml:space="preserve"><value>Nie sprawdzono zawartości załączników: {0}.</value></data>
+  <data name="Edit.Redact.Report.Place.PageText" xml:space="preserve"><value>tekst strony</value></data>
+  <data name="Edit.Redact.Report.Place.Comment" xml:space="preserve"><value>komentarz lub łącze</value></data>
+  <data name="Edit.Redact.Report.Place.FormField" xml:space="preserve"><value>pole formularza</value></data>
+  <data name="Edit.Redact.Report.Place.Bookmark" xml:space="preserve"><value>zakładka</value></data>
+  <data name="Edit.Redact.Report.Place.Metadata" xml:space="preserve"><value>właściwości dokumentu</value></data>
+  <data name="Edit.Redact.Report.Place.Other" xml:space="preserve"><value>inne dane w pliku</value></data>
+  <data name="Edit.Search.Refreshing" xml:space="preserve"><value>Indeks jest jeszcze uzupełniany o nowe pliki. Wyszukaj ponownie za chwilę.</value></data>
+  <data name="Edit.Redact.Report.Data" xml:space="preserve"><value>Dane w pliku, których nie udało się odczytać i sprawdzić: {0}.</value></data>
 </root>

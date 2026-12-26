@@ -16,7 +16,10 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     private readonly UndoRedoHistory _history;
     private DocumentSnapshot _current;
     private long _savedVersion;
-    private bool _disposed;
+    // Zamknięcie może przyjść w trakcie polecenia (okno postępu pojawia się z opóźnieniem, komentarze idą bez niego):
+    // semafora nie zwalniamy, a historię zwalnia ten, kto ostatni trzyma blokadę edycji.
+    private volatile bool _disposed;
+    private int _released;
 
     public PdfDocumentSession(
         string? filePath,
@@ -36,6 +39,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         _ui = SynchronizationContext.Current;
         _history = new UndoRedoHistory(this, storage, undoLimit);
         _savedVersion = startModified ? -1 : initial.Version;
+        ChangesSinceLoad = startModified ? DocumentChangeKind.All : DocumentChangeKind.None;
     }
 
     public Guid Id { get; } = Guid.NewGuid();
@@ -46,6 +50,9 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     public PdfSecurityInfo SecurityInfo { get; private set; }
     public DocumentPermissions Permissions { get; private set; }
     public IUndoRedoService History => _history;
+
+    /// <summary>Rodzaje zmian względem pliku na dysku (Cofnij ich nie odejmuje). Dla kopii odzyskanej i nowego dokumentu nieznane = wszystkie.</summary>
+    internal DocumentChangeKind ChangesSinceLoad { get; private set; }
 
     public event EventHandler<DocumentChangedEventArgs>? Changed;
     public event EventHandler? StateChanged;
@@ -62,20 +69,23 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         await _editLock.WaitAsync(ct);
         try
         {
+            if (_disposed) return false;
             var input = _current;
             var context = new DocumentEditContext(this, input, progress);
             result = await Task.Run(() => command.ExecuteAsync(context, ct), ct);
-            if (result is null) return false;
+            if (result is null || _disposed) return false; // dokument zamknięty w trakcie – wynik odrzucony
             ct.ThrowIfCancellationRequested();
             wasModified = IsModified;
             _history.Push(input, result.Output, command.DescriptionKey, result.Kind, result.AffectedPages);
             _current = result.Output;
+            ChangesSinceLoad |= result.Kind;
         }
         finally
         {
-            _editLock.Release();
+            ReleaseEditLock();
         }
 
+        if (_disposed) return false;
         Raise(new DocumentChangedEventArgs(result.Kind, result.AffectedPages, DocumentChangeSource.Command));
         if (wasModified != IsModified) RaiseState();
         return true;
@@ -90,6 +100,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         await _editLock.WaitAsync(ct);
         try
         {
+            if (_disposed) return;
             var r = step();
             if (r is null) return;
             wasModified = IsModified;
@@ -98,8 +109,9 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         }
         finally
         {
-            _editLock.Release();
+            ReleaseEditLock();
         }
+        if (_disposed) return;
         Raise(new DocumentChangedEventArgs(kind, null, source));
         if (wasModified != IsModified) RaiseState();
     }
@@ -115,22 +127,47 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         RaiseState();
     }
 
+    /// <summary>Po dopisaniu zmian do podpisanego pliku: bieżącym stanem jest dokładnie zapisany plik. False, gdy dokument zmienił się w trakcie zapisu.</summary>
+    internal async Task<bool> AdoptSavedAsync(long savedVersion, DocumentSnapshot saved)
+    {
+        await _editLock.WaitAsync();
+        try
+        {
+            if (_disposed || _current.Version != savedVersion) return false;
+            _current = saved;
+            _savedVersion = saved.Version;
+            ChangesSinceLoad = DocumentChangeKind.None;
+        }
+        finally
+        {
+            ReleaseEditLock();
+        }
+        // numery obiektów są inne niż przed zapisem, więc widoki i panele czytają komentarze i pola od nowa
+        Raise(new DocumentChangedEventArgs(DocumentChangeKind.Annotations | DocumentChangeKind.FormFields, null, DocumentChangeSource.Revert));
+        RaiseState();
+        return true;
+    }
+
     /// <summary>Przywróć / ponowne wczytanie: nowy stan bazowy, czyści historię.</summary>
     internal async Task ResetAsync(DocumentSnapshot snapshot, PdfSecurityInfo info, DocumentPermissions permissions, CancellationToken ct)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         await _editLock.WaitAsync(ct);
         try
         {
+            if (_disposed) return;
             _history.ClearInternal();
             _current = snapshot;
             _savedVersion = snapshot.Version;
+            ChangesSinceLoad = DocumentChangeKind.None;
             SecurityInfo = info;
             Permissions = permissions;
         }
         finally
         {
-            _editLock.Release();
+            ReleaseEditLock();
         }
+        if (_disposed) return;
         Raise(new DocumentChangedEventArgs(DocumentChangeKind.All, null, DocumentChangeSource.Revert));
         RaiseState();
     }
@@ -145,11 +182,32 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
         else _ui.Send(_ => a(), null);
     }
 
+    /// <summary>Czy trwa polecenie lub krok historii (blokada edycji zajęta).</summary>
+    internal bool IsBusy => _editLock.CurrentCount == 0;
+
+    /// <summary>
+    /// Zamknięcie. Gdy trwa polecenie, zrzuty zwalnia ono samo po zakończeniu (jego wynik jest odrzucany), więc ani
+    /// semafor, ani historia nie znikają spod działającego kodu.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        _history.ReleaseAll();
-        _editLock.Dispose();
+        if (_editLock.Wait(0)) ReleaseEditLock();
+    }
+
+    private void ReleaseEditLock()
+    {
+        _editLock.Release();
+        if (!_disposed || Volatile.Read(ref _released) != 0) return;
+        if (!_editLock.Wait(0)) return; // inny oczekujący – zwolni po sobie
+        try
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0) _history.ReleaseAll();
+        }
+        finally
+        {
+            _editLock.Release();
+        }
     }
 }

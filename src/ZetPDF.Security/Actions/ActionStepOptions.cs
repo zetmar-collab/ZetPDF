@@ -34,6 +34,21 @@ public sealed record PdfAStepOptions
     public bool AllowContentRemoval { get; init; }
 }
 
+/// <summary>
+/// Krok „Redakcja według profilu”: wyszukuje frazy i wzorce z profilu zapisanego w oknie „Szukaj i redaguj” i od razu stosuje
+/// redakcję (treść trwale usunięta). Gdy nic nie znaleziono, są strony bez tekstu albo ten sam tekst został w innym miejscu pliku,
+/// raport ma ostrzeżenie.
+/// </summary>
+public sealed record RedactStepOptions
+{
+    public string Profile { get; init; } = string.Empty;
+    /// <summary>Rozpoznaj tekst na skanach przed wyszukiwaniem.</summary>
+    public bool OcrPagesWithoutText { get; init; } = true;
+}
+
+/// <summary>Krok „Podpisz cyfrowo” (zawsze ostatni). Certyfikat, hasło i powód okno zbiera przy uruchomieniu; nic z tego nie trafia do pliku działania.</summary>
+public sealed record SignStepOptions;
+
 /// <summary>Identyfikatory typów kroków (zapisywane w JSON).</summary>
 public static class ActionStepTypes
 {
@@ -47,6 +62,8 @@ public static class ActionStepTypes
     public const string Encrypt = "Encrypt";
     public const string Metadata = "Metadata";
     public const string PdfA = "PdfA";
+    public const string Redact = "Redact";
+    public const string Sign = "Sign";
 
     /// <summary>Typ → klasa opcji.</summary>
     public static readonly IReadOnlyDictionary<string, Type> OptionTypes = new Dictionary<string, Type>
@@ -61,5 +78,7 @@ public static class ActionStepTypes
         [Encrypt] = typeof(EncryptStepOptions),
         [Metadata] = typeof(MetadataStepOptions),
         [PdfA] = typeof(PdfAStepOptions),
+        [Redact] = typeof(RedactStepOptions),
+        [Sign] = typeof(SignStepOptions),
     };
 }
