@@ -467,4 +467,5 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Damaged.Offer" xml:space="preserve"><value>Nie da się odczytać części stron pliku „{0}”: {1}. Przenieść pozostałe strony do nowego dokumentu? Oryginalny plik nie zostanie zmieniony.</value></data>
   <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - czytelne strony</value></data>
   <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Wypełnij seryjnie</value></data>
+  <data name="Shell.Save.SignedAppendOld" xml:space="preserve"><value>Uwaga: usunięte komentarze i zastąpione wartości pól nadal można odczytać z podpisanej części pliku. Aby usunąć je naprawdę, zapisz plik bez zachowania podpisu.</value></data>
 </root>

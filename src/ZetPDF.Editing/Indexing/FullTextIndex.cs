@@ -104,14 +104,33 @@ public sealed class FullTextIndex
     public async Task<IndexBuildResult?> RefreshAsync(string folder, CancellationToken ct = default)
     {
         await _building.WaitAsync(ct).ConfigureAwait(false);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_refreshGate) _refresh = stop;
         try
         {
             return await Task.Run(() =>
             {
                 var root = NormalizeFolder(folder);
-                return Directory.Exists(root) && Load(root) is { } index ? Build(root, index.Recursive, null, saveUnchanged: false, ct) : null;
-            }, ct).ConfigureAwait(false);
+                return Directory.Exists(root) && Load(root, ownsLock: true) is { } index ? Build(root, index.Recursive, null, saveUnchanged: false, stop.Token) : null;
+            }, stop.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; } // przerwane przez usuwanie
+        finally
+        {
+            lock (_refreshGate) _refresh = null;
+            _building.Release();
+        }
+    }
+
+    private readonly object _refreshGate = new();
+    private CancellationTokenSource? _refresh;
+
+    /// <summary>Usuwanie przerywa odświeżanie w tle i czeka na jego koniec, inaczej zapisałoby ono usunięty indeks od nowa.</summary>
+    private void DeleteLocked(Action delete)
+    {
+        lock (_refreshGate) _refresh?.Cancel();
+        _building.Wait();
+        try { delete(); }
         finally { _building.Release(); }
     }
 
@@ -119,7 +138,7 @@ public sealed class FullTextIndex
     {
         var root = NormalizeFolder(folder);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
-        var previous = Load(root);
+        var previous = Load(root, ownsLock: true);
         var old = previous is not null && previous.Recursive == recursive
             ? previous.Files.ToDictionary(f => f.RelativePath, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, IndexedFile>(StringComparer.OrdinalIgnoreCase);
@@ -272,12 +291,18 @@ public sealed class FullTextIndex
     }
 
     /// <summary>Wczytuje indeks folderu (null, gdy brak lub plik nieczytelny/innej wersji).</summary>
-    public FolderIndex? Load(string folder)
+    public FolderIndex? Load(string folder) => Load(folder, ownsLock: false);
+
+    private FolderIndex? Load(string folder, bool ownsLock)
     {
         var path = IndexFileFor(folder);
         if (!File.Exists(path)) return null;
         var index = Read(path, headerOnly: false);
-        if (index is not null && !IsProtectedFile(path)) TryProtectLegacy(index);
+        if (index is null || IsProtectedFile(path)) return index;
+        // w trakcie budowania lub usuwania nie zapisuje: budowanie i tak zapisze plik w nowym formacie
+        if (!ownsLock && !_building.Wait(0)) return index;
+        try { if (File.Exists(path)) TryProtectLegacy(index); }
+        finally { if (!ownsLock) _building.Release(); }
         return index;
     }
 
@@ -287,6 +312,7 @@ public sealed class FullTextIndex
     /// </summary>
     public void ProtectLegacyFiles()
     {
+        _building.Wait();
         try
         {
             if (!Directory.Exists(IndexDirectory)) return;
@@ -303,6 +329,7 @@ public sealed class FullTextIndex
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+        finally { _building.Release(); }
     }
 
     private bool TryProtectLegacy(FolderIndex index)
@@ -360,26 +387,26 @@ public sealed class FullTextIndex
         return entries.OrderBy(e => e.Root is null).ThenBy(e => e.Root, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    public void Delete(string folder)
+    public void Delete(string folder) => DeleteLocked(() =>
     {
         var path = IndexFileFor(folder);
         if (File.Exists(path)) File.Delete(path);
-    }
+    });
 
     /// <summary>Usuwa plik indeksu z listy; wyłącznie plik w folderze indeksów.</summary>
     public void DeleteEntry(IndexEntry entry)
     {
         var full = Path.GetFullPath(entry.FilePath);
         if (!string.Equals(Path.GetDirectoryName(full), Path.GetFullPath(IndexDirectory), StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Not an index file.", nameof(entry));
-        if (File.Exists(full)) File.Delete(full);
+        DeleteLocked(() => { if (File.Exists(full)) File.Delete(full); });
     }
 
     /// <summary>Usuwa wszystkie indeksy i pliki tymczasowe.</summary>
-    public void DeleteAll()
+    public void DeleteAll() => DeleteLocked(() =>
     {
         if (!Directory.Exists(IndexDirectory)) return;
         foreach (var path in Directory.GetFiles(IndexDirectory, "*.zidx").Concat(Directory.GetFiles(IndexDirectory, "*.tmp"))) File.Delete(path);
-    }
+    });
 
     private static FolderIndex? Read(string path, bool headerOnly)
     {

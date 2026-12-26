@@ -535,4 +535,5 @@ Recognize the text on these pages now?</value></data>
   <data name="Edit.Redact.Report.Place.Metadata" xml:space="preserve"><value>document properties</value></data>
   <data name="Edit.Redact.Report.Place.Other" xml:space="preserve"><value>other file data</value></data>
   <data name="Edit.Search.Refreshing" xml:space="preserve"><value>The index is still being updated with new files. Search again in a moment.</value></data>
+  <data name="Edit.Redact.Report.Data" xml:space="preserve"><value>Data in the file that could not be read and checked: {0}.</value></data>
 </root>

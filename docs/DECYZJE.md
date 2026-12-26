@@ -316,3 +316,11 @@ Format: problem → decyzja → uzasadnienie. Decyzje oznaczone **[DO ZATWIERDZE
 - **Ograniczenia podpisującego:** DocMDP, FieldMDP i `/Lock` są respektowane. Kolejność tabulacji i obliczeń nie może się zmienić.
 - **W razie wątpliwości odmowa.** Wynik jest przyjmowany tylko wtedy, gdy podpisy są nienaruszone, ponowne porównanie nie pokazuje różnic, a strony wyglądają tak samo jak w edytorze. Inaczej działa dotychczasowy pełny zapis z ostrzeżeniem.
 - **`/NeedAppearances` jest wyłączane przy dopisywaniu pól:** wygląd pól jest już gotowy, a z tą flagą czytnik rysowałby je po swojemu.
+- **Poprzednia treść zostaje w pliku.** Dopisywanie nie usuwa niczego z podpisanej części, więc usunięty komentarz lub zastąpioną wartość pola da się z niej odczytać. Program ostrzega o tym przed zapisem i przed podpisaniem.
+
+## D-49. Sprawdzenia przed podpisaniem i znacznikiem czasu
+- **`SigningSource` przygotowuje bajty do podpisu.** Niezmieniony plik jest podpisywany w oryginalnej postaci. Zmiany w podpisanym pliku są dopisywane (D-48), a gdy się nie da, program pyta, czy unieważnić wcześniejsze podpisy.
+- **Plik zmieniony na dysku przez inny program nie jest podpisywany**, dopóki użytkownik go nie wczyta ponownie. Inaczej podpis objąłby treść, której nie widać na ekranie.
+- **Pytanie o ochronę (D-23) pada też przed podpisaniem.** Kontrakt `IOwnerProtection` jest w Core, bo moduł Security nie widzi powłoki.
+- **Wyniku nie można zapisać do pliku otwartego w innej karcie**, bo karta pokazywałaby starą treść.
+- **Niezmieniony, zaszyfrowany i podpisany plik jest zapisywany bajt w bajt.** Ponowne szyfrowanie unieważniałoby podpis. Dlatego taki plik z RC4 zostaje przy RC4 (wyjątek od D-22).

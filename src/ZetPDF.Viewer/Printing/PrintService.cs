@@ -105,12 +105,15 @@ public sealed class PrintService : IPrintService
     }
 
     private static void WriteSheets(XpsDocumentWriter writer, PrintTicket? ticket, IRenderDocument doc, PrintOptions options, Size paper, Rect printable, double dpi,
+        IProgress<OperationProgress>? progress, CancellationToken ct) =>
+        WriteSheets(ticket is null ? writer.CreateVisualsCollator() : writer.CreateVisualsCollator(ticket, ticket), ticket, doc, options, paper, printable, dpi, progress, ct);
+
+    internal static void WriteSheets(SerializerWriterCollator collator, PrintTicket? ticket, IRenderDocument doc, PrintOptions options, Size paper, Rect printable, double dpi,
         IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         var pages = PageRange.Parse(options.PageRange, doc.PageCount);
         if (pages.Count == 0) throw new InvalidOperationException("No pages to print.").WithMessageKey("Viewer.Error.NoPagesToPrint");
         var sheets = PrintLayout.SheetsFor(pages, options);
-        var collator = ticket is null ? writer.CreateVisualsCollator() : writer.CreateVisualsCollator(ticket, ticket);
         collator.BeginBatchWrite();
         bool cancelled = false;
         try
@@ -126,6 +129,13 @@ public sealed class PrintService : IPrintService
             }
         }
         catch (OperationCanceledException) { cancelled = true; }
+        catch
+        {
+            // Bez anulowania niedokończone zadanie zostałoby w kolejce drukarki. Użytkownik ma zobaczyć pierwotny błąd.
+            try { collator.Cancel(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            throw;
+        }
         if (cancelled)
         {
             collator.Cancel();

@@ -276,6 +276,7 @@ public sealed class ActionWizard : IActionWizard
         var report = await verifier.VerifyAsync(marked, result, null, ct).ConfigureAwait(false);
         if (report.Leftovers.Count > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Leftovers"), report.Leftovers.Count));
         if (report.AttachmentsNotChecked > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Attachments"), report.AttachmentsNotChecked));
+        if (report.DataNotChecked > 0) warning = Join(warning, string.Format(Culture, Txt("Security.Action.Redact.Data"), report.DataNotChecked));
         return (result, warning);
     }
 

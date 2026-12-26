@@ -33,7 +33,7 @@ public interface IOwnerProtectionPrompts
 /// (sprawdzane na pliku źródłowym), ustawia nowe hasło uprawnień albo zapisuje bez ochrony. Wybór obowiązuje dla
 /// sesji do zmiany jej ustawień szyfrowania (<see cref="DocumentManager.SetSaveEncryptionOverride"/>).
 /// </summary>
-public sealed class OwnerProtectionGuard
+public sealed class OwnerProtectionGuard : IOwnerProtection
 {
     private readonly IDocumentManager _documents;
     private readonly IOwnerProtectionPrompts _prompts;
@@ -48,6 +48,7 @@ public sealed class OwnerProtectionGuard
     public async Task<bool> EnsureAsync(IPdfDocumentSession session)
     {
         if (_documents is not DocumentManager dm || !dm.RequiresOwnerPasswordDecision(session)) return true;
+        if (dm.HasSignatures(session) && await dm.TryGetUnchangedFileAsync(session) is not null) return true; // zapis zostawi plik bez zmian
         var generated = session.Current.Encryption!;
         bool sourceAvailable = session.FilePath is { } p && File.Exists(p);
         while (true)

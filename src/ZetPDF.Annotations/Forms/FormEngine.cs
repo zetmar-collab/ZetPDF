@@ -446,11 +446,24 @@ internal static class FormEngine
         var page = doc.Pages[pageIndex];
         var arr = Annots(page);
         if (arr is null) return;
-        var terminals = FieldTree.Terminals(doc).ToDictionary(t => t.FullName, StringComparer.Ordinal);
+        // Nazwy pól mogą się powtarzać (uszkodzone pliki): kolejne wystąpienia nazwy to kolejne pola wg /Annots, ostatnie bierze resztę.
+        var position = new Dictionary<PdfDictionary, int>(ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < arr.Elements.Count; i++)
+            if (Deref(arr.Elements[i]) is PdfDictionary d) position.TryAdd(d, i);
+        var fields = FieldTree.Terminals(doc).GroupBy(t => t.FullName, StringComparer.Ordinal).ToDictionary(g => g.Key,
+            g => new Queue<FieldNode>(g.OrderBy(t => t.Widgets.Select(w => position.GetValueOrDefault(w, int.MaxValue)).DefaultIfEmpty(int.MaxValue).Min())), StringComparer.Ordinal);
+        var occurrences = ordered.GroupBy(n => n, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         var orderedWidgets = new List<PdfDictionary>();
         foreach (var name in ordered)
-            if (terminals.TryGetValue(name, out var t))
+        {
+            if (!fields.TryGetValue(name, out var queue)) continue;
+            bool last = --occurrences[name] == 0;
+            while (queue.TryDequeue(out var t))
+            {
                 orderedWidgets.AddRange(t.Widgets);
+                if (!last) break;
+            }
+        }
         var set = new HashSet<PdfDictionary>(orderedWidgets, ReferenceEqualityComparer.Instance);
         var slots = new List<int>();
         for (int i = 0; i < arr.Elements.Count; i++)

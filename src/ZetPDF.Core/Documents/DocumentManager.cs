@@ -132,18 +132,58 @@ public sealed class DocumentManager : IDocumentManager
         // Zapisana wersja to ten zrzut – edycje wykonane w trakcie zapisu zostają niezapisane.
         var snapshot = session.Current;
         bool wasModified = session.IsModified;
-        var bytes = await GetBytesForSaveAsync(session, snapshot, ct);
+        // Ponowne szyfrowanie zmieniłoby bajty, więc niezmieniony podpisany plik jest zapisywany w oryginalnej postaci.
+        var original = HasSignatures(session) && snapshot.Encryption is not null && !wasModified ? await TryGetUnchangedFileAsync(session, ct) : null;
+        var bytes = original ?? await GetBytesForSaveAsync(session, snapshot, ct);
+        bool stillSigned = original is not null
+            || (HasSignatures(session) && !wasModified && snapshot.Encryption is null && bytes.AsSpan().SequenceEqual(snapshot.GetSharedBytes()));
         await _files.WriteAllBytesSafeAsync(target, bytes, keepBackup: false, ct);
         if (session is PdfDocumentSession s) s.MarkSaved(target, snapshot.Version);
-        // Zapis zmian przepisuje plik, więc wcześniejsze podpisy przestają obowiązywać.
-        bool stillSigned = HasSignatures(session) && !wasModified && snapshot.Encryption is null;
         _fileStates.AddOrUpdate(session, new FileState(FileStamp.Of(target), stillSigned));
         _recent.Add(target);
         _log.LogInformation("Saved {File} ({Bytes} B)", target, bytes.Length);
     }
 
     /// <summary>Plik z dopisanymi zmianami, gotowy do zapisu przez <see cref="SaveAppendedAsync"/>.</summary>
-    public sealed record AppendedDocument(byte[] Pdf, DocumentSnapshot Source);
+    /// <param name="OldContentRemains">Usunięta lub zastąpiona treść nadal jest we wcześniejszej, podpisanej części pliku.</param>
+    public sealed record AppendedDocument(byte[] Pdf, DocumentSnapshot Source, bool OldContentRemains = false);
+
+    /// <summary>Czy przekształcenia przy zapisie (np. spłaszczanie) zmieniają treść dokumentu.</summary>
+    private async Task<bool> TransformsChangeAsync(IPdfDocumentSession session, DocumentSnapshot snapshot, CancellationToken ct)
+    {
+        SaveTransform[] transforms;
+        lock (_saveTransforms) transforms = _saveTransforms.ToArray();
+        foreach (var transform in transforms)
+        {
+            var copy = snapshot.GetBytes();
+            var output = await Task.Run(() => transform(session, copy, ct), ct);
+            if (output is not null && !output.AsSpan().SequenceEqual(snapshot.GetSharedBytes())) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Oryginalny plik, gdy zapis niczego by w nim nie zmienił (dokument, plik na dysku i ochrona bez zmian). Inaczej null.</summary>
+    public async Task<byte[]?> TryGetUnchangedFileAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.FilePath is not { } path || session.IsModified || HasChangedOnDisk(session)) return null;
+        var snapshot = session.Current;
+        if (!Equals(GetEffectiveSaveEncryption(session), snapshot.Encryption) || await TransformsChangeAsync(session, snapshot, ct)) return null;
+        try
+        {
+            var bytes = await File.ReadAllBytesAsync(path, ct);
+            return HasChangedOnDisk(session) ? null : bytes;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Czy zwykły zapis zostawi podpisy ważne, czyli nie zmieni podpisanych bajtów.</summary>
+    public async Task<bool> SaveKeepsSignaturesAsync(IPdfDocumentSession session, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.IsModified) return false;
+        return session.Current.Encryption is null ? !await TransformsChangeAsync(session, session.Current, ct) : await TryGetUnchangedFileAsync(session, ct) is not null;
+    }
 
     /// <summary>Próbuje dopisać zmiany do podpisanego pliku tak, by podpisy zostały ważne. Null = nie da się (zwykłe pytanie przy zapisie).</summary>
     public async Task<AppendedDocument?> TryAppendToSignedAsync(IPdfDocumentSession session, CancellationToken ct = default)
@@ -152,19 +192,12 @@ public sealed class DocumentManager : IDocumentManager
         if (_services.GetService<ISignedAppendService>() is not { } appender || _overrides.TryGetValue(s, out _)) return null;
         var snapshot = s.Current;
         var edited = snapshot.GetSharedBytes();
-        SaveTransform[] transforms;
-        lock (_saveTransforms) transforms = _saveTransforms.ToArray();
-        foreach (var transform in transforms)
-        {
-            var copy = snapshot.GetBytes();
-            var output = await Task.Run(() => transform(s, copy, ct), ct);
-            if (output is not null && !output.AsSpan().SequenceEqual(edited)) return null; // np. spłaszczanie przy zapisie zmienia treść stron
-        }
+        if (await TransformsChangeAsync(s, snapshot, ct)) return null; // np. spłaszczanie przy zapisie zmienia treść stron
         byte[] signed;
         try { signed = await File.ReadAllBytesAsync(path, ct); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         var result = await appender.TryAppendAsync(signed, s.SecurityInfo.Password, edited, s.ChangesSinceLoad, ct);
-        return result is null ? null : new AppendedDocument(result, snapshot);
+        return result is null ? null : new AppendedDocument(result.Pdf, snapshot, result.OldContentRemains);
     }
 
     /// <summary>Zapisuje plik z dopisanymi zmianami; podpisy zostają, a bieżącym stanem dokumentu staje się zapisany plik.</summary>

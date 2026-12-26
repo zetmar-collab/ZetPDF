@@ -201,9 +201,9 @@ public sealed record RedactionLeftover(string Text, RedactionLeftoverPlace Place
 
 /// <summary>Wynik kontroli po redakcji. Strony bez tekstu i załączniki nie dają się sprawdzić – są tylko wskazane.</summary>
 public sealed record RedactionReport(int Pages, int Areas, int Fragments, IReadOnlyList<RedactionLeftover> Leftovers,
-    IReadOnlyList<int> PagesNotChecked, int AttachmentsNotChecked)
+    IReadOnlyList<int> PagesNotChecked, int AttachmentsNotChecked, int DataNotChecked = 0)
 {
-    public bool IsClean => Leftovers.Count == 0 && PagesNotChecked.Count == 0 && AttachmentsNotChecked == 0;
+    public bool IsClean => Leftovers.Count == 0 && PagesNotChecked.Count == 0 && AttachmentsNotChecked == 0 && DataNotChecked == 0;
 }
 
 public interface IRedactionVerifier

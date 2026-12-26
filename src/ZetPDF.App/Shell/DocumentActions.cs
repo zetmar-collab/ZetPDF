@@ -81,7 +81,7 @@ public sealed class DocumentActions
     {
         if (d.FilePath is null) return await SaveAsAsync(d);
         if (await TryAppendAsync(d) is { } appended) return appended;
-        switch (ConfirmOverwriteOwnFile(d))
+        switch (await ConfirmOverwriteOwnFileAsync(d))
         {
             case OverwriteDecision.Cancel: return false;
             case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
@@ -118,7 +118,7 @@ public sealed class DocumentActions
         if (d.FilePath is { } own && string.Equals(Path.GetFullPath(own), full, StringComparison.OrdinalIgnoreCase))
         {
             if (await TryAppendAsync(d) is { } appended) return appended;
-            switch (ConfirmOverwriteOwnFile(d))
+            switch (await ConfirmOverwriteOwnFileAsync(d))
             {
                 case OverwriteDecision.Cancel: return false;
                 case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
@@ -155,7 +155,7 @@ public sealed class DocumentActions
             if (appended is null) return null;
             if (_dialogs is DialogService ds)
             {
-                switch (ds.AskSaveSignedAppend(d.DisplayName))
+                switch (ds.AskSaveSignedAppend(d.DisplayName, appended.OldContentRemains))
                 {
                     case DialogService.SignedAppendAnswer.SaveCopy: return await SaveAsAsync(d);
                     case DialogService.SignedAppendAnswer.Overwrite: return null;
@@ -164,7 +164,7 @@ public sealed class DocumentActions
             }
             else
             {
-                switch (_dialogs.AskYesNoCancel(_loc.Format("Shell.Save.SignedAppend", d.DisplayName)))
+                switch (_dialogs.AskYesNoCancel(DialogService.SignedAppendText(_loc, d.DisplayName, appended.OldContentRemains)))
                 {
                     case YesNoCancel.No: return null;
                     case YesNoCancel.Cancel: return false;
@@ -185,11 +185,11 @@ public sealed class DocumentActions
     internal enum OverwriteDecision { Proceed, Cancel, SaveCopy }
 
     /// <summary>Przed nadpisaniem własnego pliku dokumentu: plik zmieniony na dysku przez inny program i podpisy, które zapis unieważni.</summary>
-    internal OverwriteDecision ConfirmOverwriteOwnFile(IPdfDocumentSession d)
+    internal async Task<OverwriteDecision> ConfirmOverwriteOwnFileAsync(IPdfDocumentSession d)
     {
         if (_documents is not Core.Documents.DocumentManager dm) return OverwriteDecision.Proceed;
         if (dm.HasChangedOnDisk(d) && !_dialogs.Confirm(_loc.Format("Shell.Save.ChangedOnDisk", d.DisplayName))) return OverwriteDecision.Cancel;
-        if (d.IsModified && dm.HasSignatures(d))
+        if (dm.HasSignatures(d) && !await dm.SaveKeepsSignaturesAsync(d))
         {
             var answer = _dialogs is DialogService ds ? ds.AskSaveSigned(d.DisplayName) : _dialogs.AskYesNoCancel(_loc.Format("Shell.Save.Signed", d.DisplayName));
             return answer switch
@@ -212,7 +212,8 @@ public sealed class DocumentActions
     {
         var effective = documents is Core.Documents.DocumentManager dm ? dm.GetEffectiveSaveEncryption(d) : d.Current.Encryption;
         var source = d.SecurityInfo;
-        if (effective is not null && source.IsEncrypted && source.Method != effective.Method)
+        bool original = documents is Core.Documents.DocumentManager m && m.HasSignatures(d); // zapisany bez ponownego szyfrowania
+        if (!original && effective is not null && source.IsEncrypted && source.Method != effective.Method)
             return loc.Format("Shell.Status.SavedReencrypted", name, loc["Shell.Encryption." + source.Method], loc["Shell.Encryption." + effective.Method]);
         return loc.Format("Shell.Status.Saved", name);
     }

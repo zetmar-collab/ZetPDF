@@ -112,7 +112,9 @@ internal sealed class FormFillController
         switch (f.Kind)
         {
             case FormFieldKind.CheckBox:
-                await SetAsync(session, name, f.Value == "Off" || string.IsNullOrEmpty(f.Value) ? (w.OnState ?? "Yes") : "Off");
+                // pole może mieć kilka kratek z różnymi wartościami: odznacza tylko kliknięcie zaznaczonej
+                bool selected = w.OnState is { } state ? f.Value == state : f.Value != "Off" && !string.IsNullOrEmpty(f.Value);
+                await SetAsync(session, name, selected ? "Off" : w.OnState ?? "Yes");
                 return;
             case FormFieldKind.RadioButton:
                 if (w.OnState is { } on && f.Value != on) await SetAsync(session, name, on);

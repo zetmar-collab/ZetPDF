@@ -16,18 +16,19 @@ public sealed class SignedAppender : ISignedAppendService
 
     public SignedAppender(IPdfRenderer renderer) => _renderer = renderer;
 
-    public Task<byte[]?> TryAppendAsync(byte[] signedFile, string? password, byte[] edited, DocumentChangeKind changes, CancellationToken ct = default)
+    public Task<SignedAppendResult?> TryAppendAsync(byte[] signedFile, string? password, byte[] edited, DocumentChangeKind changes, CancellationToken ct = default)
     {
         const DocumentChangeKind allowed = DocumentChangeKind.Annotations | DocumentChangeKind.FormFields;
-        if (changes == DocumentChangeKind.None || (changes & ~allowed) != 0) return Task.FromResult<byte[]?>(null);
-        return Task.Run<byte[]?>(async () =>
+        if (changes == DocumentChangeKind.None || (changes & ~allowed) != 0) return Task.FromResult<SignedAppendResult?>(null);
+        return Task.Run<SignedAppendResult?>(async () =>
         {
             try
             {
                 var signed = CosDocument.Open(signedFile, password);
                 if (signed.WasRebuilt || (signed.IsEncrypted && signed.Security?.FileKey is null)) return null;
                 var target = CosDocument.Open(edited, null);
-                var (result, count) = new Merge(signed, target, ct).Run();
+                var merge = new Merge(signed, target, ct);
+                var (result, count) = merge.Run();
                 if (result is null || count == 0) return null;
 
                 // Kontrola gotowego pliku: podpisy, brak dalszych różnic i ten sam wygląd co w edytorze.
@@ -36,7 +37,7 @@ public sealed class SignedAppender : ISignedAppendService
                 if (before.Count == 0 || before.Any(b => !b.IntegrityOk || after.All(a => a.FieldName != b.FieldName || !a.IntegrityOk))) return null;
                 if (new Merge(CosDocument.Open(result, password), target, ct).Run().Changes != 0) return null;
                 var plain = signed.IsEncrypted ? await _renderer.RemoveSecurityAsync(result, password ?? string.Empty, ct).ConfigureAwait(false) : result;
-                return (await PageComparison.FindDifferentPagesAsync(_renderer, edited, plain, lossy: false, null, ct).ConfigureAwait(false)).Count == 0 ? result : null;
+                return (await PageComparison.FindDifferentPagesAsync(_renderer, edited, plain, lossy: false, null, ct).ConfigureAwait(false)).Count == 0 ? new SignedAppendResult(result, merge.OldContentRemains) : null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException) { return null; }
         }, ct);
@@ -60,6 +61,9 @@ public sealed class SignedAppender : ISignedAppendService
         private readonly Dictionary<int, CosReference> _map = new();
         private readonly HashSet<(int, int)> _comparing = new();
         private int _visits, _copied, _changes;
+
+        /// <summary>Usunięty lub zmieniony komentarz albo zastąpiona wartość pola: poprzednia treść zostaje w podpisanej części pliku.</summary>
+        public bool OldContentRemains { get; private set; }
 
         public Merge(CosDocument signed, CosDocument edited, CancellationToken ct)
         {
@@ -166,6 +170,8 @@ public sealed class SignedAppender : ISignedAppendService
             var changed = FillKeys.Where(k => !Same(before[k], after[k], 0)).ToList();
             if (changed.Count == 0) return false;
             if (reference is null) throw new NotAllowedException();
+            // nazwy (stan pola wyboru) nie są treścią wpisaną przez użytkownika
+            OldContentRemains |= changed.Any(k => k is "V" or "RV" && _signed.Resolve(before[k]) is CosString { Bytes.Length: > 0 } or CosArray { Count: > 0 } or CosStream);
             var result = (CosDictionary)before.Clone();
             foreach (var key in changed) result[key] = after[key] is { } value ? Copy(value, 0) : null;
             _update.Set(reference, result);
@@ -219,12 +225,17 @@ public sealed class SignedAppender : ISignedAppendService
                     if (p.Matches[k] is not null) continue;
                     var name = Name(_edited, p.After[k]);
                     var target = (name is null ? null : gone.Find(g => g is CosReference && Name(_signed, g) == name)) as CosReference;
-                    if (target is not null) gone.Remove(target);
+                    if (target is not null)
+                    {
+                        gone.Remove(target);
+                        OldContentRemains = true;
+                    }
                     else target = _update.Reserve();
                     p.Matches[k] = target;
                     if (p.After[k] is CosReference source) _map[source.Number] = target;
                     toCopy.Add((target, p.After[k]));
                 }
+                OldContentRemains |= gone.Count > 0;
                 if (p.Before.SequenceEqual(p.Matches.OfType<CosObject>())) continue;
                 _changes++;
                 SetAnnotations(p);

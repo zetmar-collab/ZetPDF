@@ -81,9 +81,9 @@ public sealed class RedactionVerifier : IRedactionVerifier
                 }
                 withoutText = await PagesWithoutTextAsync(doc, ct).ConfigureAwait(false);
             }
-            int attachments = PdfSharpEdit.Read(after, doc => CheckObjects(doc, Check, ct));
+            var (attachments, unread) = PdfSharpEdit.Read(after, doc => CheckObjects(doc, Check, ct));
             // strony zredagowane są obrazem z definicji – brak tekstu na nich nie jest ostrzeżeniem
-            return new RedactionReport(marks.Count, marks.Values.Sum(v => v.Count), fragments.Count, left, withoutText.Where(p => !marks.ContainsKey(p)).ToList(), attachments);
+            return new RedactionReport(marks.Count, marks.Values.Sum(v => v.Count), fragments.Count, left, withoutText.Where(p => !marks.ContainsKey(p)).ToList(), attachments, unread);
         }, ct);
 
     private static bool ContainsWhole(string text, string fragment) =>
@@ -113,14 +113,17 @@ public sealed class RedactionVerifier : IRedactionVerifier
         }
     }
 
-    /// <summary>Teksty poza treścią stron: właściwości, XMP, zakładki, komentarze, pola, pozostałe ciągi. Zwraca liczbę załączników (ich zawartość nie jest czytana).</summary>
-    private static int CheckObjects(PdfDocument doc, Action<string?, RedactionLeftoverPlace, int> check, CancellationToken ct)
+    /// <summary>Teksty poza treścią stron: właściwości, XMP, zakładki, komentarze, pola, pozostałe ciągi. Zwraca liczbę załączników (ich zawartość nie jest czytana) i danych, których nie dało się odczytać.</summary>
+    private static (int Attachments, int Unread) CheckObjects(PdfDocument doc, Action<string?, RedactionLeftoverPlace, int> check, CancellationToken ct)
     {
-        int attachments = 0;
+        int attachments = 0, unread = 0;
         var pageOf = new Dictionary<PdfDictionary, int>(ReferenceEqualityComparer.Instance);
         for (int i = 0; i < doc.PageCount; i++)
             foreach (var a in PdfObjects.Annotations(doc.Pages[i])) pageOf[a] = i;
         foreach (var kv in doc.Info.Elements) check((PdfObjects.Resolve(kv.Value) as PdfString)?.Value, RedactionLeftoverPlace.Metadata, -1);
+        // teksty i tablice zapisane jako osobne obiekty: nie wiadomo, do czego należą
+        foreach (var obj in doc.Internals.GetAllObjects().Where(o => o is PdfArray or PdfStringObject))
+            foreach (var s in Strings(obj, 0, () => unread++)) check(s, RedactionLeftoverPlace.Other, -1);
         foreach (var obj in doc.Internals.GetAllObjects().OfType<PdfDictionary>().Concat(pageOf.Keys).Distinct<PdfDictionary>(ReferenceEqualityComparer.Instance))
         {
             ct.ThrowIfCancellationRequested();
@@ -128,7 +131,8 @@ public sealed class RedactionVerifier : IRedactionVerifier
             if (obj.Elements.ContainsKey("/EF")) attachments++;
             if (obj.Stream is not null && obj.Elements.GetName("/Type") == "/Metadata")
             {
-                check(DecodeText(obj), RedactionLeftoverPlace.Metadata, -1);
+                if (DecodeText(obj) is { } text) check(text, RedactionLeftoverPlace.Metadata, -1);
+                else unread++;
                 continue;
             }
             bool annotation = pageOf.TryGetValue(obj, out var page);
@@ -136,9 +140,9 @@ public sealed class RedactionVerifier : IRedactionVerifier
                 : annotation ? RedactionLeftoverPlace.Comment
                 : obj.Elements.ContainsKey("/Title") && obj.Elements.ContainsKey("/Parent") ? RedactionLeftoverPlace.Bookmark
                 : RedactionLeftoverPlace.Other;
-            foreach (var s in Strings(obj, 0)) check(s, place, annotation ? page : -1);
+            foreach (var s in Strings(obj, 0, () => unread++)) check(s, place, annotation ? page : -1);
         }
-        return attachments;
+        return (attachments, unread);
     }
 
     private static string? DecodeText(PdfDictionary stream)
@@ -147,18 +151,21 @@ public sealed class RedactionVerifier : IRedactionVerifier
         catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
     }
 
-    private static IEnumerable<string> Strings(PdfItem? item, int depth)
+    private const int MaxDepth = 64;
+
+    private static IEnumerable<string> Strings(PdfItem? item, int depth, Action tooDeep)
     {
-        if (depth > 8) yield break;
+        if (depth > MaxDepth) { tooDeep(); yield break; }
         IEnumerable<PdfItem?> children;
         switch (item)
         {
             case PdfString s: yield return s.Value; yield break;
+            case PdfStringObject s: yield return s.Value; yield break;
             case PdfArray a: children = a.Elements; break;
             case PdfDictionary d: children = d.Elements.Values; break;
             default: yield break; // obiekty pośrednie są odwiedzane osobno
         }
         foreach (var c in children)
-            foreach (var s in Strings(c, depth + 1)) yield return s;
+            foreach (var s in Strings(c, depth + 1, tooDeep)) yield return s;
     }
 }

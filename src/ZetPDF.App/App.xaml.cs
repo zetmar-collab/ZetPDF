@@ -57,6 +57,7 @@ public partial class App : Application
         services.AddSingleton<IShellService>(sp => sp.GetRequiredService<ShellService>());
         services.AddSingleton<IOwnerProtectionPrompts>(sp => sp.GetRequiredService<DialogService>());
         services.AddSingleton<OwnerProtectionGuard>();
+        services.AddSingleton<IOwnerProtection>(sp => sp.GetRequiredService<OwnerProtectionGuard>());
         services.AddSingleton<DocumentActions>();
         services.AddSingleton<RecoveryFlow>();
         services.AddSingleton<SessionRestore>();

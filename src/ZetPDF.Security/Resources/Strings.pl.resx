@@ -388,4 +388,10 @@
   <data name="Security.Action.Error.NoCertificate" xml:space="preserve"><value>Nie wybrano certyfikatu do podpisu.</value></data>
   <data name="Security.Action.Optimize.Reverted" xml:space="preserve"><value>Optymalizację wycofano, bo te strony wyglądałyby inaczej: {0}.</value></data>
   <data name="Security.Sign.BatchNote" xml:space="preserve"><value>Każdy plik dostanie własny, niewidoczny podpis tym certyfikatem.</value></data>
+  <data name="Security.Sign.ChangedOnDisk" xml:space="preserve"><value>Plik „{0}” został zmieniony na dysku przez inny program po otwarciu go tutaj, więc podpis objąłby inną treść niż widoczna. Użyj polecenia Plik &gt; Przywróć, aby wczytać aktualną wersję, i podpisz ponownie.</value></data>
+  <data name="Security.Sign.BreaksSignatures" xml:space="preserve"><value>„{0}” zawiera już podpisy cyfrowe, a Twoje zmiany unieważnią je w nowym pliku. Aby je zachować, cofnij zmiany przed podpisaniem. Kontynuować?</value></data>
+  <data name="Security.Sign.OverwriteChanged" xml:space="preserve"><value>Plik „{0}” został zmieniony na dysku przez inny program po otwarciu go tutaj. Zapis nadpisze te zmiany. Zapisać mimo to?</value></data>
+  <data name="Security.Sign.TargetOpen" xml:space="preserve"><value>„{0}” jest otwarty w innej karcie. Zamknij tę kartę albo wybierz inną nazwę.</value></data>
+  <data name="Security.Sign.KeepsOldContent" xml:space="preserve"><value>„{0}” jest już podpisany, więc zmiany zostaną dopisane na końcu pliku. Usunięte komentarze i zastąpione wartości pól nadal można odczytać z jego podpisanej części. Kontynuować?</value></data>
+  <data name="Security.Action.Redact.Data" xml:space="preserve"><value>Redakcja: części danych w pliku nie udało się sprawdzić ({0}).</value></data>
 </root>

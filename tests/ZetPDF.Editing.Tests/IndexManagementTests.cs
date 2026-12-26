@@ -55,6 +55,20 @@ public class IndexManagementTests
     }
 
     [Fact]
+    public async Task Index_deleted_during_background_refresh_does_not_come_back()
+    {
+        var (folder, index) = Setup();
+        await index.BuildAsync(folder, recursive: false);
+        for (int i = 0; i < 60; i++) File.WriteAllBytes(Path.Combine(folder, $"nowy{i}.pdf"), Pdf(Secret));
+        var refresh = index.RefreshAsync(folder);
+        await Task.Delay(30);
+        Assert.False(refresh.IsCompleted);
+        await Task.Run(index.DeleteAll);
+        Assert.Null(await refresh);
+        Assert.Empty(Directory.GetFiles(index.IndexDirectory));
+    }
+
+    [Fact]
     public async Task Index_file_is_protected_and_text_is_not_readable_on_disk()
     {
         var (folder, index) = Setup();

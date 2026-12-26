@@ -24,6 +24,7 @@ internal sealed class RedactionReportDialog : DialogBase
         }
         if (report.PagesNotChecked.Count > 0) body.Children.Add(Note(loc.Format("Edit.Redact.Report.Pages", Pages(report.PagesNotChecked))));
         if (report.AttachmentsNotChecked > 0) body.Children.Add(Note(loc.Format("Edit.Redact.Report.Attachments", report.AttachmentsNotChecked)));
+        if (report.DataNotChecked > 0) body.Children.Add(Note(loc.Format("Edit.Redact.Report.Data", report.DataNotChecked)));
         SetBody(body);
         Buttons.Children.Add(Ui.Button(loc, "Edit.Dialog.Ok", (_, _) => DialogResult = true, isDefault: true, isCancel: true));
     }

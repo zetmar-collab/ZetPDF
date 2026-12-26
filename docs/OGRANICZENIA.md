@@ -363,6 +363,8 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 ### 31.5 Dopisywanie zmian do podpisanego pliku
 - Dotyczy wypełnionych pól i komentarzy, w granicach ustawionych przez podpisującego (DocMDP, FieldMDP). Przy każdej innej zmianie albo wątpliwości program wraca do pełnego zapisu z ostrzeżeniem.
 - Poprawność podpisu po dopisaniu sprawdza sam ZetPDF. Wyniku nie sprawdzano w programie Adobe Acrobat.
+- Usunięte komentarze i zastąpione wartości pól zostają w podpisanej części pliku i można je odczytać. Program ostrzega o tym przed zapisem i podpisaniem.
+- Niezmieniony, podpisany plik z hasłem jest zapisywany bez ponownego szyfrowania, więc zachowuje też starsze szyfrowanie RC4.
 
 ### 31.6 Seryjne wypełnianie formularzy
 - Nagłówek kolumny musi być nazwą pola. Z XLSX czytany jest pierwszy arkusz, z ostatnio zapisanymi wynikami formuł. Limity: 20 000 wierszy i 1000 kolumn. Dawny format XLS nie jest obsługiwany.

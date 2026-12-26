@@ -59,6 +59,51 @@ public class RedactionReportTests
     }
 
     [Fact]
+    public async Task Report_finds_text_in_indirect_strings_and_arrays_and_counts_unreadable_data()
+    {
+        using var host = new TestHost();
+        var (marked, applied) = await RedactPhrase(host, SamplePdfFactory.Text(1, "Kowalski"), "Kowalski");
+        async Task<RedactionReport> Verify(Action<PdfDocument> change) =>
+            await host.Get<IRedactionVerifier>().VerifyAsync(marked, PdfSharpEdit.Modify(applied, change));
+
+        var text = await Verify(d =>
+        {
+            var s = new PdfStringObject(d, "umowa: Kowalski");
+            d.Internals.AddObject(s);
+            d.Internals.Catalog.Elements["/ZetA"] = s.Reference!;
+        });
+        Assert.Contains(new RedactionLeftover("Kowalski", RedactionLeftoverPlace.Other, -1), text.Leftovers);
+
+        var array = await Verify(d =>
+        {
+            var a = new PdfArray(d, new PdfString("Kowalski"));
+            d.Internals.AddObject(a);
+            d.Internals.Catalog.Elements["/ZetB"] = a.Reference!;
+        });
+        Assert.Contains(new RedactionLeftover("Kowalski", RedactionLeftoverPlace.Other, -1), array.Leftovers);
+
+        var broken = await Verify(d =>
+        {
+            var m = new PdfDictionary(d);
+            m.Elements["/Type"] = new PdfName("/Metadata");
+            m.Elements["/Filter"] = new PdfName("/FlateDecode");
+            m.CreateStream(new byte[] { 1, 2, 3, 4, 5 });
+            d.Internals.AddObject(m);
+            d.Internals.Catalog.Elements["/ZetC"] = m.Reference!;
+        });
+        Assert.Equal(1, broken.DataNotChecked);
+        Assert.False(broken.IsClean);
+
+        var deep = await Verify(d =>
+        {
+            PdfItem inner = new PdfString("Kowalski");
+            for (int i = 0; i < 12; i++) inner = new PdfArray(d, inner);
+            d.Internals.Catalog.Elements["/ZetD"] = inner;
+        });
+        Assert.NotEmpty(deep.Leftovers);
+    }
+
+    [Fact]
     public async Task Pages_without_text_are_scans_but_not_empty_pages()
     {
         using var host = new TestHost();

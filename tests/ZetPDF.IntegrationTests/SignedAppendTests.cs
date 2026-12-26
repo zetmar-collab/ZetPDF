@@ -28,7 +28,7 @@ public class SignedAppendTests
     private static AnnotationSpec Note(string text) => new() { Kind = AnnotationKind.Note, PageIndex = 0, Rect = new PdfRect(400, 700, 420, 720), Contents = text };
 
     private static async Task<byte[]?> AppendAsync(TestHost host, byte[] signed, byte[] edited, DocumentChangeKind kind, string? password = null) =>
-        await host.Get<ISignedAppendService>().TryAppendAsync(signed, password, edited, kind);
+        (await host.Get<ISignedAppendService>().TryAppendAsync(signed, password, edited, kind))?.Pdf;
 
     private static async Task AssertSignatureKept(TestHost host, byte[] signed, byte[]? result, string? password = null)
     {
@@ -77,6 +77,42 @@ public class SignedAppendTests
         var third = await AppendAsync(host, second!, await notes.DeleteAllAsync(second!), Comments);
         await AssertSignatureKept(host, signed, third);
         Assert.DoesNotContain(await notes.GetAnnotationsAsync(third!), a => a.Contents is "Poprawione" or "Odpowiedź");
+    }
+
+    [Fact]
+    public async Task Append_reports_when_removed_or_replaced_content_stays_in_signed_part()
+    {
+        using var host = new TestHost();
+        var service = host.Get<ISignedAppendService>();
+        var forms = host.Get<IFormService>();
+        Task<byte[]> Fill(byte[] pdf, string value) => forms.SetValuesAsync(pdf, new Dictionary<string, string> { ["imie"] = value });
+        var filled = await SignAsync(host, await Fill(SamplePdfFactory.WithForm(), "Jan Tajny"));
+        Assert.True((await service.TryAppendAsync(filled, null, await Fill(filled, "Ktoś"), Forms))!.OldContentRemains);
+        Assert.True((await service.TryAppendAsync(filled, null, await Fill(filled, ""), Forms))!.OldContentRemains);
+        var empty = await SignAsync(host, SamplePdfFactory.WithForm());
+        Assert.False((await service.TryAppendAsync(empty, null, await Fill(empty, "Jan"), Forms))!.OldContentRemains);
+
+        var notes = host.Get<IAnnotationService>();
+        var (withNote, id) = await notes.AddAsync(SamplePdfFactory.Text(1), Note("Tajna uwaga"));
+        var signed = await SignAsync(host, withNote);
+        id = (await notes.GetAnnotationsAsync(signed)).Single(a => a.Contents == "Tajna uwaga").Id;
+        Assert.True((await service.TryAppendAsync(signed, null, await notes.UpdateAsync(signed, id, new AnnotationUpdate { Contents = "x" }), Comments))!.OldContentRemains);
+        Assert.True((await service.TryAppendAsync(signed, null, await notes.DeleteAllAsync(signed), Comments))!.OldContentRemains);
+        Assert.False((await service.TryAppendAsync(signed, null, (await notes.AddAsync(signed, Note("Nowa"))).Item1, Comments))!.OldContentRemains);
+    }
+
+    [Fact]
+    public async Task Save_question_warns_that_replaced_value_can_be_recovered()
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var forms = host.Get<IFormService>();
+        Task<byte[]> Fill(byte[] pdf, string value) => forms.SetValuesAsync(pdf, new Dictionary<string, string> { ["imie"] = value });
+        var path = TestPaths.WriteSample(await SignAsync(host, await Fill(SamplePdfFactory.WithForm(), "Jan Tajny")), "a.pdf");
+        var session = (await host.Documents.OpenAsync(path))!;
+        await session.ExecuteAsync(Command(pdf => Fill(pdf, "Ktoś"), Forms));
+        host.Dialogs.YesNoCancelResult = YesNoCancel.Cancel;
+        Assert.False(await Actions(host).SaveAsync(session));
+        Assert.EndsWith(host.Get<ILocalizationService>()["Shell.Save.SignedAppendOld"], Assert.Single(host.Dialogs.Questions));
     }
 
     [Fact]

@@ -149,13 +149,43 @@ public sealed class SettingsService : ISettingsService
     private readonly object _gate = new();
     private readonly string _file;
     private readonly ILogger<SettingsService>? _log;
-    private readonly JsonObject _modules;
+    private JsonObject _modules = new();
+    /// <summary>
+    /// Ustawienia domyślne z chwili, gdy pliku nie dało się odczytać (np. trzyma go inny program). Dopóki nie jest null, plik nie
+    /// jest nadpisywany; po udanym odczycie nakładane są na niego tylko wartości zmienione od tego czasu.
+    /// </summary>
+    private JsonObject? _unreadDefaults;
 
     public SettingsService(IAppPaths paths, ILogger<SettingsService>? log = null)
     {
         _file = paths.SettingsFile;
         _log = log;
-        (Current, _modules) = Load();
+        for (int attempt = 0; ; attempt++)
+        {
+            if (TryLoad(out var general, out var modules)) { (Current, _modules) = (general, modules); return; }
+            if (attempt == ReadAttempts) break;
+            Thread.Sleep(ReadRetryDelay);
+        }
+        Current = new AppSettings();
+        _unreadDefaults = ToJson(Current);
+    }
+
+    private const int ReadAttempts = 5;
+    private static readonly TimeSpan ReadRetryDelay = TimeSpan.FromMilliseconds(50);
+
+    private static JsonObject ToJson(AppSettings settings) => (JsonObject)JsonSerializer.SerializeToNode(settings, Json)!;
+
+    /// <summary>Wczytuje plik, którego nie udało się odczytać przy starcie, i nakłada na niego zmiany z tego czasu.</summary>
+    private void LoadUnreadLocked()
+    {
+        if (_unreadDefaults is not { } defaults || !TryLoad(out var general, out var modules)) return;
+        var merged = ToJson(general);
+        foreach (var (key, value) in ToJson(Current))
+            if (!JsonNode.DeepEquals(value, defaults[key])) merged[key] = value?.DeepClone();
+        general = merged.Deserialize<AppSettings>(Json)!;
+        general.Normalize();
+        foreach (var (key, value) in _modules) modules[key] = value?.DeepClone();
+        (Current, _modules, _unreadDefaults) = (general, modules, null);
     }
 
     public AppSettings Current { get; private set; }
@@ -166,6 +196,7 @@ public sealed class SettingsService : ISettingsService
     {
         lock (_gate)
         {
+            LoadUnreadLocked();
             change(Current);
             SaveLocked();
         }
@@ -176,6 +207,7 @@ public sealed class SettingsService : ISettingsService
     {
         lock (_gate)
         {
+            LoadUnreadLocked();
             if (_modules.TryGetPropertyValue(key, out var node) && node is not null)
             {
                 try { return node.Deserialize<T>(Json) ?? new T(); }
@@ -189,14 +221,17 @@ public sealed class SettingsService : ISettingsService
     {
         lock (_gate)
         {
+            LoadUnreadLocked();
             _modules[key] = JsonSerializer.SerializeToNode(value, Json);
             SaveLocked();
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private (AppSettings, JsonObject) Load()
+    /// <summary>False tylko wtedy, gdy plik jest, ale nie da się go teraz odczytać. Uszkodzony plik daje ustawienia domyślne i kopię .invalid.</summary>
+    private bool TryLoad(out AppSettings settings, out JsonObject moduleSettings)
     {
+        (settings, moduleSettings) = (new AppSettings(), new JsonObject());
         try
         {
             if (File.Exists(_file))
@@ -206,19 +241,25 @@ public sealed class SettingsService : ISettingsService
                 general.Normalize();
                 var modules = root?["Modules"] as JsonObject ?? new JsonObject();
                 root?.Remove("Modules");
-                return (general, (JsonObject)(modules.DeepClone()));
+                (settings, moduleSettings) = (general, (JsonObject)modules.DeepClone());
             }
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log?.LogWarning(ex, "Settings file cannot be read now");
+            return false;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             _log?.LogWarning(ex, "Settings file is invalid – using defaults");
             try { File.Copy(_file, _file + ".invalid", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
-        return (new AppSettings(), new JsonObject());
+        return true;
     }
 
     private void SaveLocked()
     {
+        if (_unreadDefaults is not null) return; // plik ma prawdziwe ustawienia, których jeszcze nie znamy
         try
         {
             var root = new JsonObject

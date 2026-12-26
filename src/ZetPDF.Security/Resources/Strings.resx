@@ -388,4 +388,10 @@
   <data name="Security.Action.Error.NoCertificate" xml:space="preserve"><value>No certificate was chosen for signing.</value></data>
   <data name="Security.Action.Optimize.Reverted" xml:space="preserve"><value>Optimization was undone, because these pages would have looked different: {0}.</value></data>
   <data name="Security.Sign.BatchNote" xml:space="preserve"><value>Every file will get its own invisible signature with this certificate.</value></data>
+  <data name="Security.Sign.ChangedOnDisk" xml:space="preserve"><value>The file “{0}” was changed on disk by another program after it was opened here, so the signature would cover different content than you see. Use File &gt; Revert to load the current version, then sign.</value></data>
+  <data name="Security.Sign.BreaksSignatures" xml:space="preserve"><value>“{0}” already contains digital signatures, and your changes will invalidate them in the new file. To keep them, undo the changes before signing. Continue?</value></data>
+  <data name="Security.Sign.OverwriteChanged" xml:space="preserve"><value>The file “{0}” was changed on disk by another program after it was opened here. Saving will overwrite those changes. Save anyway?</value></data>
+  <data name="Security.Sign.TargetOpen" xml:space="preserve"><value>“{0}” is open in another tab. Close that tab or choose a different name.</value></data>
+  <data name="Security.Sign.KeepsOldContent" xml:space="preserve"><value>“{0}” is already signed, so your changes will be added at the end of the file. Removed comments and replaced field values can still be recovered from its signed part. Continue?</value></data>
+  <data name="Security.Action.Redact.Data" xml:space="preserve"><value>Redaction: some data in the file could not be checked ({0}).</value></data>
 </root>

@@ -113,9 +113,13 @@ public sealed class DialogService : IDialogService, IOwnerProtectionPrompts
 
     internal enum SignedAppendAnswer { Append = 101, SaveCopy, Overwrite, Cancel }
 
+    internal static string SignedAppendText(ILocalizationService loc, string documentName, bool oldContentRemains) =>
+        loc.Format("Shell.Save.SignedAppend", documentName)
+        + (oldContentRemains ? Environment.NewLine + Environment.NewLine + loc["Shell.Save.SignedAppendOld"] : string.Empty);
+
     /// <summary>Zapis zmian w podpisanym pliku, gdy można je dopisać bez unieważniania podpisu.</summary>
-    internal SignedAppendAnswer AskSaveSignedAppend(string documentName) =>
-        (SignedAppendAnswer)Show(_loc["Shell.AppTitle"], _loc.Format("Shell.Save.SignedAppend", documentName), MessageSeverity.Info, true,
+    internal SignedAppendAnswer AskSaveSignedAppend(string documentName, bool oldContentRemains) =>
+        (SignedAppendAnswer)Show(_loc["Shell.AppTitle"], SignedAppendText(_loc, documentName, oldContentRemains), MessageSeverity.Info, true,
             new[]
             {
                 new MessageWindow.ButtonSpec(_loc["Shell.Save.SignedAppendButton"], (int)SignedAppendAnswer.Append, IsDefault: true),

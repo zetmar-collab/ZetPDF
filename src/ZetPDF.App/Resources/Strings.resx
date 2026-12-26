@@ -467,4 +467,5 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Damaged.Offer" xml:space="preserve"><value>Some pages of “{0}” are damaged and cannot be read: {1}. Copy the other pages to a new document? The original file will not be changed.</value></data>
   <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - readable pages</value></data>
   <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Batch Fill</value></data>
+  <data name="Shell.Save.SignedAppendOld" xml:space="preserve"><value>Note: removed comments and replaced field values can still be recovered from the signed part of the file. To really remove them, save without keeping the signature.</value></data>
 </root>
