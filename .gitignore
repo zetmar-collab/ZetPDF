@@ -10,3 +10,6 @@ tools/**/__pycache__/
 /.claude/worktrees/
 installer/Output/
 graphify-out/
+
+# Modele głosów Wilga (66 MB): pobiera je tools/publish/get-wilga.ps1
+third_party/wilga/

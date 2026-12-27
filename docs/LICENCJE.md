@@ -2,7 +2,9 @@
 
 Stan: 17.10.2026, recenzent końcowy; uzupełnienie etapu 3: 21.10.2026 (ZXing.Net, Jint, Acornima, System.Speech – porównane z `dotnet list package --include-transitive`, okno O programie i `dist\LICENSES`). Źródło listy: `dotnet list <projekt> package --include-transitive` dla **wszystkich projektów `src\`** (sumarycznie) i osobno dla projektów `tests\`. Licencje odczytane z plików `.nuspec` pakietów w `%USERPROFILE%\.nuget\packages` (element `<license>`), dla Fluent.Ribbon – z pliku `license/License.txt` w pakiecie.
 
-**Wynik kontroli:** wszystkie biblioteki dołączane do programu mają licencje permisywne (MIT, Apache-2.0, BSD, zlib/libpng, FTL, IJG, Unicode) pozwalające na użycie komercyjne w programie o zamkniętym kodzie, pod warunkiem dołączenia informacji o prawach autorskich i tekstów licencji. **Brak AGPL/GPL/LGPL.** PDFsharp jest przypięty do **6.2.4 (MIT)** – wersja 6.5.0 ma licencję AGPL-3.0-only i jest zakazana (DECYZJE D-01, `$(PdfSharpVersion)` w `Directory.Build.props`).
+**Wyjątek od 0.5.0 (decyzja właściciela, 27.12.2026): głosy Wilga mają licencję CC BY-NC 4.0 – tylko użytek niekomercyjny.** Przed komercyjnym użyciem lub sprzedażą ZetPDF trzeba je usunąć z `dist\voices` albo uzyskać zgodę lion-ai.
+
+**Wynik kontroli (pozostałe składniki):** wszystkie biblioteki dołączane do programu mają licencje permisywne (MIT, Apache-2.0, BSD, zlib/libpng, FTL, IJG, Unicode) pozwalające na użycie komercyjne w programie o zamkniętym kodzie, pod warunkiem dołączenia informacji o prawach autorskich i tekstów licencji. **Brak AGPL/GPL/LGPL.** PDFsharp jest przypięty do **6.2.4 (MIT)** – wersja 6.5.0 ma licencję AGPL-3.0-only i jest zakazana (DECYZJE D-01, `$(PdfSharpVersion)` w `Directory.Build.props`).
 
 ## 1. Biblioteki programu (projekty `src\`, trafiają do `ZetPDF.exe`)
 
@@ -17,6 +19,9 @@ Stan: 17.10.2026, recenzent końcowy; uzupełnienie etapu 3: 21.10.2026 (ZXing.N
 | tessdata_fast `pol.traineddata`, `eng.traineddata` | main (16.10.2026) | Apache-2.0 | `src\ZetPDF.Ocr\tessdata\` (osadzone) | plik `LICENSE` obok danych |
 | Fluent.Ribbon | 11.0.2 | MIT | App | licencja z pliku w pakiecie |
 | System.Speech | 8.0.0 | MIT | Viewer (czytanie na głos, etap 3) | SAPI 5 z Windows; głosy lokalne, bez sieci |
+| **Głosy Wilga** (lion-ai) | 0.3.0, rewizja `21dc156d` | **CC BY-NC 4.0** | `dist\voices\wilga` (Viewer) | modele pl/en i moduły wymowy; zawiera CMUdict (BSD-2) i tablice z PoliMorf (BSD-2); głosy angielskie z Hi-Fi TTS (CC BY 4.0) |
+| Microsoft.ML.OnnxRuntime (+ Managed) | **1.20.1** | MIT | Viewer | przypięte: 1.32 wysyła telemetrię przez sieć (DECYZJE D-50) |
+| Wasmtime | 51.0.2 | Apache-2.0 WITH LLVM-exception | Viewer | uruchamia moduł wymowy Wilgi w piaskownicy |
 | ZXing.Net | 0.16.11 | Apache-2.0 | Annotations (pole kodu kreskowego, etap 3) | QR, PDF417, DataMatrix |
 | Jint | 4.16.4 | BSD-2-Clause | Annotations (JavaScript formularzy, etap 3) | bez dostępu do CLR; limity czasu, pamięci, rekursji |
 | Acornima | 1.7.0 | BSD-3-Clause | przechodnio przez Jint | parser JavaScript |
@@ -60,7 +65,7 @@ Do niezależnej weryfikacji plików wynikowych (szyfrowanie AES-256, redakcja, o
 
 ## 4. Teksty licencji w `dist\LICENSES\` – stan
 
-Dołączone pliki: `MIT.txt`, `Apache-2.0.txt`, `BSD-2-Clause.txt`, `BSD-3-Clause.txt` (z `src\ZetPDF.App\Licenses\`), `PDFium-ThirdParty.txt` (noty o prawach autorskich komponentów PDFium), `zlib.txt` (tekst licencji zlib), `Fluent.Ribbon-License.txt` (z pakietu), `tessdata-LICENSE.txt` (Apache-2.0, z `src\ZetPDF.Ocr\tessdata\LICENSE`), `Jint-LICENSE.txt` (BSD-2, posiadacz praw Sebastien Ros), `Acornima-LICENSE.txt` (BSD-3, Adam Simon, z notą o kodzie acorn – MIT i Esprima .NET – BSD-3), `THIRD-PARTY-NOTICES.txt` (lista z sekcji 1).
+Dołączone pliki: `MIT.txt`, `Apache-2.0.txt`, `BSD-2-Clause.txt`, `BSD-3-Clause.txt` (z `src\ZetPDF.App\Licenses\`), `PDFium-ThirdParty.txt` (noty o prawach autorskich komponentów PDFium), `zlib.txt` (tekst licencji zlib), `Fluent.Ribbon-License.txt` (z pakietu), `tessdata-LICENSE.txt` (Apache-2.0, z `src\ZetPDF.Ocr\tessdata\LICENSE`), `Jint-LICENSE.txt` (BSD-2, posiadacz praw Sebastien Ros), `Acornima-LICENSE.txt` (BSD-3, Adam Simon, z notą o kodzie acorn – MIT i Esprima .NET – BSD-3), `Wilga-LICENSE.txt`, `Wilga-NOTICE.txt`, `CMUdict-LICENSE.txt`, `Wasmtime-LICENSE.txt`, `ONNXRuntime-ThirdPartyNotices.txt` (z pakietu), `THIRD-PARTY-NOTICES.txt` (lista z sekcji 1).
 
 **Brakuje pełnych tekstów** licencji FreeType (FTL), IJG/libjpeg-turbo, libpng-2.0 i Unicode/ICU. Pakiet bblanchon.PDFium ich nie zawiera, a recenzent nie pobierał plików z sieci (brak zgody na pobieranie w tej sesji). Przed dystrybucją komercyjną należy dołączyć plik `LICENSE` z repozytorium https://github.com/bblanchon/pdfium-binaries (wersja odpowiadająca 157.0.8100). Noty wymagane w dokumentacji (FTL – „Portions of this software are copyright © The FreeType Project”, IJG – „based in part on the work of the Independent JPEG Group”, AGG) są w `PDFium-ThirdParty.txt` i w oknie O programie > Licencje bibliotek.
 

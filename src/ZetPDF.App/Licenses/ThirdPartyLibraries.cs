@@ -51,6 +51,12 @@ public static class ThirdPartyLibraries
             "Copyright (c) Adam Simon (derived from acorn – MIT, and Esprima .NET – BSD-3-Clause)", "https://github.com/adams85/acornima", "Acornima-LICENSE.txt"),
         new("System.Speech", "8.0.0", "MIT",
             "© Microsoft Corporation. All rights reserved.", "https://github.com/dotnet/runtime", "MIT.txt"),
+        new("Wilga – głosy / voices", "0.3.0", "CC BY-NC 4.0 (tylko użytek niekomercyjny / non-commercial use only)",
+            "© lion-ai", "https://huggingface.co/lion-ai/wilga", "Wilga-NOTICE.txt", "CMUdict-LICENSE.txt", "Wilga-LICENSE.txt"),
+        new("ONNX Runtime", "1.20.1", "MIT",
+            "Copyright (c) Microsoft Corporation", "https://github.com/microsoft/onnxruntime", "MIT.txt"),
+        new("Wasmtime (+ wasmtime-dotnet)", "51.0.2", "Apache-2.0 WITH LLVM-exception",
+            "Copyright © Bytecode Alliance and contributors", "https://github.com/bytecodealliance/wasmtime-dotnet", "Wasmtime-LICENSE.txt"),
         new("Fluent.Ribbon", "11.0.2", "MIT",
             "Copyright (c) 2012-2025 Bastian Schmidt; Copyright (c) 2009-2012 Degtyarev Daniel, Rikker Serg", "https://github.com/fluentribbon/Fluent.Ribbon", "MIT.txt"),
         new("ControlzEx", "7.0.3", "MIT",
@@ -92,7 +98,7 @@ public static class ThirdPartyLibraries
         }
     }
 
-    /// <summary>Wersja aplikacji do wyświetlenia ("0.4.1-test").</summary>
+    /// <summary>Wersja aplikacji do wyświetlenia ("0.5.0-test").</summary>
     public static string AppVersion =>
-        typeof(ThirdPartyLibraries).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.4.1-test";
+        typeof(ThirdPartyLibraries).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.5.0-test";
 }

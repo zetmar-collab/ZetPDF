@@ -98,7 +98,7 @@ public sealed class ReadAloudService : IDisposable
         if (_engine is { } e) ApplySettings(e, s);
     }
 
-    /// <summary>Głosy zainstalowane w systemie (pusta lista, gdy synteza niedostępna).</summary>
+    /// <summary>Głosy dołączone do programu i zainstalowane w systemie (pusta lista, gdy synteza niedostępna).</summary>
     public IReadOnlyList<SpeechVoice> Voices => Engine()?.Voices ?? Array.Empty<SpeechVoice>();
 
     /// <summary>Głos użyty w bieżącym czytaniu.</summary>
@@ -156,6 +156,8 @@ public sealed class ReadAloudService : IDisposable
         string? lang = await DocumentLanguageAsync(session);
         var choice = ChooseVoice(engine.Voices, settings.Voice, lang, _loc.CurrentCulture);
         if (choice.Voice is { } v) engine.SelectVoice(v.Name);
+        else if (engine.Voices.FirstOrDefault(v => v.Name == engine.CurrentVoice)?.Bundled == true && engine.Voices.FirstOrDefault(v => !v.Bundled) is { } system)
+            engine.SelectVoice(system.Name); // obcy język czyta głos systemowy, a nie polski lub angielski z poprzedniego czytania
         _autoVoice = choice.Voice?.Name;
         if (choice.Fallback && engine.Voices.Count > 0)
         {
@@ -184,8 +186,8 @@ public sealed class ReadAloudService : IDisposable
     }
 
     /// <summary>
-    /// Wybór głosu: wybrany przez użytkownika (jeśli zainstalowany) → zgodny z językiem dokumentu (/Lang) →
-    /// zgodny z językiem interfejsu → domyślny (Fallback = true, gdy nie znaleziono głosu dla żądanego języka).
+    /// Wybór głosu: wybrany przez użytkownika (jeśli dostępny) → zgodny z językiem dokumentu (/Lang) →
+    /// zgodny z językiem interfejsu → domyślny; w obrębie języka najpierw głosy dołączone do programu (Fallback = true, gdy nie znaleziono głosu dla żądanego języka).
     /// </summary>
     public static (SpeechVoice? Voice, bool Fallback) ChooseVoice(IReadOnlyList<SpeechVoice> voices, string? userVoice, string? documentLanguage, CultureInfo uiCulture)
     {
@@ -193,6 +195,7 @@ public sealed class ReadAloudService : IDisposable
         static string Two(string tag) => tag.Split('-', '_')[0].Trim().ToLowerInvariant();
         SpeechVoice? Match(string tag)
         {
+            if (voices.FirstOrDefault(v => v.Bundled && Two(v.Culture.Name) == Two(tag)) is { } bundled) return bundled;
             var exact = voices.FirstOrDefault(v => string.Equals(v.Culture.Name, tag, StringComparison.OrdinalIgnoreCase));
             return exact ?? voices.FirstOrDefault(v => Two(v.Culture.Name) == Two(tag));
         }
@@ -251,8 +254,15 @@ public sealed class ReadAloudService : IDisposable
     private void OnEnded(object? sender, SpeechEndedEventArgs e)
     {
         if (e.Utterance != _utterance) return;
-        if (e.Error is not null) _log?.LogWarning(e.Error, "Speech error");
         if (e.Cancelled || _page is null) return;
+        if (e.Error is not null)
+        {
+            // bez tego czytanie do końca przeszłoby po cichu przez wszystkie strony
+            _log?.LogWarning(e.Error, "Speech error");
+            Finish();
+            _services.GetService<IShellService>()?.SetStatus(_loc["Viewer.Read.Failed"]);
+            return;
+        }
         if (_continue && _view is { } v && _page.PageIndex + 1 < v.PageCount)
         {
             _ = StartPageAsync(_page.PageIndex + 1, _generation);

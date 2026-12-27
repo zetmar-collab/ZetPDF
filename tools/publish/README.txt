@@ -1,15 +1,15 @@
-ZetPDF 0.4.1-test
+ZetPDF 0.5.0-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.4.1-test). Jeden plik ZetPDF.exe – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.5.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
   - Windows 10 lub 11, 64-bitowy (x64).
-  - Ok. 300 MB wolnego miejsca (przy pierwszym uruchomieniu .NET rozpakowuje biblioteki natywne do folderu
+  - Ok. 450 MB wolnego miejsca (przy pierwszym uruchomieniu .NET rozpakowuje biblioteki natywne do folderu
     tymczasowego, a przy pierwszym OCR dane Tesseract trafiają do %LOCALAPPDATA%\ZetPDF\ocr\5.2.0\).
   - Ikony: czcionka Segoe Fluent Icons (Windows 11) lub Segoe MDL2 Assets (Windows 10) – są w systemie.
 
@@ -27,7 +27,10 @@ Nowe w etapie 3 (dodatki)
   - JavaScript w formularzach (obliczenia, formaty, walidacja) w piaskownicy z limitami; domyślnie tylko
     wbudowane funkcje AF*, dowolny skrypt dopiero po zgodzie (Formularz > Skrypty formularza). Skrypty dokumentu
     (przy otwarciu) nigdy nie są wykonywane.
-  - Czytanie na głos (Ułatwienia dostępu > Czytanie na głos) – głosy SAPI zainstalowane w Windows, bez sieci.
+  - Czytanie na głos (Ułatwienia dostępu > Czytanie na głos) – bez sieci. W zestawie 7 polskich i 3 angielskie głosy
+    Wilga (folder voices\ obok ZetPDF.exe), do tego głosy SAPI zainstalowane w Windows. Głosów Wilga wolno używać
+    tylko niekomercyjnie (CC BY-NC 4.0). Wymagają Microsoft Visual C++ Redistributable x64 14.40 lub nowszego
+    (https://aka.ms/vs/17/release/vc_redist.x64.exe). Bez niego lub bez folderu voices\ zostają głosy z Windows.
   - Sprawdzanie ułatwień dostępu (tytuł, język, tagi, tekst alternatywny i inne) z naprawą i raportem HTML/TXT.
   - Widok równoległy dwóch dokumentów w jednej karcie (Widok > Porównanie), z synchronizacją przewijania.
   - Indeks pełnotekstowy folderu i wyszukiwanie zaawansowane (Widok > Wyszukiwanie) z eksportem CSV;
@@ -69,19 +72,20 @@ Licencje
     (komponenty wkompilowane w PDFium). Przed dystrybucją komercyjną trzeba dołączyć plik LICENSE z projektu
     https://github.com/bblanchon/pdfium-binaries (wersja 157.0.8100). Noty wymagane przez te licencje są
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
+  - Głosy Wilga: © lion-ai, CC BY-NC 4.0, tylko użytek niekomercyjny. Treść: voices\wilga\LICENSE.txt i NOTICE.txt.
 
-Wersja: 0.4.1-test (wersja do testów, nie do produkcji).
+Wersja: 0.5.0-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.4.1-test). A single ZetPDF.exe – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.5.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
   - Windows 10 or 11, 64-bit (x64).
-  - About 300 MB of free disk space (on first start .NET extracts native libraries to the temp folder; on first
+  - About 450 MB of free disk space (on first start .NET extracts native libraries to the temp folder; on first
     OCR the Tesseract data goes to %LOCALAPPDATA%\ZetPDF\ocr\5.2.0\).
   - Icons use the Segoe Fluent Icons (Windows 11) or Segoe MDL2 Assets (Windows 10) system font.
 
@@ -98,7 +102,10 @@ New in stage 3 (add-ons)
   - Barcode/QR field (QR, PDF417, DataMatrix) encoding form field values.
   - JavaScript in forms (calculations, formats, validation) in a sandbox with limits; by default only built-in AF*
     functions, any script only after consent (Form > Form Scripts). Document-level scripts are never run.
-  - Read Aloud (Accessibility > Read Aloud) – SAPI voices installed in Windows, no network.
+  - Read Aloud (Accessibility > Read Aloud) – no network. Includes 7 Polish and 3 English Wilga voices (voices\
+    folder next to ZetPDF.exe) and the SAPI voices installed in Windows. The Wilga voices are for non-commercial
+    use only (CC BY-NC 4.0). They need Microsoft Visual C++ Redistributable x64 14.40 or newer
+    (https://aka.ms/vs/17/release/vc_redist.x64.exe). Without it or without voices\, Windows voices are used.
   - Accessibility check (title, language, tags, alternative text and more) with fixes and an HTML/TXT report.
   - Parallel view of two documents in one tab (View > Compare), with synchronized scrolling.
   - Full-text folder index and advanced search (View > Find) with CSV export; the index is stored in
@@ -139,5 +146,6 @@ Licenses
     into PDFium). Before commercial distribution add the LICENSE file from
     https://github.com/bblanchon/pdfium-binaries (version 157.0.8100). The notices required by these licenses are
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
+  - Wilga voices: © lion-ai, CC BY-NC 4.0, non-commercial use only. See voices\wilga\LICENSE.txt and NOTICE.txt.
 
-Version: 0.4.1-test (test build, not for production use).
+Version: 0.5.0-test (test build, not for production use).

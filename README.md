@@ -1,16 +1,16 @@
 # ZetPDF
 
-Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.4.1-test**.
+Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.5.0-test**.
 Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam łączy się z siecią tylko w jednym celu: raz dziennie pyta GitHub o nowszą wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia działają tylko na wyraźne polecenie użytkownika: pobranie aktualizacji, znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów.
 
 ## Pobieranie
 
-Gotowy instalator i samodzielny plik `ZetPDF.exe` są w zakładce [Releases](../../releases).
+Gotowy instalator i wersja przenośna (ZIP z programem i folderem `voices`) są w zakładce [Releases](../../releases).
 Pliki nie są podpisane cyfrowo, więc Windows SmartScreen może pokazać ostrzeżenie („Więcej informacji” → „Uruchom mimo to”).
 
 ## Funkcje
 
-- Podgląd: karty dokumentów, powiększanie i układy stron, wyszukiwanie, miniatury, zakładki, druk, czytanie na głos, widok równoległy.
+- Podgląd: karty dokumentów, powiększanie i układy stron, wyszukiwanie, miniatury, zakładki, druk, czytanie na głos (7 polskich i 3 angielskie głosy Wilga w zestawie, działają bez internetu), widok równoległy.
 - Strony: wstawianie, usuwanie, wyodrębnianie, obracanie, kadrowanie, podział, scalanie, znak wodny, nagłówek i stopka, numeracja Bates.
 - Komentarze, stemple, pomiary, kalkulator księgowy, eksport/import XFDF.
 - Formularze: wypełnianie i tworzenie pól (także kod QR/PDF417), dane FDF/XFDF/CSV, JavaScript formularzy w piaskownicy, Wypełnij i podpisz.
@@ -36,13 +36,17 @@ Wymagania: .NET SDK 8.0.4xx (przypięty w `global.json`), Windows x64, opcjonaln
 ```powershell
 dotnet build ZetPDF.sln -c Release
 dotnet test ZetPDF.sln -c Release
-pwsh tools\publish\publish.ps1        # dist\ZetPDF.exe + README + licencje
+pwsh tools\publish\publish.ps1        # dist\: ZetPDF.exe, voices\ (pobiera głosy Wilga, 66 MB), README, licencje
 pwsh installer\build-installer.ps1    # installer\Output\ZetPDF-Setup-<wersja>.exe
+pwsh installer\build-portable.ps1     # installer\Output\ZetPDF-<wersja>-portable-win-x64.zip
 ```
 
 ## Licencje bibliotek
 
-Program korzysta wyłącznie z bibliotek o licencjach permisywnych (MIT, BSD, Apache 2.0); lista w [docs/LICENCJE.md](docs/LICENCJE.md).
+Biblioteki programu mają licencje permisywne (MIT, BSD, Apache 2.0); lista w [docs/LICENCJE.md](docs/LICENCJE.md).
+
+**Wyjątek: głosy [Wilga](https://huggingface.co/lion-ai/wilga) (© lion-ai) są na licencji [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) i wolno ich używać tylko w celach niekomercyjnych.** Do użytku komercyjnego trzeba usunąć folder `voices` (czytanie działa wtedy na głosach z Windows) albo uzyskać zgodę autorów.
+
 PDFsharp jest celowo przypięty do wersji 6.2.4 (MIT) – nowsze wydania 6.5+ są na licencji AGPL.
 
 Kod ZetPDF: © Marek Zettel, wszelkie prawa zastrzeżone (repozytorium nie udziela licencji na kod programu).

@@ -324,3 +324,11 @@ Format: problem → decyzja → uzasadnienie. Decyzje oznaczone **[DO ZATWIERDZE
 - **Pytanie o ochronę (D-23) pada też przed podpisaniem.** Kontrakt `IOwnerProtection` jest w Core, bo moduł Security nie widzi powłoki.
 - **Wyniku nie można zapisać do pliku otwartego w innej karcie**, bo karta pokazywałaby starą treść.
 - **Niezmieniony, zaszyfrowany i podpisany plik jest zapisywany bajt w bajt.** Ponowne szyfrowanie unieważniałoby podpis. Dlatego taki plik z RC4 zostaje przy RC4 (wyjątek od D-22).
+
+## D-50. Głosy Wilga w czytaniu na głos
+- **Licencja:** CC BY-NC 4.0. Właściciel potwierdził 27.12.2026, że ZetPDF jest niekomercyjny. To jedyny składnik bez prawa do użytku komercyjnego.
+- **Budowa:** oryginalny moduł wymowy (WASM) działa w Wasmtime bez importów, czyli bez dostępu do plików i sieci. Model uruchamia ONNX Runtime. Dźwięk idzie przez `waveOut`.
+- **ONNX Runtime przypięty do 1.20.1.** Plik `Privacy.md` wydania 1.32 opisuje domyślnie włączone wysyłanie telemetrii do Microsoftu (1DS). Wersja 1.20.1 ma tylko lokalne zdarzenia ETW, wyłączane przez `DisableTelemetryEvents`. Przed zmianą wersji sprawdzić `Privacy.md`.
+- **Visual C++:** ONNX Runtime wymaga bibliotek z systemu. Program sprawdza ich wersję przed załadowaniem modelu, a gdy ich nie ma, zostają głosy systemowe.
+- **Modele nie są w repozytorium.** `tools/publish/get-wilga.ps1` pobiera przypiętą rewizję i sprawdza SHA-256. Testy z modelem kończą się bez sprawdzania, gdy plików nie ma.
+- **Błąd mowy kończy czytanie komunikatem.** Wcześniej czytanie do końca przeszłoby po cichu przez wszystkie strony.

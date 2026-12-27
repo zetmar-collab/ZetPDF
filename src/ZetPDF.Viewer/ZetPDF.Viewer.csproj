@@ -8,6 +8,9 @@
     <ProjectReference Include="..\ZetPDF.Core\ZetPDF.Core.csproj" />
     <PackageReference Include="PdfPig" Version="$(PdfPigVersion)" />
     <PackageReference Include="System.Speech" Version="8.0.0" />
+    <!-- Głosy Wilga. ONNX Runtime przypięty do 1.20.1: nowsze wydania (sprawdzone 1.32) wysyłają telemetrię przez sieć (docs/DECYZJE.md). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="[1.20.1]" />
+    <PackageReference Include="Wasmtime" Version="51.0.2" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ZetPDF.Viewer.Tests" />

@@ -108,6 +108,7 @@ Open it?</value></data>
   <data name="Viewer.Read.Title" xml:space="preserve"><value>Read Aloud</value></data>
   <data name="Viewer.Read.Unavailable" xml:space="preserve"><value>Speech synthesis is not available on this computer (no SAPI voices installed).</value></data>
   <data name="Viewer.Read.NoVoiceForLanguage" xml:space="preserve"><value>No installed voice for language {0} – reading with the default voice ({1}).</value></data>
+  <data name="Viewer.Read.Failed" xml:space="preserve"><value>Reading failed. Check the audio device or choose another voice.</value></data>
   <data name="Viewer.Read.EmptyPage" xml:space="preserve"><value>Page {0} has no text to read (scanned page? use OCR).</value></data>
   <data name="Viewer.Read.Status" xml:space="preserve"><value>Reading page {0} of {1}…</value></data>
   <data name="Viewer.Read.Voice" xml:space="preserve"><value>Voice:</value></data>

@@ -192,8 +192,10 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - Komunikaty błędów skryptów (w raporcie skryptów) zawierają techniczny tekst silnika po angielsku (np. „ZetPDF limit: string too long”, komunikaty Jint) – są przeznaczone dla autora formularza.
 
 ### 26.5 Czytanie na głos
+- Głosy Wilga (10, w folderze `voices\wilga`): **tylko użytek niekomercyjny** (CC BY-NC 4.0). Wymagają Visual C++ Redistributable x64 14.40+; bez niego, bez plików albo dla innych języków niż polski i angielski czyta głos systemowy.
+- Głosy Wilga: pierwsze czytanie w danym języku zaczyna się po ok. 2–3 s (ładowanie modelu). Zmiana szybkości działa od dalszych zdań (do dwóch jest już przygotowanych), głośności po ok. 0,4 s. Czytane słowo jest wskazywane w przybliżeniu, gdy liczba lub skrót rozwija się inaczej niż w tekście.
 - System.Speech (SAPI 5): tylko głosy SAPI zainstalowane lokalnie (głosy „OneCore” widoczne tylko w Ustawieniach Windows mogą być niedostępne). Tekst z PDFium w kolejności strumienia treści – dokumenty wielokolumnowe czytane w tej kolejności, tagi nie są używane; skany pomijane.
-- Zmiana głosu/szybkości/głośności działa od następnej wypowiedzi. Podświetlane jest słowo zgłoszone przez syntezator (liczby/skróty mogą być dzielone).
+- Głosy SAPI: zmiana głosu/szybkości/głośności działa od następnej wypowiedzi. Podświetlane jest słowo zgłoszone przez syntezator (liczby/skróty mogą być dzielone).
 - Czytanie zatrzymuje się przy zamknięciu dokumentu, przy każdej zmianie dokumentu i przy zamknięciu programu (sprawdzone w exe na pliku 500 stron: czytanie do końca pozostawione włączone → zatrzymane po zamknięciu dokumentów, proces zakończył się sam).
 - Panel ustawień czytania to małe niemodalne okno; jego zamknięcie wyłącza tryb czytania.
 
