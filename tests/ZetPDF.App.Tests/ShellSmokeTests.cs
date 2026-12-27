@@ -304,6 +304,9 @@ public class ShellSmokeTests
     [InlineData("Jint", "BSD-2-Clause", "Copyright (c) Sebastien Ros")]
     [InlineData("Acornima", "BSD-3-Clause", "Copyright (c) Adam Simon")]
     [InlineData("System.Speech", "MIT", "Permission is hereby granted")]
+    [InlineData("Wilga – głosy / voices", "CC BY-NC 4.0 (tylko użytek niekomercyjny / non-commercial use only)", "NonCommercial 4.0 International")]
+    [InlineData("ONNX Runtime", "MIT", "Permission is hereby granted")]
+    [InlineData("Wasmtime (+ wasmtime-dotnet)", "Apache-2.0 WITH LLVM-exception", "LLVM Exceptions")]
     public void About_lists_stage3_libraries_with_license_texts(string name, string license, string text)
     {
         var lib = ThirdPartyLibraries.All.Single(l => l.Name == name);

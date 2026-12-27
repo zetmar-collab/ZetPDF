@@ -447,7 +447,7 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Update.None" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
   <data name="Shell.Update.Available" xml:space="preserve"><value>ZetPDF {0} is available</value></data>
   <data name="Shell.Update.Details" xml:space="preserve"><value>You have version {0}. The installer ({1} MB) will be downloaded from GitHub and its checksum verified. Then ZetPDF will close, asking about unsaved documents, and the installer will start.</value></data>
-  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>You have the portable version {0}. Download the new one from the project page and replace the program file.</value></data>
+  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>You have the portable version {0}. Download the new one from the project page and replace the program file and the “voices” folder.</value></data>
   <data name="Shell.Update.Install" xml:space="preserve"><value>Download and Install</value></data>
   <data name="Shell.Update.OpenPage" xml:space="preserve"><value>Open Download Page</value></data>
   <data name="Shell.Update.Later" xml:space="preserve"><value>Later</value></data>

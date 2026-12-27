@@ -6,10 +6,10 @@
 
 #define AppName "ZetPDF"
 #ifndef AppVersion
-  #define AppVersion "0.4.1-test"
+  #define AppVersion "0.5.0-test"
 #endif
 #ifndef AppVersionNumeric
-  #define AppVersionNumeric "0.4.1.0"
+  #define AppVersionNumeric "0.5.0.0"
 #endif
 #define AppExe "ZetPDF.exe"
 #define ProgId "ZetPDF.Document"
@@ -63,6 +63,8 @@ Name: "assocpdf"; Description: "{cm:AssocPdf}"; GroupDescription: "{cm:Additiona
 [Files]
 Source: "..\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\README.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+; Głosy Wilga (CC BY-NC 4.0, tylko użytek niekomercyjny) – licencja i nota autorów w tym samym folderze
+Source: "..\dist\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion recursesubdirs
 Source: "..\dist\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs
 
 [Icons]

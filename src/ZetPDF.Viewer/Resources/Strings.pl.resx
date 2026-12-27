@@ -108,6 +108,7 @@ Czy otworzyć?</value></data>
   <data name="Viewer.Read.Title" xml:space="preserve"><value>Czytanie na głos</value></data>
   <data name="Viewer.Read.Unavailable" xml:space="preserve"><value>Synteza mowy jest niedostępna na tym komputerze (brak zainstalowanych głosów SAPI).</value></data>
   <data name="Viewer.Read.NoVoiceForLanguage" xml:space="preserve"><value>Brak zainstalowanego głosu dla języka {0} – czytanie domyślnym głosem ({1}).</value></data>
+  <data name="Viewer.Read.Failed" xml:space="preserve"><value>Czytanie nie powiodło się. Sprawdź urządzenie audio albo wybierz inny głos.</value></data>
   <data name="Viewer.Read.EmptyPage" xml:space="preserve"><value>Strona {0} nie zawiera tekstu do przeczytania (skan? użyj OCR).</value></data>
   <data name="Viewer.Read.Status" xml:space="preserve"><value>Czytanie strony {0} z {1}…</value></data>
   <data name="Viewer.Read.Voice" xml:space="preserve"><value>Głos:</value></data>

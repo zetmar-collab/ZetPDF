@@ -1,4 +1,4 @@
-ZetPDF 0.2.0-test – third-party components / komponenty zewnętrzne
+ZetPDF 0.5.0-test – third-party components / komponenty zewnętrzne
 =====================================================================
 
 Component                                   Version      License           License text in this folder
@@ -27,6 +27,11 @@ Acornima (Adam Simon)                       1.7.0        BSD-3-Clause      Acorn
   + acorn (Marijn Haverbeke and contributors)            MIT               notice in Acornima-LICENSE.txt
   + Esprima .NET (Sebastien Ros)                         BSD-3-Clause      notice in Acornima-LICENSE.txt
 System.Speech (Microsoft)                   8.0.0        MIT               MIT.txt
+Wilga voices (lion-ai)                      0.3.0        CC BY-NC 4.0      Wilga-LICENSE.txt, Wilga-NOTICE.txt (**)
+  + CMUdict (Carnegie Mellon University)                 BSD-2-Clause      CMUdict-LICENSE.txt
+ONNX Runtime (Microsoft)                    1.20.1       MIT               MIT.txt, ONNXRuntime-ThirdPartyNotices.txt
+Wasmtime (Bytecode Alliance)                51.0.2       Apache-2.0 + LLVM Wasmtime-LICENSE.txt
+                                                         exception
 Fluent.Ribbon                               11.0.2       MIT               Fluent.Ribbon-License.txt
 ControlzEx                                  7.0.3        MIT               MIT.txt
 Microsoft.Xaml.Behaviors.Wpf                1.1.135      MIT               MIT.txt
@@ -45,6 +50,10 @@ them with the LICENSE files of the GitHub repositories (exact years) – the pac
 (*) The full license texts of FreeType (FTL), IJG, libpng-2.0 and Unicode/ICU are NOT included in this test build.
     Before commercial distribution add the LICENSE file of https://github.com/bblanchon/pdfium-binaries
     (release 157.0.8100). / Pełne teksty tych licencji NIE są dołączone do wersji testowej – patrz README.txt.
+
+(**) The Wilga voices (folder voices\wilga) may be used for NON-COMMERCIAL purposes only. Unmodified files from
+    https://huggingface.co/lion-ai/wilga (renamed: web/wilga_XX.wasm -> XX/frontend.wasm). / Głosów Wilga wolno używać
+    TYLKO W CELACH NIEKOMERCYJNYCH. Pliki bez zmian treści, zmienione są tylko nazwy.
 
 No AGPL/GPL components. PDFsharp is pinned to 6.2.4 (MIT); PDFsharp 6.5+ is AGPL and is not used.
 Brak komponentów AGPL/GPL. PDFsharp przypięty do 6.2.4 (MIT); PDFsharp 6.5+ ma licencję AGPL i nie jest używany.

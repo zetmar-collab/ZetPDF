@@ -39,7 +39,7 @@ public sealed class ViewerModule : IFeatureModule
         services.AddSingleton(sp => new ZetPDF.Viewer.View.PageColorService(sp.GetService<ISettingsService>()));
         services.AddSingleton<IPrintService, PrintService>();
         services.AddSingleton(sp => new BatchPrintService(sp.GetRequiredService<IPdfRenderer>()));
-        services.AddSingleton<ISpeechEngineFactory, SystemSpeechEngineFactory>();
+        services.AddSingleton<ISpeechEngineFactory, SpeechEngineFactory>();
         services.AddSingleton<ReadAloudService>();
         services.AddSingleton<ParallelViewController>();
     }

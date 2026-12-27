@@ -3,6 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 if (-not (Test-Path (Join-Path $root 'dist\ZetPDF.exe'))) { throw "Brak dist\ZetPDF.exe – uruchom najpierw tools\publish\publish.ps1" }
+if (-not (Test-Path (Join-Path $root 'dist\voices\wilga\pl\model.onnx'))) { throw "Brak dist\voices – uruchom najpierw tools\publish\publish.ps1" }
 $iscc = @(
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
     "$env:ProgramFiles\Inno Setup 6\ISCC.exe",

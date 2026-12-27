@@ -447,7 +447,7 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Update.None" xml:space="preserve"><value>Masz najnowszą wersję ({0}).</value></data>
   <data name="Shell.Update.Available" xml:space="preserve"><value>Jest nowa wersja: ZetPDF {0}</value></data>
   <data name="Shell.Update.Details" xml:space="preserve"><value>Masz wersję {0}. Instalator ({1} MB) zostanie pobrany z GitHub, a jego suma kontrolna sprawdzona. Potem ZetPDF się zamknie, zapyta o niezapisane dokumenty i uruchomi instalator.</value></data>
-  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>Masz wersję przenośną {0}. Pobierz nową ze strony projektu i podmień plik programu.</value></data>
+  <data name="Shell.Update.DetailsPortable" xml:space="preserve"><value>Masz wersję przenośną {0}. Pobierz nową ze strony projektu i podmień plik programu oraz folder „voices”.</value></data>
   <data name="Shell.Update.Install" xml:space="preserve"><value>Pobierz i zainstaluj</value></data>
   <data name="Shell.Update.OpenPage" xml:space="preserve"><value>Otwórz stronę pobierania</value></data>
   <data name="Shell.Update.Later" xml:space="preserve"><value>Później</value></data>

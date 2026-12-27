@@ -2,8 +2,8 @@ using System.Globalization;
 
 namespace ZetPDF.Viewer.ReadAloud;
 
-/// <summary>Głos syntezatora (lokalny, zainstalowany w systemie).</summary>
-public sealed record SpeechVoice(string Name, CultureInfo Culture);
+/// <summary>Głos syntezatora (lokalny): z systemu albo dołączony do programu (<paramref name="Bundled"/>).</summary>
+public sealed record SpeechVoice(string Name, CultureInfo Culture, bool Bundled = false);
 
 /// <summary>Początek wypowiadania słowa: pozycja i długość w tekście przekazanym do <see cref="ISpeechEngine.Speak"/>.</summary>
 public sealed class SpeechWordEventArgs : EventArgs
@@ -24,7 +24,7 @@ public sealed class SpeechEndedEventArgs : EventArgs
 }
 
 /// <summary>
-/// Syntezator mowy (abstrakcja nad System.Speech – w testach atrapa). Mówi asynchronicznie (nie blokuje wywołującego);
+/// Syntezator mowy (głosy Wilga, System.Speech – w testach atrapa). Mówi asynchronicznie (nie blokuje wywołującego);
 /// zdarzenia są podnoszone w kontekście synchronizacji wątku, który utworzył silnik (wątek UI).
 /// </summary>
 public interface ISpeechEngine : IDisposable
@@ -51,20 +51,4 @@ public interface ISpeechEngine : IDisposable
 public interface ISpeechEngineFactory
 {
     ISpeechEngine Create();
-}
-
-/// <summary>Domyślna fabryka: System.Speech (SAPI 5, głosy lokalne, wyjście na domyślne urządzenie audio).</summary>
-public sealed class SystemSpeechEngineFactory : ISpeechEngineFactory
-{
-    public ISpeechEngine Create() => new SystemSpeechEngine();
-}
-
-/// <summary>
-/// Fabryka bez dźwięku: prawdziwy System.Speech (synteza, zdarzenia słów, koniec wypowiedzi), ale wyjście
-/// skierowane do pustego urządzenia (<c>SetOutputToNull</c>) – dla testów z pełnym kontenerem usług i trybu
-/// diagnostycznego exe. Nic nie trafia do głośników.
-/// </summary>
-public sealed class SilentSpeechEngineFactory : ISpeechEngineFactory
-{
-    public ISpeechEngine Create() => SystemSpeechEngine.CreateSilent();
 }
