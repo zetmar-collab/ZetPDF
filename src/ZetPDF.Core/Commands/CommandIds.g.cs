@@ -462,6 +462,8 @@ public static class CommandIds
 
     public static class Help
     {
+        /// <summary>Instrukcja obsługi / User Guide – moduł Shell.</summary>
+        public const string Manual = "Help.Manual";
         /// <summary>Skróty klawiszowe / Keyboard Shortcuts – moduł Shell.</summary>
         public const string Shortcuts = "Help.Shortcuts";
         /// <summary>Licencje bibliotek / Third-party Licenses – moduł Shell.</summary>

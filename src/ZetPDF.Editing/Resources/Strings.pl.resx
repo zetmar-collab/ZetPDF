@@ -536,4 +536,7 @@ Rozpoznać teraz tekst na tych stronach?</value></data>
   <data name="Edit.Redact.Report.Place.Other" xml:space="preserve"><value>inne dane w pliku</value></data>
   <data name="Edit.Search.Refreshing" xml:space="preserve"><value>Indeks jest jeszcze uzupełniany o nowe pliki. Wyszukaj ponownie za chwilę.</value></data>
   <data name="Edit.Redact.Report.Data" xml:space="preserve"><value>Dane w pliku, których nie udało się odczytać i sprawdzić: {0}.</value></data>
+  <data name="Edit.Object.CenterPage" xml:space="preserve"><value>Wyśrodkuj na stronie (w pionie i poziomie)</value></data>
+  <data name="Edit.Object.CenterHorizontal" xml:space="preserve"><value>Wyśrodkuj w poziomie</value></data>
+  <data name="Edit.Object.CenterVertical" xml:space="preserve"><value>Wyśrodkuj w pionie</value></data>
 </root>

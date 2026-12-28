@@ -1,0 +1,37 @@
+LINKEDIN
+
+Zbudowałem z pomocą AI własny edytor PDF.
+Najwięcej pracy było przy tym, czego nie widać.
+
+Edycja tekstu to jedno.
+Ale co, gdy zamazujesz PESEL w umowie?
+Czarny prostokąt na wierzchu nie wystarczy.
+Treść może dalej siedzieć w pliku.
+
+Dlatego ZetPDF:
+- usuwa zaznaczoną treść na trwałe,
+- robi raport, czy nie została w innym miejscu,
+- ostrzega, czego nie dał rady sprawdzić.
+
+Do tego OCR, formularze i podpisy cyfrowe.
+Po polsku, dla Windows 10 i 11.
+Bez kont i bez telemetrii.
+Sam łączy się z siecią tylko po to, by sprawdzić nową wersję. Można to wyłączyć.
+
+To wersja testowa, plik nie jest podpisany cyfrowo, więc Windows pokaże ostrzeżenie.
+Nie używaj go jeszcze do jedynej kopii ważnego dokumentu.
+
+Link w pierwszym komentarzu.
+
+Co najbardziej denerwuje Cię w pracy z PDF?
+
+PIERWSZY KOMENTARZ
+https://github.com/zetmar-collab/ZetPDF/releases
+
+TIKTOK
+
+Napisz w komentarzu, co najbardziej wkurza Cię w PDF.
+
+Zamazany tekst w PDF może dalej siedzieć w pliku. ZetPDF to edytor PDF po polsku dla Windows, który usuwa go na trwałe. Wersja testowa.
+
+#pdf #windows #prywatnosc

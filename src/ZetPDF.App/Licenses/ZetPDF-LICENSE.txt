@@ -1,0 +1,19 @@
+ZetPDF – licencja programu
+Copyright © 2026 Marek Zettel. Wszelkie prawa zastrzeżone.
+
+1. Autorem programu ZetPDF jest Marek Zettel.
+2. Wolno bezpłatnie zainstalować i używać tej wersji testowej programu na własnych komputerach.
+3. Kopiowanie kodu programu, jego modyfikowanie, sprzedaż i dalsze rozpowszechnianie wymagają pisemnej zgody autora.
+4. Program jest dostarczany „tak jak jest”, bez gwarancji. W granicach dozwolonych przez prawo autor nie odpowiada za szkody wynikłe z używania programu, w tym za utratę danych. Przed edycją ważnych plików zrób ich kopię.
+5. Biblioteki i głosy dołączone do programu mają własne licencje (Pomoc > Licencje bibliotek). Licencja ta nie ogranicza praw, które z nich wynikają. Głosy Wilga (CC BY-NC 4.0) wolno używać tylko niekomercyjnie.
+
+----------------------------------------------------------------
+
+ZetPDF – program license
+Copyright © 2026 Marek Zettel. All rights reserved.
+
+1. The author of ZetPDF is Marek Zettel.
+2. You may install and use this test version on your own computers free of charge.
+3. Copying the program code, modifying it, selling or redistributing it requires the author's written consent.
+4. The program is provided "as is", without warranty. To the extent permitted by law, the author is not liable for damage arising from its use, including loss of data. Back up important files before editing them.
+5. Bundled libraries and voices have their own licenses (Help > Third-party Licenses). This license does not limit the rights they grant. The Wilga voices (CC BY-NC 4.0) may be used non-commercially only.

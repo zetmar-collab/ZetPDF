@@ -110,8 +110,10 @@ internal static class DiagnosticScreenshots
                 var vm = new SettingsViewModel(settings, loc, theme);
                 var sw = new SettingsWindow(vm, sp.GetRequiredService<IDialogService>(), loc, sp.GetRequiredService<IAppPaths>(), () => { });
                 await Dialog(sw, "settings-" + tag);
-                await Dialog(new AboutWindow(loc, _ => { }), "about-" + tag);
+                await Dialog(new AboutWindow(loc, _ => { }, () => { }), "about-" + tag);
                 await Dialog(new ShortcutsWindow(sp.GetRequiredService<ICommandRegistry>(), loc, settings), "shortcuts-" + tag);
+                await Dialog(HelpTextWindow.Manual(loc, () => { }), "manual-" + tag);
+                await Dialog(HelpTextWindow.ProgramLicense(loc), "program-license-" + tag);
                 await Dialog(new MessageWindow(loc["Shell.AppTitle"], loc.Format("Shell.Close.SavePrompt", "zażółć gęślą.pdf"), null, true,
                     new[] { new MessageWindow.ButtonSpec(loc["Core.Button.Save"], 1, true), new MessageWindow.ButtonSpec(loc["Shell.Close.DontSave"], 2), new MessageWindow.ButtonSpec(loc["Core.Button.Cancel"], 0, false, true) }, 0),
                     "message-" + tag);

@@ -468,4 +468,43 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - czytelne strony</value></data>
   <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Wypełnij seryjnie</value></data>
   <data name="Shell.Save.SignedAppendOld" xml:space="preserve"><value>Uwaga: usunięte komentarze i zastąpione wartości pól nadal można odczytać z podpisanej części pliku. Aby usunąć je naprawdę, zapisz plik bez zachowania podpisu.</value></data>
+  <data name="Cmd.Help.Manual" xml:space="preserve"><value>Instrukcja obsługi</value></data>
+  <data name="Shell.About.Author" xml:space="preserve"><value>Autor: {0}</value></data>
+  <data name="Shell.About.ProgramLicense" xml:space="preserve"><value>Licencja programu</value></data>
+  <data name="Shell.Manual.1.Title" xml:space="preserve"><value>Start: otwieranie i zapisywanie</value></data>
+  <data name="Shell.Manual.1.Body" xml:space="preserve"><value>Otwórz plik: Ctrl+O albo przeciągnij PDF na okno programu. Każdy dokument ma własną kartę.
+Zapisz: Ctrl+S. Zapisz jako, Przywróć i Zamknij znajdziesz w menu Plik.
+Cofnij: Ctrl+Z. Ponów: Ctrl+Y.
+Nie pamiętasz, gdzie jest polecenie? Naciśnij Alt+Q i wpisz jego nazwę.</value></data>
+  <data name="Shell.Manual.2.Title" xml:space="preserve"><value>Przeglądanie i wyszukiwanie</value></data>
+  <data name="Shell.Manual.2.Body" xml:space="preserve"><value>Powiększanie: Ctrl i plus, Ctrl i minus albo karta Początek &gt; Powiększenie (Dopasuj stronę, Dopasuj szerokość).
+Strony: Ctrl+G przechodzi do strony o podanym numerze. Panel boczny (F4) pokazuje miniatury i zakładki.
+Szukanie w dokumencie: Ctrl+F, następne wystąpienie F3.
+Czytanie na głos: karta Widok &gt; Czytanie na głos.
+Drukowanie: Ctrl+P.</value></data>
+  <data name="Shell.Manual.3.Title" xml:space="preserve"><value>Edycja tekstu i obiektów</value></data>
+  <data name="Shell.Manual.3.Body" xml:space="preserve"><value>Karta Edytuj &gt; Edytuj tekst: kliknij blok tekstu i popraw go.
+Karta Edytuj &gt; Edytuj obiekt: kliknij obraz, kształt lub blok tekstu.
+- Przeciągnij, aby przesunąć. Narożniki zmieniają rozmiar (Shift zachowuje proporcje).
+- Strzałki przesuwają o 1 punkt, z Shift o 10 punktów.
+- Klawisze [ i ] obracają o 90°. Delete usuwa.
+- Prawy przycisk myszy: Wyśrodkuj na stronie (w pionie i poziomie), tylko w poziomie albo tylko w pionie; obrót, zamiana obrazu, usuwanie.
+Dodaj tekst, Dodaj obraz i Dodaj kształt wstawiają nowe elementy.</value></data>
+  <data name="Shell.Manual.4.Title" xml:space="preserve"><value>Strony</value></data>
+  <data name="Shell.Manual.4.Body" xml:space="preserve"><value>Karta Organizuj: wstawianie, usuwanie, wyodrębnianie, przenoszenie i obracanie stron, kadrowanie, podział i scalanie plików.
+Na tej samej karcie: znak wodny, tło, nagłówek i stopka, numeracja stron i numeracja Bates.</value></data>
+  <data name="Shell.Manual.5.Title" xml:space="preserve"><value>Komentarze i formularze</value></data>
+  <data name="Shell.Manual.5.Body" xml:space="preserve"><value>Karta Komentarz: wyróżnienia, notatki, pola tekstowe, rysunki, stemple i pomiary.
+Karta Formularz: wypełnianie i tworzenie pól, import i eksport danych.
+Wypełnij i podpisz (karta Początek lub Ochrona): szybkie wpisanie tekstu i podpisu odręcznego.</value></data>
+  <data name="Shell.Manual.6.Title" xml:space="preserve"><value>Konwersja i OCR</value></data>
+  <data name="Shell.Manual.6.Body" xml:space="preserve"><value>Karta Konwertuj: tworzenie PDF z plików, schowka, skanera lub strony WWW oraz eksport do obrazów, TXT, Worda, Excela i HTML.
+Rozpoznaj tekst (OCR) sprawia, że w skanach można szukać i zaznaczać tekst (język polski i angielski).</value></data>
+  <data name="Shell.Manual.7.Title" xml:space="preserve"><value>Ochrona i podpisy</value></data>
+  <data name="Shell.Manual.7.Body" xml:space="preserve"><value>Karta Ochrona: hasło i szyfrowanie, podpis cyfrowy i jego weryfikacja.
+Redakcja: najpierw zaznacz tekst lub obszar, potem wybierz Zastosuj redakcje. Treść jest usuwana trwale, więc pracuj na kopii pliku.</value></data>
+  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Ustawienia i pomoc</value></data>
+  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>Menu Plik &gt; Ustawienia: język, motyw jasny lub ciemny, klawisze jednoliterowe, aktualizacje.
+F1 otwiera spis skrótów klawiaturowych. Spis pokazuje aktualne skróty i ma pole filtrowania.
+Karta Pomoc: ta instrukcja, licencje, folder dziennika, sprawdzanie aktualizacji i informacje o programie.</value></data>
 </root>
