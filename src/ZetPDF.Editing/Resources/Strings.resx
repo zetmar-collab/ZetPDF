@@ -536,4 +536,7 @@ Recognize the text on these pages now?</value></data>
   <data name="Edit.Redact.Report.Place.Other" xml:space="preserve"><value>other file data</value></data>
   <data name="Edit.Search.Refreshing" xml:space="preserve"><value>The index is still being updated with new files. Search again in a moment.</value></data>
   <data name="Edit.Redact.Report.Data" xml:space="preserve"><value>Data in the file that could not be read and checked: {0}.</value></data>
+  <data name="Edit.Object.CenterPage" xml:space="preserve"><value>Center on Page (Horizontally and Vertically)</value></data>
+  <data name="Edit.Object.CenterHorizontal" xml:space="preserve"><value>Center Horizontally</value></data>
+  <data name="Edit.Object.CenterVertical" xml:space="preserve"><value>Center Vertically</value></data>
 </root>

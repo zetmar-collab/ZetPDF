@@ -49,4 +49,4 @@ Biblioteki programu mają licencje permisywne (MIT, BSD, Apache 2.0); lista w [d
 
 PDFsharp jest celowo przypięty do wersji 6.2.4 (MIT) – nowsze wydania 6.5+ są na licencji AGPL.
 
-Kod ZetPDF: © Marek Zettel, wszelkie prawa zastrzeżone (repozytorium nie udziela licencji na kod programu).
+Autor ZetPDF: Marek Zettel. Kod: © Marek Zettel, wszelkie prawa zastrzeżone (repozytorium nie udziela licencji na kod programu). Warunki używania programu: [ZetPDF-LICENSE.txt](src/ZetPDF.App/Licenses/ZetPDF-LICENSE.txt).

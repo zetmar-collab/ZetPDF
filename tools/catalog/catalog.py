@@ -222,6 +222,7 @@ cmd("Compare.Report", SEC, "", "", B, "E9F9", "Raport porównania", "Comparison 
 cmd("Compare.Close", SEC, "", "", B, "E711", "Zamknij porównanie", "Close Comparison")
 
 # ---- Pomoc (ui-shell)
+cmd("Help.Manual", SHELL, "", "", B, "E736", "Instrukcja obsługi", "User Guide")
 cmd("Help.Shortcuts", SHELL, "F1", "", B, "E765", "Skróty klawiszowe", "Keyboard Shortcuts")
 cmd("Help.Licenses", SHELL, "", "", B, "E8F1", "Licencje bibliotek", "Third-party Licenses")
 cmd("Help.OpenLogFolder", SHELL, "", "", B, "E838", "Folder dziennika", "Log Folder")
@@ -337,7 +338,7 @@ TABS = [
         ("Access.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop"]),
     ]),
     ("Help", False, "Pomoc", "Help", [
-        ("Help.Main", "Pomoc", "Help", ["Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About"]),
+        ("Help.Main", "Pomoc", "Help", ["Help.Manual", "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About"]),
     ]),
     ("FillSign", True, "Wypełnij i podpisz", "Fill & Sign", [
         ("FillSign.Tools", "Narzędzia", "Tools", ["FillSign.Text", "FillSign.Check", "FillSign.Cross", "FillSign.Dot", "FillSign.Line"]),

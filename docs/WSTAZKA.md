@@ -271,6 +271,7 @@
 
 | Grupa | Id polecenia | PL | EN | Moduł (agent) | Rodzaj | Skrót | Klawisz |
 |---|---|---|---|---|---|---|---|
+| `Help.Main` Pomoc | `Help.Manual` | Instrukcja obsługi | User Guide | Shell (ui-shell) | Button |  |  |
 | `Help.Main` Pomoc | `Help.Shortcuts` | Skróty klawiszowe | Keyboard Shortcuts | Shell (ui-shell) | Button | F1 |  |
 | `Help.Main` Pomoc | `Help.Licenses` | Licencje bibliotek | Third-party Licenses | Shell (ui-shell) | Button |  |  |
 | `Help.Main` Pomoc | `Help.OpenLogFolder` | Folder dziennika | Log Folder | Shell (ui-shell) | Button |  |  |
@@ -314,11 +315,11 @@
 
 | Moduł | Agent | Liczba |
 |---|---|---|
-| Shell | ui-shell | 26 |
+| Shell | ui-shell | 27 |
 | Viewer | renderer-viewer | 39 |
 | Pages | pages-engine | 40 |
 | Annotations | annotations-forms | 58 |
 | Editing | edit-convert-ocr | 37 |
 | Security | security-signatures | 13 |
 
-Razem: 213 poleceń, 12 kart, 46 grup.
+Razem: 214 poleceń, 12 kart, 46 grup.

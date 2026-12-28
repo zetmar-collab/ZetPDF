@@ -468,4 +468,43 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Damaged.NewName" xml:space="preserve"><value>{0} - readable pages</value></data>
   <data name="Cmd.Form.BatchFill" xml:space="preserve"><value>Batch Fill</value></data>
   <data name="Shell.Save.SignedAppendOld" xml:space="preserve"><value>Note: removed comments and replaced field values can still be recovered from the signed part of the file. To really remove them, save without keeping the signature.</value></data>
+  <data name="Cmd.Help.Manual" xml:space="preserve"><value>User Guide</value></data>
+  <data name="Shell.About.Author" xml:space="preserve"><value>Author: {0}</value></data>
+  <data name="Shell.About.ProgramLicense" xml:space="preserve"><value>Program License</value></data>
+  <data name="Shell.Manual.1.Title" xml:space="preserve"><value>Getting started: opening and saving</value></data>
+  <data name="Shell.Manual.1.Body" xml:space="preserve"><value>Open a file: Ctrl+O, or drag a PDF onto the program window. Each document has its own tab.
+Save: Ctrl+S. Save As, Revert and Close are in the File menu.
+Undo: Ctrl+Z. Redo: Ctrl+Y.
+Can't find a command? Press Alt+Q and type its name.</value></data>
+  <data name="Shell.Manual.2.Title" xml:space="preserve"><value>Viewing and searching</value></data>
+  <data name="Shell.Manual.2.Body" xml:space="preserve"><value>Zoom: Ctrl plus, Ctrl minus, or Home tab &gt; Zoom (Fit Page, Fit Width).
+Pages: Ctrl+G goes to a page number. The side panel (F4) shows thumbnails and bookmarks.
+Find in document: Ctrl+F, next match F3.
+Read aloud: View tab &gt; Read Aloud.
+Print: Ctrl+P.</value></data>
+  <data name="Shell.Manual.3.Title" xml:space="preserve"><value>Editing text and objects</value></data>
+  <data name="Shell.Manual.3.Body" xml:space="preserve"><value>Edit tab &gt; Edit Text: click a text block and change it.
+Edit tab &gt; Edit Object: click an image, shape or text block.
+- Drag to move. Corner handles resize (Shift keeps proportions).
+- Arrow keys move by 1 point, with Shift by 10 points.
+- [ and ] rotate by 90°. Delete removes.
+- Right-click: Center on Page (both directions), horizontally only or vertically only; rotate, replace image, delete.
+Add Text, Add Image and Add Shape insert new items.</value></data>
+  <data name="Shell.Manual.4.Title" xml:space="preserve"><value>Pages</value></data>
+  <data name="Shell.Manual.4.Body" xml:space="preserve"><value>Organize tab: insert, delete, extract, move and rotate pages, crop, split and merge files.
+The same tab has watermark, background, header and footer, page numbers and Bates numbering.</value></data>
+  <data name="Shell.Manual.5.Title" xml:space="preserve"><value>Comments and forms</value></data>
+  <data name="Shell.Manual.5.Body" xml:space="preserve"><value>Comment tab: highlights, notes, text boxes, drawings, stamps and measurements.
+Form tab: fill in and create fields, import and export data.
+Fill &amp; Sign (Home or Protect tab): quickly add text and a handwritten signature.</value></data>
+  <data name="Shell.Manual.6.Title" xml:space="preserve"><value>Conversion and OCR</value></data>
+  <data name="Shell.Manual.6.Body" xml:space="preserve"><value>Convert tab: create a PDF from files, the clipboard, a scanner or a web page, and export to images, TXT, Word, Excel and HTML.
+Recognize Text (OCR) makes scans searchable and selectable (Polish and English).</value></data>
+  <data name="Shell.Manual.7.Title" xml:space="preserve"><value>Protection and signatures</value></data>
+  <data name="Shell.Manual.7.Body" xml:space="preserve"><value>Protect tab: password and encryption, digital signature and its validation.
+Redaction: first mark the text or area, then choose Apply Redactions. The content is removed permanently, so work on a copy.</value></data>
+  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Settings and help</value></data>
+  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>File menu &gt; Settings: language, light or dark theme, single-key shortcuts, updates.
+F1 opens the list of keyboard shortcuts. It shows the current shortcuts and has a filter box.
+Help tab: this guide, licenses, log folder, update check and information about the program.</value></data>
 </root>

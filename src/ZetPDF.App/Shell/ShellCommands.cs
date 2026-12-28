@@ -100,6 +100,11 @@ internal static class ShellCommands
         }
 
         // ---------------------------------------------------------------- Pomoc
+        registry.Register(CommandIds.Help.Manual, new AsyncCommand(dialogs, () =>
+        {
+            dialogs.ShowDialog(HelpTextWindow.Manual(loc, () => ShowShortcuts(sp)));
+            return Task.CompletedTask;
+        }));
         registry.Register(CommandIds.Help.Shortcuts, new AsyncCommand(dialogs, () =>
         {
             ShowShortcuts(sp);
@@ -118,7 +123,8 @@ internal static class ShellCommands
         registry.Register(CommandIds.Help.CheckUpdates, new AsyncCommand(dialogs, () => sp.GetRequiredService<UpdateFlow>().CheckNowAsync()));
         registry.Register(CommandIds.Help.About, new AsyncCommand(dialogs, () =>
         {
-            dialogs.ShowDialog(new AboutWindow(loc, lib => dialogs.ShowDialog(new LicensesWindow(lib))));
+            dialogs.ShowDialog(new AboutWindow(loc, lib => dialogs.ShowDialog(new LicensesWindow(lib)),
+                () => dialogs.ShowDialog(HelpTextWindow.ProgramLicense(loc))));
             return Task.CompletedTask;
         }));
 

@@ -182,6 +182,7 @@ public static partial class RibbonCatalog
         new("Compare.Previous", FeatureModuleId.Security, CommandKind.Button, "\uE74A", "Ctrl+OemComma", ""),
         new("Compare.Report", FeatureModuleId.Security, CommandKind.Button, "\uE9F9", "", ""),
         new("Compare.Close", FeatureModuleId.Security, CommandKind.Button, "\uE711", "", ""),
+        new("Help.Manual", FeatureModuleId.Shell, CommandKind.Button, "\uE736", "", ""),
         new("Help.Shortcuts", FeatureModuleId.Shell, CommandKind.Button, "\uE765", "F1", ""),
         new("Help.Licenses", FeatureModuleId.Shell, CommandKind.Button, "\uE8F1", "", ""),
         new("Help.OpenLogFolder", FeatureModuleId.Shell, CommandKind.Button, "\uE838", "", ""),
@@ -291,7 +292,7 @@ public static partial class RibbonCatalog
         }),
         new("Help", false, new RibbonGroupDescriptor[]
         {
-            new("Help.Main", new[] { "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About" }),
+            new("Help.Main", new[] { "Help.Manual", "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About" }),
         }),
         new("FillSign", true, new RibbonGroupDescriptor[]
         {
