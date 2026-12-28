@@ -1,10 +1,10 @@
-ZetPDF 0.5.0-test
+ZetPDF 0.6.0-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.5.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.6.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
@@ -19,6 +19,11 @@ Uruchamianie
       ZetPDF.exe "zaszyfrowany.pdf" -pwdHASŁO        (hasło dla wszystkich podanych plików)
   - Język (polski/angielski) i motyw (jasny/ciemny/jak w systemie): Plik > Ustawienia (Ctrl+K), działa od razu.
   - Windows może przy pierwszym uruchomieniu pokazać ostrzeżenie SmartScreen (plik nie jest podpisany cyfrowo).
+
+Nowe w 0.6.0
+  - Edytuj obiekt: prawy przycisk myszy > wyśrodkowanie na stronie (w pionie i poziomie albo w jednym kierunku).
+  - Pomoc > Instrukcja obsługi.
+  - Pomoc > O programie: autor (Marek Zettel) i licencja programu (także LICENSES\ZetPDF-LICENSE.txt).
 
 Nowe w etapie 3 (dodatki)
   - Pomiary: odległość, obwód, pole, skala i kalibracja, eksport CSV (Komentarz > Pomiary).
@@ -74,13 +79,13 @@ Licencje
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
   - Głosy Wilga: © lion-ai, CC BY-NC 4.0, tylko użytek niekomercyjny. Treść: voices\wilga\LICENSE.txt i NOTICE.txt.
 
-Wersja: 0.5.0-test (wersja do testów, nie do produkcji).
+Wersja: 0.6.0-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.5.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.6.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
@@ -95,6 +100,11 @@ How to run
       ZetPDF.exe "encrypted.pdf" -pwdPASSWORD        (password used for all given files)
   - Language (Polish/English) and theme (light/dark/system): File > Settings (Ctrl+K), applied immediately.
   - Windows SmartScreen may warn on first start (the file is not code-signed).
+
+New in 0.6.0
+  - Edit Object: right-click > center on page (both directions or one).
+  - Help > User Guide.
+  - Help > About: author (Marek Zettel) and program license (also LICENSES\ZetPDF-LICENSE.txt).
 
 New in stage 3 (add-ons)
   - Measuring: distance, perimeter, area, scale and calibration, CSV export (Comment > Measure).
@@ -148,4 +158,4 @@ Licenses
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
   - Wilga voices: © lion-ai, CC BY-NC 4.0, non-commercial use only. See voices\wilga\LICENSE.txt and NOTICE.txt.
 
-Version: 0.5.0-test (test build, not for production use).
+Version: 0.6.0-test (test build, not for production use).
