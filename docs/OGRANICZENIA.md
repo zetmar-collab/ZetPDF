@@ -387,7 +387,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 ### 32.2 Historia wersji
 - Zapisywany jest stan sprzed pierwszej zmiany po otwarciu lub zapisie oraz sprzed zmian układu stron i zabezpieczeń. Nie jest to kopia każdej zmiany.
 - Domyślnie do 500 MB łącznie i 30 wersji dokumentu; najstarsze znikają pierwsze. Bardzo duże pliki (ponad połowę limitu) są pomijane.
-- **Prywatność:** wersje leżą w profilu użytkownika, chronione DPAPI. Pozostają tam także po redakcji i po usunięciu pliku, dopóki ich nie skasujesz. Zapisanie wersji jako kopii wymaga prawa do zmiany i kopiowania treści; przy dokumencie z hasłem program ostrzega, że kopia go nie ma. Liczą się także uprawnienia z chwili zapisania wersji, więc wersji zapisanej przy ograniczeniach nie skopiuje ani nie przywróci nawet późniejsze otwarcie hasłem właściciela. Wpisy z 0.7.0 i 0.7.1 nie mają tych danych; przy nich program zawsze pyta. Wersja dokumentu z hasłem jest zapisana bez tego hasła, więc odczyta ją każdy, kto korzysta z tego konta Windows.
+- **Prywatność:** wersje leżą w profilu użytkownika, chronione DPAPI. Pozostają tam także po redakcji i po usunięciu pliku, dopóki ich nie skasujesz. Zapisanie wersji jako kopii wymaga prawa do zmiany i kopiowania treści; przy dokumencie z hasłem program ostrzega, że kopia go nie ma. Liczą się także uprawnienia z chwili zapisania wersji, więc wersji zapisanej przy ograniczeniach nie skopiuje ani nie przywróci nawet późniejsze otwarcie hasłem właściciela. Wpisy z 0.7.0 i 0.7.1 nie mają tych danych; przy nich program zawsze pyta przed skopiowaniem, ale nie przed przywróceniem. Wersja dokumentu z hasłem jest zapisana bez tego hasła, więc odczyta ją każdy, kto korzysta z tego konta Windows.
 
 ### 32.3 Zmniejszanie do rozmiaru
 - Zmniejszane są obrazy. Pliku z samym tekstem i czcionkami może się nie dać zmniejszyć do podanego limitu; program podaje wtedy najmniejszy osiągnięty rozmiar.
@@ -412,7 +412,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - Bez zgody użytkownika program łączy się tylko z adresami tego komputera (`localhost`, `127.0.0.1`, `::1`). Zgoda na inny serwer oznacza wysyłanie tam tekstu dokumentów. ZetPDF nie ma wpływu na to, co robi sam program Ollama, np. przy modelach uruchamianych w chmurze.
 - Model może się mylić. Program sprawdza tylko, czy wskazane strony naprawdę trafiły do modelu i czy dane faktury występują w tekście. Nie sprawdza, czy są przypisane do właściwego pola.
 - Pytanie obejmuje fragmenty najlepiej pasujące do jego słów, a nie cały długi dokument. Dane faktury są czytane z początku dokumentu.
-- Skan wymaga wcześniejszego OCR. **Sprawdzono na atrapie serwera, nie na prawdziwym modelu.**
+- Skan wymaga wcześniejszego OCR. Testy automatyczne używają atrapy serwera; z prawdziwym modelem asystenta sprawdzono ręcznie (2026-12-30).
 
 ### 32.9 Skalowanie ekranu
 - Okno, które nie mieści się na ekranie przy skalowaniu 125–200%, jest zmniejszane razem z treścią. Główne okno i panele nie są pomniejszane.
