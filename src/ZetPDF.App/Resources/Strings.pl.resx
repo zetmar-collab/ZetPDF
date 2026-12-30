@@ -582,4 +582,5 @@ Karta Początek &gt; Asystent AI: streszczenie, pytania o dokument, dane z faktu
 Asystent wymaga bezpłatnego programu Ollama i pobranego modelu. Dokumenty zostają na tym komputerze, chyba że zezwolisz na inny serwer.
 Model może się mylić. Przyciski stron pod odpowiedzią prowadzą do źródła.</value></data>
   <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>Kopia nie będzie miała hasła ani ograniczeń, nawet jeśli dokument je miał. Zapisać ją?</value></data>
+  <data name="Shell.Versions.RestoreUnknown" xml:space="preserve"><value>Ta wersja może pochodzić z dokumentu z hasłem lub ograniczeniami. Po przywróceniu będzie chroniona tylko tak jak otwarty teraz dokument. Przywrócić ją?</value></data>
 </root>

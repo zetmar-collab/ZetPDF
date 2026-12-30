@@ -577,4 +577,5 @@ Home tab &gt; AI Assistant: summary, questions about the document, invoice data,
 The assistant needs the free Ollama program and a downloaded model. Documents stay on this computer unless you allow another server yourself.
 The model can be wrong. Page buttons under the answer take you to the source.</value></data>
   <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>The copy will not have a password or any restrictions, even if the document had them. Save it?</value></data>
+  <data name="Shell.Versions.RestoreUnknown" xml:space="preserve"><value>This version may come from a document with a password or restrictions. After restoring, it will only have the protection of the document that is open now. Restore it?</value></data>
 </root>

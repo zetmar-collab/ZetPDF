@@ -42,8 +42,8 @@ public class ClipboardTests
             tool.OnPointerPressed(view, Args(a, MouseButton.Left));
             tool.OnPointerMoved(view, Args(b, null));
             tool.OnPointerReleased(view, Args(b, MouseButton.Left));
-            await Sta.WaitFor(() => Clipboard.ContainsImage(), 20000, "obraz w schowku");
-            var img = Clipboard.GetImage();
+            await Sta.WaitFor(() => ClipboardProbe.Retry(Clipboard.ContainsImage), 20000, "obraz w schowku");
+            var img = ClipboardProbe.Retry(Clipboard.GetImage);
             Assert.InRange(img.PixelWidth, 1200, 1300);
             Assert.InRange(img.PixelHeight, 230, 270);
             var conv = new FormatConvertedBitmap(img, System.Windows.Media.PixelFormats.Gray8, null, 0);
@@ -76,8 +76,8 @@ public class ClipboardTests
             await Sta.WaitFor(() => view.TextSelection is not null, 20000, "zaznaczenie");
             ClipboardProbe.Retry(Clipboard.Clear);
             Assert.True(r.TryExecute(CommandIds.Edit.Copy));
-            await Sta.WaitFor(() => Clipboard.ContainsText(), 10000, "tekst w schowku");
-            Assert.Contains(SamplePdfFactory.PolishPangram, Clipboard.GetText());
+            await Sta.WaitFor(() => ClipboardProbe.Retry(Clipboard.ContainsText), 10000, "tekst w schowku");
+            Assert.Contains(SamplePdfFactory.PolishPangram, ClipboardProbe.Retry(Clipboard.GetText));
         }
         finally
         {

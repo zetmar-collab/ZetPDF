@@ -156,7 +156,7 @@ internal static class ShellCommands
         if (d.FilePath is not { } path) return Task.CompletedTask;
         var dialogs = sp.GetRequiredService<IDialogService>();
         dialogs.ShowDialog(new VersionHistoryWindow(sp.GetRequiredService<ILocalizationService>(), dialogs, sp.GetRequiredService<ZetPDF.Core.Services.VersionHistory>(),
-            sp.GetRequiredService<IPdfRenderer>(), path, (version, pdf) => RestoreVersionAsync(d, version, pdf),
+            sp.GetRequiredService<IPdfRenderer>(), path, (version, pdf) => RestoreVersionAsync(d, version, pdf, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.RestoreUnknown"])),
             version => AllowVersionCopy(d, version, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.Unprotected"]))));
         return Task.CompletedTask;
     }
@@ -176,10 +176,13 @@ internal static class ShellCommands
         if (version.Permissions is { } p && (p & needed) != needed) throw new DocumentPermissionException(needed);
     }
 
-    internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, byte[] pdf)
+    internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, byte[] pdf, Func<bool> confirm)
     {
         // Ten sam dokument z ograniczeniami i tak nie pozwoli na zmianę treści; tu chodzi o sesję z większymi prawami niż wersja.
         RequireVersionRights(version, DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent);
+        // Wpis bez danych o ochronie (0.7.0 i 0.7.1) albo treść z dokumentu z hasłem trafiająca do dokumentu bez hasła.
+        bool losesProtection = version.WasEncrypted is null || (version.WasEncrypted == true && d.Current.Encryption is null);
+        if (losesProtection && !confirm()) return Task.FromResult(false);
         return d.ExecuteAsync(new DelegateDocumentCommand("Shell.Undo.RestoreVersion", (_, _, _) => Task.FromResult(pdf),
             DocumentChangeKind.All, DocumentPermissions.ModifyContent | DocumentPermissions.AssembleDocument));
     }

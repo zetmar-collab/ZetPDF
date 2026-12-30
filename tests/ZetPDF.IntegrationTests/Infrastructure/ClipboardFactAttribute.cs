@@ -36,11 +36,14 @@ internal static class ClipboardProbe
     }
 
     /// <summary>Wywołanie operacji na schowku z ponawianiem przy CLIPBRD_E_CANT_OPEN (schowek chwilowo zajęty).</summary>
-    public static void Retry(Action action)
+    public static void Retry(Action action) => Retry(() => { action(); return true; });
+
+    /// <summary>Po każdej zmianie do schowka zaglądają inne programy (Eksplorator, menedżery schowka), więc odczyt też trzeba ponawiać.</summary>
+    public static T Retry<T>(Func<T> read)
     {
         for (int i = 0; ; i++)
         {
-            try { action(); return; }
+            try { return read(); }
             catch (COMException ex) when ((uint)ex.HResult == 0x800401D0 && i < 50) { Thread.Sleep(100); }
         }
     }

@@ -46,9 +46,20 @@ public class SettingsLockTests
         var paths = new AppPaths(TestPaths.NewDirectory());
         new SettingsService(paths).Update(s => s.AuthorName = "Żaneta");
         var locked = new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None);
-        var release = new Thread(() => { Thread.Sleep(60); locked.Dispose(); }); // osobny wątek: pula bywa zajęta innymi testami
-        release.Start();
-        Assert.Equal("Żaneta", new SettingsService(paths).Current.AuthorName);
-        release.Join();
+        var log = new ReleaseOnWarning(locked); // blokada puszcza po pierwszej nieudanej próbie, nie po czasie
+        Assert.Equal("Żaneta", new SettingsService(paths, log).Current.AuthorName);
+        Assert.Equal(1, log.Warnings);
+    }
+
+    private sealed class ReleaseOnWarning(IDisposable locked) : Microsoft.Extensions.Logging.ILogger<SettingsService>
+    {
+        public int Warnings { get; private set; }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state, Exception? ex, Func<TState, Exception?, string> format)
+        {
+            Warnings++;
+            locked.Dispose();
+        }
     }
 }
