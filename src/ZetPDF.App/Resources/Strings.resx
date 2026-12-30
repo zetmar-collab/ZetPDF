@@ -576,4 +576,5 @@ File &gt; Watched Folders: new PDF files in a folder go through a chosen action.
 Home tab &gt; AI Assistant: summary, questions about the document, invoice data, file names and translation of the selection.
 The assistant needs the free Ollama program and a downloaded model. Documents stay on this computer unless you allow another server yourself.
 The model can be wrong. Page buttons under the answer take you to the source.</value></data>
+  <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>This document is password-protected. The copy will not have a password or any restrictions. Save it?</value></data>
 </root>

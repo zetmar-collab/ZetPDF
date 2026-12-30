@@ -109,12 +109,17 @@ public class PrivacyAndLimitsTests
     [Fact]
     public void Signed_program_accepts_only_installers_of_the_same_publisher()
     {
-        static void Check(CodeSignatureStatus s, string? p, string? required) => UpdateService.CheckPublisher(new CodeSignature(s, p), required);
+        static void Check(CodeSignatureStatus s, string? p, string? own) => UpdateService.CheckPublisher(new CodeSignature(s, p), new CodeSignature(own is null ? CodeSignatureStatus.None : CodeSignatureStatus.Valid, own));
         Check(CodeSignatureStatus.None, null, null); // dzisiejsze, niepodpisane wydania
         Check(CodeSignatureStatus.Valid, "CN=A", "CN=A");
         Assert.Throws<InvalidDataException>(() => Check(CodeSignatureStatus.Invalid, null, null));
         Assert.Throws<InvalidDataException>(() => Check(CodeSignatureStatus.None, null, "CN=A"));
         Assert.Throws<InvalidDataException>(() => Check(CodeSignatureStatus.Valid, "CN=B", "CN=A"));
+
+        // Podpis programu jest, ale nie da się go potwierdzić: to nie to samo co brak podpisu.
+        var broken = new CodeSignature(CodeSignatureStatus.Invalid, null);
+        Assert.Throws<InvalidDataException>(() => UpdateService.CheckPublisher(new CodeSignature(CodeSignatureStatus.None, null), broken));
+        Assert.Throws<InvalidDataException>(() => UpdateService.CheckPublisher(new CodeSignature(CodeSignatureStatus.Valid, "CN=B"), broken));
     }
 
     [Fact]

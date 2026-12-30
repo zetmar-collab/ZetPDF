@@ -156,8 +156,17 @@ internal static class ShellCommands
         if (d.FilePath is not { } path) return Task.CompletedTask;
         var dialogs = sp.GetRequiredService<IDialogService>();
         dialogs.ShowDialog(new VersionHistoryWindow(sp.GetRequiredService<ILocalizationService>(), dialogs, sp.GetRequiredService<ZetPDF.Core.Services.VersionHistory>(),
-            sp.GetRequiredService<IPdfRenderer>(), path, pdf => RestoreVersionAsync(d, pdf)));
+            sp.GetRequiredService<IPdfRenderer>(), path, pdf => RestoreVersionAsync(d, pdf),
+            () => AllowVersionCopy(d, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.Unprotected"]))));
         return Task.CompletedTask;
+    }
+
+    /// <summary>Kopia wersji nie ma hasła ani ograniczeń, więc wymaga tych samych uprawnień co konwersja do PDF/A i zgody użytkownika.</summary>
+    internal static bool AllowVersionCopy(IPdfDocumentSession d, Func<bool> confirm)
+    {
+        const DocumentPermissions needed = DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent;
+        if (!d.Can(needed)) throw new DocumentPermissionException(needed);
+        return d.Current.Encryption is null || confirm();
     }
 
     internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, byte[] pdf) =>

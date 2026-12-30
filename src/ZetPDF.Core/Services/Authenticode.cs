@@ -14,9 +14,10 @@ public static class Authenticode
 {
     private const int NoSignature = unchecked((int)0x800B0100), UnknownProvider = unchecked((int)0x800B0001), UnknownSubject = unchecked((int)0x800B0003);
 
-    public static CodeSignature Read(string path)
+    /// <param name="checkRevocation">Pyta wystawcę, czy certyfikat nie został unieważniony (sieć). Brak odpowiedzi = podpis niepotwierdzony.</param>
+    public static CodeSignature Read(string path, bool checkRevocation = false)
     {
-        int result = Verify(path);
+        int result = Verify(path, checkRevocation);
         if (result is NoSignature or UnknownProvider or UnknownSubject) return new(CodeSignatureStatus.None, null);
         if (result != 0) return new(CodeSignatureStatus.Invalid, null);
         try
@@ -29,7 +30,7 @@ public static class Authenticode
         catch (CryptographicException) { return new(CodeSignatureStatus.Invalid, null); }
     }
 
-    private static int Verify(string path)
+    private static int Verify(string path, bool checkRevocation)
     {
         var action = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"); // WINTRUST_ACTION_GENERIC_VERIFY_V2
         var file = new FileInfoData { Size = (uint)Marshal.SizeOf<FileInfoData>(), Path = path };
@@ -37,7 +38,12 @@ public static class Authenticode
         try
         {
             Marshal.StructureToPtr(file, filePointer, false);
-            var data = new TrustData { Size = (uint)Marshal.SizeOf<TrustData>(), UiChoice = 2, UnionChoice = 1, File = filePointer, StateAction = 1, ProviderFlags = 0x1000 }; // bez okien, plik, bez pobierania z sieci
+            var data = new TrustData
+            {
+                Size = (uint)Marshal.SizeOf<TrustData>(), UiChoice = 2, UnionChoice = 1, File = filePointer, StateAction = 1, // bez okien, plik
+                RevocationChecks = checkRevocation ? 1u : 0u,           // WTD_REVOKE_WHOLECHAIN
+                ProviderFlags = checkRevocation ? 0x80u : 0x1000u,      // łańcuch bez certyfikatu głównego albo wyłącznie dane z pamięci podręcznej
+            };
             int result = WinVerifyTrust(new IntPtr(-1), ref action, ref data);
             data.StateAction = 2;
             _ = WinVerifyTrust(new IntPtr(-1), ref action, ref data);

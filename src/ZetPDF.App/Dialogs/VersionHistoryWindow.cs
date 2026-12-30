@@ -27,10 +27,11 @@ internal sealed class VersionHistoryWindow : Window
     private readonly CheckBox _enabled;
     private readonly TextBox _limit = new() { Width = 70, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly Button _restoreButton, _copyButton, _previous, _next, _delete;
+    private readonly Func<bool> _allowCopy;
     private IRenderDocument? _document;
     private int _page, _request;
 
-    public VersionHistoryWindow(ILocalizationService loc, IDialogService dialogs, VersionHistory history, IPdfRenderer renderer, string path, Func<byte[], Task<bool>> restore)
+    public VersionHistoryWindow(ILocalizationService loc, IDialogService dialogs, VersionHistory history, IPdfRenderer renderer, string path, Func<byte[], Task<bool>> restore, Func<bool> allowCopy)
     {
         _loc = loc;
         _dialogs = dialogs;
@@ -38,6 +39,7 @@ internal sealed class VersionHistoryWindow : Window
         _renderer = renderer;
         _path = path;
         _restore = restore;
+        _allowCopy = allowCopy;
         Title = loc.Format("Shell.Versions.Title", Path.GetFileName(path));
         Width = 860;
         Height = 620;
@@ -174,6 +176,8 @@ internal sealed class VersionHistoryWindow : Window
     private async Task SaveCopyAsync()
     {
         if (Selected is not { } version) return;
+        try { if (!_allowCopy()) return; }
+        catch (DocumentPermissionException ex) { _dialogs.ShowError(ex); return; }
         var name = Path.GetFileNameWithoutExtension(_path) + version.CreatedUtc.ToLocalTime().ToString(" yyyy-MM-dd HH-mm", CultureInfo.InvariantCulture) + ".pdf";
         if (_dialogs.SaveFile(_loc["Shell.Versions.SaveCopy"], new[] { FileFilter.Pdf(_loc) }, name, Path.GetDirectoryName(_path)) is not { } target) return;
         try { await SafeFile.WriteAsync(target, await Task.Run(() => _history.Read(version))); }

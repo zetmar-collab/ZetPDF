@@ -108,7 +108,7 @@ public sealed class ExportProfileService
     {
         ExportProfileKind.Print => DocumentPermissions.Print,
         ExportProfileKind.Images => DocumentPermissions.CopyContent,
-        _ => DocumentPermissions.ModifyContent,
+        _ => DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent, // kopia bez ograniczeń, jak Convert.ToPdfA
     };
 
     /// <summary>Kopia PDF lub PDF/A według profilu.</summary>

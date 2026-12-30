@@ -83,6 +83,31 @@ public class VersionHistoryTests
         Assert.Equal(new[] { "K4" }, history.List(Path.Combine(host.Home, "d0.pdf")).Select(v => v.ReasonKey));
     }
 
+    [Theory]
+    [InlineData(DocumentPermissions.Print | DocumentPermissions.Annotate, false)]
+    [InlineData(DocumentPermissions.ModifyContent, false)]
+    [InlineData(DocumentPermissions.All, true)]
+    public async Task Unprotected_copy_of_a_version_needs_rights_and_consent(DocumentPermissions permissions, bool allowed)
+    {
+        using var host = new TestHost();
+        var enc = await host.Get<ISecurityService>().EncryptAsync(SamplePdfFactory.Text(1), new PdfEncryptionSettings(null, "właściciel-ą", PdfEncryptionMethod.Aes256, permissions));
+        var s = (await host.Documents.OpenAsync(TestPaths.WriteSample(enc)))!;
+        int asked = 0;
+        bool Copy(bool answer) => ShellCommands.AllowVersionCopy(s, () => { asked++; return answer; });
+        if (!allowed)
+        {
+            Assert.Throws<DocumentPermissionException>(() => Copy(true));
+            Assert.False(s.Can(ZetPDF.Editing.Profiles.ExportProfileService.PermissionFor(new ZetPDF.Editing.Profiles.ExportProfile()))); // ten sam wymóg dla profilu PDF
+            Assert.Equal(0, asked);
+            return;
+        }
+        Assert.False(Copy(false));
+        Assert.True(Copy(true));
+        Assert.Equal(2, asked);
+        var open = (await host.Documents.OpenAsync(TestPaths.WriteSample(SamplePdfFactory.Text(1))))!;
+        Assert.True(ShellCommands.AllowVersionCopy(open, () => throw new InvalidOperationException("Bez hasła nie ma o co pytać.")));
+    }
+
     [Fact]
     public void Window_lists_versions_and_tools_centre_pins_and_filters_files() => Sta.Run(async () =>
     {
@@ -93,7 +118,7 @@ public class VersionHistoryTests
         var path = Path.Combine(host.Home, "a.pdf");
         await history.Record(path, SamplePdfFactory.Text(2), "Shell.Undo.RestoreVersion");
         byte[]? restored = null;
-        var w = new VersionHistoryWindow(loc, host.Dialogs, history, host.Get<IPdfRenderer>(), path, b => { restored = b; return Task.FromResult(true); });
+        var w = new VersionHistoryWindow(loc, host.Dialogs, history, host.Get<IPdfRenderer>(), path, b => { restored = b; return Task.FromResult(true); }, () => true);
         Sta.Layout((System.Windows.FrameworkElement)w.Content);
         w.Close();
         Assert.True(history.Settings.Enabled);

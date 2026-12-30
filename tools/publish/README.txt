@@ -1,10 +1,10 @@
-ZetPDF 0.7.0-test
+ZetPDF 0.7.1-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.7.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.7.1-test). Program ZetPDF.exe i folder voices\ – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
@@ -19,6 +19,11 @@ Uruchamianie
       ZetPDF.exe "zaszyfrowany.pdf" -pwdHASŁO        (hasło dla wszystkich podanych plików)
   - Język (polski/angielski) i motyw (jasny/ciemny/jak w systemie): Plik > Ustawienia (Ctrl+K), działa od razu.
   - Windows może przy pierwszym uruchomieniu pokazać ostrzeżenie SmartScreen (plik nie jest podpisany cyfrowo).
+
+Nowe w 0.7.1
+  - Kopia z historii wersji i eksport z profilem do PDF wymagają prawa do kopiowania treści. Przy dokumencie z hasłem
+    program ostrzega, że kopia nie będzie go miała.
+  - Dokładniejsze sprawdzanie podpisu aktualizacji.
 
 Nowe w 0.7.0
   - Ekran startowy z narzędziami, historia wersji (Plik), zmniejszanie do podanego rozmiaru, puste i powtórzone strony.
@@ -90,13 +95,13 @@ Licencje
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
   - Głosy Wilga: © lion-ai, CC BY-NC 4.0, tylko użytek niekomercyjny. Treść: voices\wilga\LICENSE.txt i NOTICE.txt.
 
-Wersja: 0.7.0-test (wersja do testów, nie do produkcji).
+Wersja: 0.7.1-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.7.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.7.1-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
@@ -111,6 +116,11 @@ How to run
       ZetPDF.exe "encrypted.pdf" -pwdPASSWORD        (password used for all given files)
   - Language (Polish/English) and theme (light/dark/system): File > Settings (Ctrl+K), applied immediately.
   - Windows SmartScreen may warn on first start (the file is not code-signed).
+
+New in 0.7.1
+  - Copies from version history and profile exports to PDF need the right to copy content. For a password-protected
+    document the program warns that the copy will not have the password.
+  - Stricter signature checks for updates.
 
 New in 0.7.0
   - Start screen with tools, version history (File), reducing to a target size, blank and duplicate pages.
@@ -180,4 +190,4 @@ Licenses
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
   - Wilga voices: © lion-ai, CC BY-NC 4.0, non-commercial use only. See voices\wilga\LICENSE.txt and NOTICE.txt.
 
-Version: 0.7.0-test (test build, not for production use).
+Version: 0.7.1-test (test build, not for production use).

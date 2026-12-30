@@ -26,16 +26,16 @@ public sealed class UpdateService : IDisposable
     private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(20), StallTimeout = TimeSpan.FromSeconds(60);
 
     private readonly HttpClient _http;
-    /// <summary>Wydawca z podpisu działającego programu; null, gdy ta wersja nie jest podpisana.</summary>
-    private readonly string? _requiredPublisher;
+    /// <summary>Podpis działającego programu.</summary>
+    private readonly CodeSignature _own;
 
-    public UpdateService() : this(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(10) }, OwnPublisher())
+    public UpdateService() : this(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(10) }, OwnSignature())
     {
     }
 
-    internal UpdateService(HttpMessageHandler handler, string? requiredPublisher = null)
+    internal UpdateService(HttpMessageHandler handler, CodeSignature own = default)
     {
-        _requiredPublisher = requiredPublisher;
+        _own = own;
         _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; // limity czasu osobno dla listy i dla przerw w pobieraniu
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZetPDF"); // GitHub wymaga nagłówka; bez wersji i danych komputera
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
@@ -112,8 +112,8 @@ public sealed class UpdateService : IDisposable
         }
     }
 
-    private static string? OwnPublisher() =>
-        Environment.ProcessPath is { } exe && Path.GetFileName(exe).Equals("ZetPDF.exe", StringComparison.OrdinalIgnoreCase) ? Authenticode.Read(exe).Publisher : null;
+    private static CodeSignature OwnSignature() =>
+        Environment.ProcessPath is { } exe && Path.GetFileName(exe).Equals("ZetPDF.exe", StringComparison.OrdinalIgnoreCase) ? Authenticode.Read(exe) : default;
 
     /// <summary>Jak <see cref="OpenVerified"/>, a dodatkowo sprawdza wydawcę instalatora.</summary>
     public FileStream OpenInstaller(string path, UpdateInfo info)
@@ -121,7 +121,7 @@ public sealed class UpdateService : IDisposable
         var file = OpenVerified(path, info);
         try
         {
-            CheckPublisher(Authenticode.Read(path), _requiredPublisher);
+            CheckPublisher(Authenticode.Read(path, checkRevocation: true), _own);
             return file;
         }
         catch
@@ -133,12 +133,14 @@ public sealed class UpdateService : IDisposable
 
     /// <summary>
     /// Uszkodzony lub niezaufany podpis zawsze odrzuca plik. Podpisany program przyjmuje tylko instalator z ważnym podpisem tego samego
-    /// wydawcy, więc przejęcie samego konta GitHub nie wystarczy. Niepodpisana wersja może sprawdzić tylko skrót.
+    /// wydawcy, więc przejęcie samego konta GitHub nie wystarczy. Program z podpisem, którego nie da się
+    /// potwierdzić, nie przyjmuje żadnego. Niepodpisana wersja może sprawdzić tylko skrót.
     /// </summary>
-    internal static void CheckPublisher(CodeSignature installer, string? required)
+    internal static void CheckPublisher(CodeSignature installer, CodeSignature own)
     {
         if (installer.Status == CodeSignatureStatus.Invalid) throw new InvalidDataException("The installer signature is not valid.");
-        if (required is not null && (installer.Status != CodeSignatureStatus.Valid || installer.Publisher != required))
+        if (own.Status == CodeSignatureStatus.Invalid) throw new InvalidDataException("The signature of this program is not valid.");
+        if (own.Status == CodeSignatureStatus.Valid && (installer.Status != CodeSignatureStatus.Valid || installer.Publisher != own.Publisher))
             throw new InvalidDataException("The installer is not signed by the publisher of this program.");
     }
 

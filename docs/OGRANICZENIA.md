@@ -6,7 +6,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 - **Model pracy na dokumencie.** Cały plik jest trzymany w pamięci, a każda zmiana zapisuje go od nowa (tak działa Cofnij/Ponów). Przy bardzo dużych plikach (setki MB) każda edycja trwa dłużej; plik większy niż 1 GB jest odrzucany przy otwieraniu z komunikatem (bez wczytywania). Historia Cofnij ma budżet 256 MB na dokument – starsze kroki trafiają do folderu tymczasowego (dla plików zaszyfrowanych chronione DPAPI).
 - **PDFsharp zostaje na wersji 6.2.4** (nowsze mają licencję AGPL), więc poprawki tej biblioteki z nowszych wersji nie trafią do programu.
-- **Sieć.** Sam z siebie program łączy się tylko z GitHub, raz dziennie, żeby sprawdzić, czy jest nowsza wersja (wyłącznik w Ustawieniach, D-47). Pozostałe połączenia są na polecenie użytkownika: pobranie aktualizacji, asystent AI (rozdz. 32.8), znacznik czasu podpisu (wysyłany jest tylko skrót SHA-256), strona WWW do PDF i dane unieważnień certyfikatów. Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
+- **Sieć.** Sam z siebie program łączy się tylko z GitHub, raz dziennie, żeby sprawdzić, czy jest nowsza wersja (wyłącznik w Ustawieniach, D-47). Pozostałe połączenia są na polecenie użytkownika: pobranie aktualizacji, asystent AI (rozdz. 32.8), znacznik czasu podpisu (wysyłany jest tylko skrót SHA-256), strona WWW do PDF i dane unieważnień certyfikatów (także certyfikatu podpisanego instalatora aktualizacji). Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
 - **Okna wyboru plików i folderów** są systemowe – ich język i motyw zależą od Windows, nie od ustawień ZetPDF.
 - **Interfejs nie był przeklikany ręcznie na pulpicie** (sesja Windows była zablokowana w czasie budowy i kontroli). Sprawdzono go testami automatycznymi, renderem okien do PNG (`ZetPDF.exe --diag-screenshots`) i uruchomieniem exe z plikami (szczegóły w `docs\RAPORT_KONTROLI.md`).
 
@@ -387,7 +387,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 ### 32.2 Historia wersji
 - Zapisywany jest stan sprzed pierwszej zmiany po otwarciu lub zapisie oraz sprzed zmian układu stron i zabezpieczeń. Nie jest to kopia każdej zmiany.
 - Domyślnie do 500 MB łącznie i 30 wersji dokumentu; najstarsze znikają pierwsze. Bardzo duże pliki (ponad połowę limitu) są pomijane.
-- **Prywatność:** wersje leżą w profilu użytkownika, chronione DPAPI. Pozostają tam także po redakcji i po usunięciu pliku, dopóki ich nie skasujesz. Wersja dokumentu z hasłem jest zapisana bez tego hasła, więc odczyta ją każdy, kto korzysta z tego konta Windows.
+- **Prywatność:** wersje leżą w profilu użytkownika, chronione DPAPI. Pozostają tam także po redakcji i po usunięciu pliku, dopóki ich nie skasujesz. Zapisanie wersji jako kopii wymaga prawa do zmiany i kopiowania treści; przy dokumencie z hasłem program ostrzega, że kopia go nie ma. Wersja dokumentu z hasłem jest zapisana bez tego hasła, więc odczyta ją każdy, kto korzysta z tego konta Windows.
 
 ### 32.3 Zmniejszanie do rozmiaru
 - Zmniejszane są obrazy. Pliku z samym tekstem i czcionkami może się nie dać zmniejszyć do podanego limitu; program podaje wtedy najmniejszy osiągnięty rozmiar.
