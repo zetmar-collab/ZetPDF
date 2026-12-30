@@ -195,6 +195,31 @@ public class WebToPdfTests
         Assert.Equal(WebSourceError.None, WebSourceValidator.Validate(new Uri(file).AbsoluteUri, out _));
     }
 
+    private sealed class LockingRunner : IProcessRunner
+    {
+        public FileStream? Held { get; private set; }
+
+        public Task<int> RunAsync(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken ct, Func<bool>? isDone = null)
+        {
+            File.WriteAllBytes(startInfo.ArgumentList.Single(a => a.StartsWith("--print-to-pdf=", StringComparison.Ordinal))["--print-to-pdf=".Length..], SamplePdfFactory.Text(1));
+            Held = new FileStream(Path.Combine(startInfo.WorkingDirectory, "profile", "zajety"), FileMode.Create, FileAccess.Write, FileShare.None);
+            return Task.FromResult(0);
+        }
+    }
+
+    /// <summary>Edge na obciążonym komputerze zamyka się nawet kilkanaście sekund: PDF nie może na to czekać, a pliki mają potem zniknąć.</summary>
+    [Fact]
+    public async Task Pdf_is_returned_before_a_slow_browser_releases_its_files_and_they_are_removed_later()
+    {
+        var temp = TestPaths.NewDirectory();
+        var runner = new LockingRunner();
+        var print = new EdgePdfPrinter(runner, () => "msedge.exe", temp, TimeSpan.FromSeconds(5)).PrintAsync(Remote, default);
+        try { Assert.NotEmpty(await print.WaitAsync(TimeSpan.FromSeconds(12))); }
+        finally { runner.Held?.Dispose(); }
+        for (int i = 0; i < 100 && Directory.GetFileSystemEntries(temp).Length > 0; i++) await Task.Delay(100);
+        Assert.Empty(Directory.GetFileSystemEntries(temp));
+    }
+
     /// <summary>Proces, którego rodzic zniknął między sprawdzeniami listy, też musi się skończyć: inaczej trzyma pliki profilu.</summary>
     [Fact]
     public async Task Runner_ends_orphaned_grandchildren()
@@ -206,7 +231,7 @@ public class WebToPdfTests
         var start = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = dir };
         foreach (var a in new[] { "/c", ".\\a.cmd" }) start.ArgumentList.Add(a);
         var file = Path.Combine(dir, "lock.txt");
-        await new SystemProcessRunner().RunAsync(start, TimeSpan.FromSeconds(30), default, () => File.Exists(file));
+        await new SystemProcessRunner().RunAsync(start, TimeSpan.FromSeconds(100), default, () => File.Exists(file)); // zapas na obciążony komputer; zwykle ok. 5 s
         Assert.True(File.Exists(Path.Combine(dir, "started.txt")), "Łańcuch procesów nie wystartował.");
         await Task.Delay(1000); // bez poprawki osierocony proces trzyma teraz plik
         File.Delete(file);
@@ -224,8 +249,8 @@ public class WebToPdfTests
         var temp = TestPaths.NewDirectory();
         var pdf = await new EdgePdfPrinter(temp).PrintAsync(source!, default);
         Assert.Contains(TestEnv.Squash("Zażółć gęślą jaźń ZAŻÓŁĆ"), TestEnv.Squash(await TestEnv.PdfiumText(pdf)));
-        // Procesy Edge mogą jeszcze chwilę trzymać pliki profilu, a program ponawia usuwanie w tle wątku wywołania.
-        for (int i = 0; i < 150 && Directory.GetFileSystemEntries(temp).Length > 0; i++) await Task.Delay(200);
+        // Edge na obciążonym komputerze zamyka się nawet kilkanaście sekund, a program ponawia usuwanie w tle przez 2 minuty.
+        for (int i = 0; i < 600 && Directory.GetFileSystemEntries(temp).Length > 0; i++) await Task.Delay(200);
         Assert.Empty(Directory.GetFileSystemEntries(temp));
     }
 }

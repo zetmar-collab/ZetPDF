@@ -228,6 +228,7 @@ public interface IWebPdfPrinter
 public sealed class EdgePdfPrinter : IWebPdfPrinter
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan CleanupWait = TimeSpan.FromSeconds(3), CleanupLimit = TimeSpan.FromMinutes(2);
 
     private readonly IProcessRunner _runner;
     private readonly Func<string?> _locate;
@@ -278,7 +279,8 @@ public sealed class EdgePdfPrinter : IWebPdfPrinter
         }
         finally
         {
-            await RemoveDirectoryAsync(work).ConfigureAwait(false);
+            // Zwykle trwa to chwilę; na obciążonym komputerze reszta sprzątania idzie w tle, a PDF nie czeka.
+            await Task.WhenAny(RemoveDirectoryAsync(work), Task.Delay(CleanupWait)).ConfigureAwait(false);
         }
     }
 
@@ -299,10 +301,11 @@ public sealed class EdgePdfPrinter : IWebPdfPrinter
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    /// <summary>Procesy potomne przeglądarki mogą jeszcze chwilę trzymać pliki profilu.</summary>
+    /// <summary>Zamykana przeglądarka może jeszcze trzymać pliki profilu. Czego nie da się usunąć w limicie, znika z folderem tymczasowym programu.</summary>
     private static async Task RemoveDirectoryAsync(string path)
     {
-        for (int attempt = 0; attempt < 75 && Directory.Exists(path); attempt++)
+        var time = Stopwatch.StartNew();
+        while (time.Elapsed < CleanupLimit && Directory.Exists(path))
         {
             try { Directory.Delete(path, recursive: true); return; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await Task.Delay(200).ConfigureAwait(false); }

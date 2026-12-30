@@ -35,7 +35,7 @@ public class VersionHistoryTests
         Assert.Equal(new[] { "C", "A" }, versions.Select(v => v.ReasonKey));
         Assert.Equal(original, history.Read(versions[1]));
 
-        Assert.True(await ShellCommands.RestoreVersionAsync(s, versions[1], history.Read(versions[1])));
+        Assert.True(await ShellCommands.RestoreVersionAsync(s, versions[1], history.Read(versions[1]), () => throw new InvalidOperationException("Zwykła wersja: bez pytania.")));
         Assert.Equal(original, s.Current.GetSharedBytes());
         await s.History.UndoAsync();
         Assert.NotEqual(original, s.Current.GetSharedBytes());
@@ -127,12 +127,24 @@ public class VersionHistoryTests
         var open = (await host.Documents.OpenAsync(own))!;
         Assert.True(open.Can(DocumentPermissions.All));
         Assert.Throws<DocumentPermissionException>(() => ShellCommands.AllowVersionCopy(open, version, () => true));
-        await Assert.ThrowsAsync<DocumentPermissionException>(() => ShellCommands.RestoreVersionAsync(open, version, history.Read(version)));
+        await Assert.ThrowsAsync<DocumentPermissionException>(() => ShellCommands.RestoreVersionAsync(open, version, history.Read(version), () => true));
 
         // Wpis bez zapisanych uprawnień (wydania 0.7.0 i 0.7.1): zawsze pytanie.
         int asked = 0;
         Assert.False(ShellCommands.AllowVersionCopy(open, version with { Permissions = null, WasEncrypted = null }, () => { asked++; return false; }));
         Assert.Equal(1, asked);
+
+        // Przywrócenie takiego wpisu albo wersji z dokumentu z hasłem w dokumencie bez hasła też wymaga zgody.
+        var before = open.Current.GetSharedBytes();
+        foreach (var v in new[] { version with { Permissions = null, WasEncrypted = null }, version with { Permissions = DocumentPermissions.All, WasEncrypted = true } })
+        {
+            asked = 0;
+            Assert.False(await ShellCommands.RestoreVersionAsync(open, v, history.Read(version), () => { asked++; return false; }));
+            Assert.Equal(1, asked);
+            Assert.Equal(before, open.Current.GetSharedBytes());
+        }
+        Assert.True(await ShellCommands.RestoreVersionAsync(open, version with { Permissions = null, WasEncrypted = null }, history.Read(version), () => true));
+        Assert.Equal(history.Read(version), open.Current.GetSharedBytes());
     }
 
     [Fact]
