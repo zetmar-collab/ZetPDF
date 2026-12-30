@@ -36,6 +36,9 @@ public sealed class ReadAloudService : IDisposable
     private ReadAloudOverlay? _overlay;
     private SpokenPage? _page;
     private int _utterance;
+    /// <summary>Numer czytanego zdania, gdy głos nie zgłasza słów i strona idzie zdanie po zdaniu; −1 = cała strona naraz.</summary>
+    private int _sentence = -1;
+    private bool _wordEvents = true;
     private int _generation;
     private bool _continue;
     private bool _active;
@@ -147,6 +150,8 @@ public sealed class ReadAloudService : IDisposable
         view.AddOverlay(_overlay);
         await ChooseVoiceAsync(view.Session, engine);
         if (gen != _generation) return;
+        _wordEvents = await engine.ReportsWordsAsync();
+        if (gen != _generation) return;
         await StartPageAsync(pageIndex, gen);
     }
 
@@ -166,7 +171,7 @@ public sealed class ReadAloudService : IDisposable
         }
     }
 
-    private async Task<string?> DocumentLanguageAsync(IPdfDocumentSession session)
+    internal async Task<string?> DocumentLanguageAsync(IPdfDocumentSession session)
     {
         var snap = session.Current;
         if (_langCache is { } c && ReferenceEquals(c.Session, session) && c.Version == snap.Version) return c.Lang;
@@ -235,20 +240,39 @@ public sealed class ReadAloudService : IDisposable
             Highlight = null;
             if (view.CurrentPageIndex != pageIndex) view.GoToPage(pageIndex);
             _services.GetService<IShellService>()?.SetStatus(_loc.Format("Viewer.Read.Status", pageIndex + 1, view.PageCount));
-            _utterance = engine.Speak(spoken.Text);
+            if (_wordEvents)
+            {
+                _sentence = -1;
+                _utterance = engine.Speak(spoken.Text);
+            }
+            else SpeakSentence(view, engine, spoken, 0);
             State = ReadAloudState.Speaking;
             return;
         }
         Finish();
     }
 
-    private void OnWordStarted(object? sender, SpeechWordEventArgs e)
+    /// <summary>Zastępcze podświetlanie: głos nie mówi, przy którym jest słowie, więc każde zdanie to osobna wypowiedź podświetlona w całości.</summary>
+    private void SpeakSentence(IDocumentView view, ISpeechEngine engine, SpokenPage page, int index)
     {
-        if (e.Utterance != _utterance || _page is not { } page || _view is not { } view) return;
-        var rects = page.RectsFor(e.Position, e.Length);
+        _sentence = index;
+        var (position, length) = page.Sentences[index];
+        Show(view, page, position, length);
+        _utterance = engine.Speak(page.Text.Substring(position, length));
+    }
+
+    private void Show(IDocumentView view, SpokenPage page, int position, int length)
+    {
+        var rects = page.RectsFor(position, length);
         Highlight = rects.Count > 0 ? (page.PageIndex, rects) : null;
         if (rects.Count > 0) view.ScrollIntoView(page.PageIndex, rects[0]);
         view.InvalidateOverlays();
+    }
+
+    private void OnWordStarted(object? sender, SpeechWordEventArgs e)
+    {
+        if (e.Utterance != _utterance || _sentence >= 0 || _page is not { } page || _view is not { } view) return;
+        Show(view, page, e.Position, e.Length);
     }
 
     private void OnEnded(object? sender, SpeechEndedEventArgs e)
@@ -261,6 +285,11 @@ public sealed class ReadAloudService : IDisposable
             _log?.LogWarning(e.Error, "Speech error");
             Finish();
             _services.GetService<IShellService>()?.SetStatus(_loc["Viewer.Read.Failed"]);
+            return;
+        }
+        if (_sentence >= 0 && _sentence + 1 < _page.Sentences.Count && _view is { } reading && _engine is { } engine)
+        {
+            SpeakSentence(reading, engine, _page, _sentence + 1);
             return;
         }
         if (_continue && _view is { } v && _page.PageIndex + 1 < v.PageCount)
@@ -306,6 +335,8 @@ public sealed class ReadAloudService : IDisposable
 
     public void Dispose()
     {
+        // Program się zamyka: słuchacze (panel czytania, pasek stanu) sięgają do kontenera usług, którego już nie ma.
+        StateChanged = null;
         Stop();
         _engine?.Dispose();
         _engine = null;

@@ -46,6 +46,8 @@ internal sealed class CompositeSpeechEngine : ISpeechEngine
         set { foreach (var e in _engines) e.Volume = value; }
     }
 
+    public Task<bool> ReportsWordsAsync() => _current.ReportsWordsAsync();
+
     public int Speak(string text)
     {
         lock (_gate) // zdarzenie z innego wątku czeka, aż identyfikator zostanie zapisany

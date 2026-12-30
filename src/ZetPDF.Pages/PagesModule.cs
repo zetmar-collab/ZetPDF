@@ -28,6 +28,7 @@ public sealed class PagesModule : IFeatureModule
         services.AddSingleton<IPageOperations, PageOperations>();
         services.AddSingleton<IStampingService, StampingService>();
         services.AddSingleton<IOptimizerService, OptimizerService>();
+        services.AddSingleton<IPageInspector, PageInspector>();
         services.AddSingleton<ISanitizeService, SanitizeService>();
     }
 

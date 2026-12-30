@@ -71,6 +71,32 @@ public interface IRenderDocument : IDisposable
     Task<IReadOnlyList<BookmarkNode>> GetBookmarksAsync(CancellationToken ct = default);
 }
 
+/// <summary>Granice renderowania całej strony do jednej bitmapy.</summary>
+public static class RenderLimits
+{
+    public const long MaxBitmapPixels = 120_000_000;
+    public const int MinDpi = 36, MaxDpi = 1200;
+
+    /// <summary>Największe DPI, przy którym każda z podanych stron mieści się w limicie bitmapy (najwyżej <see cref="MaxDpi"/>).</summary>
+    public static int MaxDpiFor(IEnumerable<PdfSize> pages)
+    {
+        int max = MaxDpi;
+        foreach (var p in pages)
+        {
+            if (p.Width <= 0 || p.Height <= 0) continue;
+            int dpi = Math.Min(max, (int)Math.Floor(72 * Math.Sqrt(MaxBitmapPixels / (p.Width * p.Height))));
+            while (dpi > 1 && Pixels(p, dpi) > MaxBitmapPixels) dpi--; // zaokrąglenie boków w górę
+            max = dpi;
+        }
+        return max;
+    }
+
+    public static long Pixels(PdfSize page, double dpi) => (long)Math.Ceiling(page.Width * dpi / 72) * (long)Math.Ceiling(page.Height * dpi / 72);
+
+    /// <summary>Szacunek pamięci dla największej strony: bitmapa BGRA, kopia do kodera i bufor kodowania.</summary>
+    public static long EstimateMemory(IEnumerable<PdfSize> pages, double dpi) => pages.Select(p => Pixels(p, dpi)).DefaultIfEmpty(0).Max() * 11;
+}
+
 /// <summary>Strona: rozmiar CropBox w punktach BEZ uwzględnienia /Rotate, obrót strony i początek CropBox.</summary>
 public sealed record PageInfo(int Index, PdfSize Size, int Rotation, PdfPoint CropOrigin)
 {

@@ -118,7 +118,7 @@ internal sealed class SignatureDialog : Window
         if (files is not { Count: > 0 }) return;
         try
         {
-            var data = File.ReadAllBytes(files[0]);
+            var data = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(files[0]);
             var bmp = new BitmapImage();
             using (var ms = new MemoryStream(data))
             {

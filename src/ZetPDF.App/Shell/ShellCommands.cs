@@ -33,6 +33,7 @@ internal static class ShellCommands
         registry.Register(CommandIds.File.Save, new ActiveDocumentCommand(documents, dialogs, d => actions.SaveAsync(d)));
         registry.Register(CommandIds.File.SaveAs, new ActiveDocumentCommand(documents, dialogs, d => actions.SaveAsAsync(d)));
         registry.Register(CommandIds.File.Revert, new ActiveDocumentCommand(documents, dialogs, actions.RevertAsync, canExecute: d => d.FilePath is not null));
+        registry.Register(CommandIds.File.VersionHistory, new ActiveDocumentCommand(documents, dialogs, d => ShowVersionsAsync(sp, d), canExecute: d => d.FilePath is not null));
         registry.Register(CommandIds.File.Close, new ActiveDocumentCommand(documents, dialogs, d => actions.CloseAsync(d)));
         registry.Register(CommandIds.File.CloseAll, new AsyncCommand(dialogs, () => actions.CloseAllAsync(), () => documents.Documents.Count > 0));
         registry.Register(CommandIds.File.Properties, new ActiveDocumentCommand(documents, dialogs, d => ShowPropertiesAsync(sp, d)));
@@ -148,6 +149,40 @@ internal static class ShellCommands
     internal static void ShowShortcuts(IServiceProvider sp) =>
         sp.GetRequiredService<IDialogService>().ShowDialog(new ShortcutsWindow(sp.GetRequiredService<ICommandRegistry>(),
             sp.GetRequiredService<ILocalizationService>(), sp.GetRequiredService<ISettingsService>()));
+
+    /// <summary>Historia wersji. Przywrócenie jest zwykłą zmianą dokumentu: da się je cofnąć, a plik zmienia się dopiero przy zapisie.</summary>
+    private static Task ShowVersionsAsync(IServiceProvider sp, IPdfDocumentSession d)
+    {
+        if (d.FilePath is not { } path) return Task.CompletedTask;
+        var dialogs = sp.GetRequiredService<IDialogService>();
+        dialogs.ShowDialog(new VersionHistoryWindow(sp.GetRequiredService<ILocalizationService>(), dialogs, sp.GetRequiredService<ZetPDF.Core.Services.VersionHistory>(),
+            sp.GetRequiredService<IPdfRenderer>(), path, (version, pdf) => RestoreVersionAsync(d, version, pdf),
+            version => AllowVersionCopy(d, version, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.Unprotected"]))));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Kopia wersji nie ma hasła ani ograniczeń, więc wymaga tych samych uprawnień co konwersja do PDF/A i zgody użytkownika.</summary>
+    internal static bool AllowVersionCopy(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, Func<bool> confirm)
+    {
+        const DocumentPermissions needed = DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent;
+        if (!d.Can(needed)) throw new DocumentPermissionException(needed);
+        RequireVersionRights(version, needed);
+        return (d.Current.Encryption is null && version.WasEncrypted == false) || confirm();
+    }
+
+    /// <summary>Historia należy do ścieżki, a plik pod nią mógł zostać podmieniony, więc liczą się też uprawnienia z chwili zapisania wersji.</summary>
+    private static void RequireVersionRights(ZetPDF.Core.Services.DocumentVersion version, DocumentPermissions needed)
+    {
+        if (version.Permissions is { } p && (p & needed) != needed) throw new DocumentPermissionException(needed);
+    }
+
+    internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, byte[] pdf)
+    {
+        // Ten sam dokument z ograniczeniami i tak nie pozwoli na zmianę treści; tu chodzi o sesję z większymi prawami niż wersja.
+        RequireVersionRights(version, DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent);
+        return d.ExecuteAsync(new DelegateDocumentCommand("Shell.Undo.RestoreVersion", (_, _, _) => Task.FromResult(pdf),
+            DocumentChangeKind.All, DocumentPermissions.ModifyContent | DocumentPermissions.AssembleDocument));
+    }
 
     /// <summary>Ctrl+D: odczyt metadanych w tle, okno, zapis przez polecenie z Cofnij/Ponów (Core.Undo.Metadata).</summary>
     private static async Task ShowPropertiesAsync(IServiceProvider sp, IPdfDocumentSession d)

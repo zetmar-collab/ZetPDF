@@ -17,6 +17,7 @@ public static class LocalizedError
     private const string KeyEntry = "ZetPDF.MessageKey";
     private const string ArgsEntry = "ZetPDF.MessageArgs";
     private const string LocalizedEntry = "ZetPDF.MessageLocalized";
+    private const int DiskFull = unchecked((int)0x80070070), HandleDiskFull = unchecked((int)0x80070027);
     private const int ClipboardCantOpen = unchecked((int)0x800401D0);
 
     /// <summary>Dołącza klucz tekstu (zasoby .resx) i argumenty formatu do wyjątku. Zwraca ten sam wyjątek.</summary>
@@ -75,6 +76,7 @@ public static class LocalizedError
             case DirectoryNotFoundException: return loc.Format("Core.Error.FolderNotFound", file);
             case UnauthorizedAccessException: return loc.Format("Core.Error.AccessDenied", file);
             case PathTooLongException: return loc.Format("Core.Error.PathTooLong", file);
+            case IOException { HResult: DiskFull or HandleDiskFull }: return loc.Format("Core.Error.DiskFull", file);
             case IOException: return loc.Format("Core.Error.FileInUse", file);
             case ExternalException ext when ext.ErrorCode == ClipboardCantOpen || ext.HResult == ClipboardCantOpen: return loc["Core.Error.Clipboard"];
             case XmlException:

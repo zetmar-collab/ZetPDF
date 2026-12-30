@@ -12,4 +12,6 @@ $iscc = @(
 if (-not $iscc) { throw "Nie znaleziono Inno Setup 6 (ISCC.exe)" }
 & $iscc (Join-Path $PSScriptRoot 'ZetPDF.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC zakończył się błędem $LASTEXITCODE" }
+$setup = Get-ChildItem (Join-Path $PSScriptRoot 'Output\ZetPDF-Setup-*.exe') | Sort-Object LastWriteTime | Select-Object -Last 1
+& (Join-Path $PSScriptRoot '..\tools\publish\sign.ps1') -Files $setup.FullName | Out-Null
 Get-ChildItem (Join-Path $PSScriptRoot 'Output') | Select-Object Name, Length

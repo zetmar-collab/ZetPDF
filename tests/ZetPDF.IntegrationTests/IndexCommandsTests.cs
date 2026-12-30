@@ -29,4 +29,23 @@ public class IndexCommandsTests
         await Sta.WaitFor(() => host.Dialogs.DialogsShown.Any(t => t.Name == "IndexManageWindow"), what: "okno zarządzania");
         Assert.Empty(host.Dialogs.Errors);
     });
+
+    [Fact]
+    public void Closing_program_while_folder_is_being_indexed_raises_no_unhandled_error() => Sta.Run(async () =>
+    {
+        var unhandled = new List<Exception>();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.UnhandledException += (_, e) => { unhandled.Add(e.Exception); e.Handled = true; };
+        var folder = TestPaths.NewDirectory();
+        for (int i = 0; i < 25; i++) File.WriteAllBytes(Path.Combine(folder, $"plik {i}.pdf"), SamplePdfFactory.Text(3));
+        var host = new TestHost(withShellFakes: true, initializeModules: true);
+        host.Dialogs.FolderToSelect = folder;
+        Assert.True(host.Get<ICommandRegistry>().TryExecute(CommandIds.Index.BuildFolder));
+        await Task.Delay(50); // budowanie trwa
+
+        host.Dispose();
+
+        await Task.Delay(3000);
+        Assert.Empty(unhandled);
+        Assert.Empty(host.Dialogs.Errors);
+    });
 }

@@ -162,4 +162,27 @@ Open it?</value></data>
   <data name="Viewer.Layers.Save" xml:space="preserve"><value>Save visibility in document</value></data>
   <data name="Viewer.Layers.Reset" xml:space="preserve"><value>Restore state from document</value></data>
   <data name="Viewer.Undo.LayerVisibility" xml:space="preserve"><value>Save layer visibility</value></data>
+  <data name="Viewer.Audio.Title" xml:space="preserve"><value>Save as Audio</value></data>
+  <data name="Viewer.Audio.Voice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Viewer.Audio.Format" xml:space="preserve"><value>File format</value></data>
+  <data name="Viewer.Audio.Format.Mp3" xml:space="preserve"><value>MP3 (small files)</value></data>
+  <data name="Viewer.Audio.Format.Wav" xml:space="preserve"><value>WAV (uncompressed)</value></data>
+  <data name="Viewer.Audio.Split" xml:space="preserve"><value>Split into files</value></data>
+  <data name="Viewer.Audio.Split.None" xml:space="preserve"><value>One file</value></data>
+  <data name="Viewer.Audio.Split.Chapters" xml:space="preserve"><value>By chapter (main bookmarks)</value></data>
+  <data name="Viewer.Audio.Split.AllBookmarks" xml:space="preserve"><value>By every bookmark, including nested ones</value></data>
+  <data name="Viewer.Audio.NoBookmarks" xml:space="preserve"><value>This document has no bookmarks, so it cannot be split into chapters. You can create them with Bookmarks from Headings.</value></data>
+  <data name="Viewer.Audio.Pages" xml:space="preserve"><value>Pages (empty = all)</value></data>
+  <data name="Viewer.Audio.SkipHeaders" xml:space="preserve"><value>Skip repeated headers, footers and page numbers</value></data>
+  <data name="Viewer.Audio.Hint" xml:space="preserve"><value>You can cancel at any time. To resume, run this again with the same settings and folder.</value></data>
+  <data name="Viewer.Audio.Licence" xml:space="preserve"><value>Recordings made with Wilga voices are for non-commercial use only (CC BY-NC 4.0, author: lion-ai). When you share one, credit the voice author.</value></data>
+  <data name="Viewer.Audio.Start" xml:space="preserve"><value>Record</value></data>
+  <data name="Viewer.Audio.Folder" xml:space="preserve"><value>Folder for recordings</value></data>
+  <data name="Viewer.Audio.Progress" xml:space="preserve"><value>Recording the document</value></data>
+  <data name="Viewer.Audio.Interrupted" xml:space="preserve"><value>Recording was stopped. To resume it, run Save as Audio again with the same settings and folder. The “.zetpdf-audio” subfolder holds the progress; delete it if you do not want to resume.</value></data>
+  <data name="Viewer.Audio.Done" xml:space="preserve"><value>Files saved: {0}. Total duration: {1}.
+{2}</value></data>
+  <data name="Viewer.Audio.Error.NoMp3" xml:space="preserve"><value>This Windows edition has no MP3 encoder. Install the Media Feature Pack or choose WAV.</value></data>
+  <data name="Viewer.Audio.Error.NoText" xml:space="preserve"><value>The selected pages have no text to read. If this is a scan, recognize its text (OCR) first.</value></data>
+  <data name="Viewer.Audio.Error.WavTooLong" xml:space="preserve"><value>The recording is too long for one WAV file (4 GB limit). Choose MP3 or split it into chapters.</value></data>
 </root>

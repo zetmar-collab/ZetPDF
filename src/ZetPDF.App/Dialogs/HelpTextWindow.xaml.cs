@@ -45,7 +45,7 @@ public partial class HelpTextWindow : Window
     public static IReadOnlyList<Section> ManualSections(ILocalizationService loc) =>
         Enumerable.Range(1, ManualSectionCount).Select(i => new Section(loc[$"Shell.Manual.{i}.Title"], loc[$"Shell.Manual.{i}.Body"])).ToList();
 
-    public const int ManualSectionCount = 8;
+    public const int ManualSectionCount = 9;
 
     public static string ReadProgramLicense()
     {

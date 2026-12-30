@@ -145,7 +145,7 @@
     <ControlTemplate x:Key="Shell.AccentButtonTemplate" TargetType="ButtonBase">
         <Border x:Name="Bd" CornerRadius="4" Background="{DynamicResource Brush.Accent}"
                 BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="{TemplateBinding BorderThickness}">
-            <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
+            <ContentPresenter x:Name="Text" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
                               TextElement.Foreground="{DynamicResource Brush.Text.OnAccent}"
                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
@@ -160,7 +160,7 @@
             <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Surface.Alt}" />
                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+                <Setter TargetName="Text" Property="TextElement.Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>

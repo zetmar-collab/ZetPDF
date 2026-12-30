@@ -33,7 +33,9 @@ public class DialogSmokeTests
                         new BackgroundDialog(loc, d, ctx, null, false), new HeaderFooterDialog(loc, d, ctx, null, false), new PageNumbersDialog(loc, d, ctx, null, true),
                         new BatesDialog(loc, d, null), new SplitDialog(loc, d, null), new MergeDialog(loc, d, null),
                         new PageLabelsDialog(loc, d, 5, new[] { new PageLabelRange(0, PageLabelStyle.LowerRoman) }), new OptimizeDialog(loc, d, new OptimizeOptions()),
-                        new GrayscaleDialog(loc, d), new SanitizeDialog(loc, d),
+                        new GrayscaleDialog(loc, d), new SanitizeDialog(loc, d), new CompressToSizeDialog(loc, d, "12 MB"), new PageScanDialog(loc, d),
+                        new CompressPreviewDialog(loc, d, new ZetPDF.Rendering.PdfiumRenderer(), Array.Empty<byte>(), new CompressToSizeResult(Array.Empty<byte>(), 9, 5, false, 25, 72, true), 0, 1, "9 B", "5 B"),
+                        new PageScanResultDialog(loc, d, null, Array.Empty<byte>(), 5, new PageScanResult(new[] { 1 }, new[] { new DuplicatePage(3, 0) })),
                     };
                     foreach (var w in windows)
                     {

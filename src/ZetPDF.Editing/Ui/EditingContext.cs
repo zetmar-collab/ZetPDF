@@ -2,6 +2,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ZetPDF.Core.Commands;
 using ZetPDF.Core.Contracts;
+using ZetPDF.Core.Services;
 
 namespace ZetPDF.Editing.Ui;
 
@@ -35,18 +36,24 @@ internal sealed class EditingContext
         Services = services;
         Documents = services.GetRequiredService<IDocumentManager>();
         Loc = services.GetRequiredService<ILocalizationService>();
+        Background = services.GetService<BackgroundWork>() ?? new BackgroundWork();
     }
 
     public IServiceProvider Services { get; }
     public IDocumentManager Documents { get; }
     public ILocalizationService Loc { get; }
-    public IDialogService? Dialogs => Services.GetService<IDialogService>();
-    public IViewerService? Viewer => Services.GetService<IViewerService>();
-    public IToolService? Tools => Services.GetService<IToolService>();
-    public IShellService? Shell => Services.GetService<IShellService>();
-    public ISettingsService? SettingsService => Services.GetService<ISettingsService>();
-    public IFileService? Files => Services.GetService<IFileService>();
+    public IDialogService? Dialogs => Optional<IDialogService>();
+    public IViewerService? Viewer => Optional<IViewerService>();
+    public IToolService? Tools => Optional<IToolService>();
+    public IShellService? Shell => Optional<IShellService>();
+    public ISettingsService? SettingsService => Optional<ISettingsService>();
+    public IFileService? Files => Optional<IFileService>();
     public IPdfRenderer Renderer => Services.GetRequiredService<IPdfRenderer>();
+
+    public BackgroundWork Background { get; }
+
+    /// <summary>Usługa opcjonalna. Po rozpoczęciu zamykania programu null: kończące się zadanie w tle nie sięga po zwolniony kontener.</summary>
+    private T? Optional<T>() where T : class => Background.IsStopping ? null : Services.GetService<T>();
 
     public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
 

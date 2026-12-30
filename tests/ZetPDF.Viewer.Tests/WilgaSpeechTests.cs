@@ -15,7 +15,7 @@ namespace ZetPDF.Viewer.Tests;
 [Collection(PdfiumCollection.Name)]
 public class WilgaSpeechTests
 {
-    private static string? Root()
+    internal static string? Root()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
             if (File.Exists(Path.Combine(d.FullName, "ZetPDF.sln")))

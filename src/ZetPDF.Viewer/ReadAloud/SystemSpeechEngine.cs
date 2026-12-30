@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Speech.Synthesis;
+using Microsoft.Extensions.Logging;
 
 namespace ZetPDF.Viewer.ReadAloud;
 
@@ -12,15 +14,17 @@ public sealed class SystemSpeechEngine : ISpeechEngine
     private readonly SynchronizationContext? _context;
     private readonly Dictionary<Prompt, int> _prompts = new();
     private readonly object _gate = new();
+    private readonly ILogger? _log;
     private string? _pendingVoice;
     private int _next;
     private bool _disposed;
 
     /// <param name="waveOutput">Strumień WAV zamiast głośnika (testy bez dźwięku); null = domyślne urządzenie audio.</param>
-    public SystemSpeechEngine(Stream? waveOutput = null) : this(waveOutput, silent: false) { }
+    public SystemSpeechEngine(Stream? waveOutput = null, ILogger? log = null) : this(waveOutput, silent: false, log) { }
 
-    private SystemSpeechEngine(Stream? waveOutput, bool silent)
+    private SystemSpeechEngine(Stream? waveOutput, bool silent, ILogger? log)
     {
+        _log = log;
         _context = SynchronizationContext.Current;
         if (silent) _synth.SetOutputToNull();
         else if (waveOutput is not null) _synth.SetOutputToWaveStream(waveOutput);
@@ -33,7 +37,7 @@ public sealed class SystemSpeechEngine : ISpeechEngine
     }
 
     /// <summary>Silnik bez dźwięku: synteza i zdarzenia jak zwykle, wyjście do pustego urządzenia.</summary>
-    public static SystemSpeechEngine CreateSilent() => new(null, silent: true);
+    public static SystemSpeechEngine CreateSilent(ILogger? log = null) => new(null, silent: true, log);
 
     public IReadOnlyList<SpeechVoice> Voices { get; }
 
@@ -59,14 +63,51 @@ public sealed class SystemSpeechEngine : ISpeechEngine
         set => _synth.Volume = Math.Clamp(value, 0, 100);
     }
 
+    /// <summary>Wynik próby dla głosu; głosy są zainstalowane w systemie, więc wystarczy jedna próba na uruchomienie programu.</summary>
+    private static readonly ConcurrentDictionary<string, Task<bool>> WordSupport = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// SAPI nie mówi z góry, czy głos zgłasza słowa: krótka próba do pustego wyjścia, w tle. Głosy Wilga zainstalowane
+    /// w Windows nie zgłaszają ich wcale, głosy Microsoftu zgłaszają każde słowo.
+    /// </summary>
+    public Task<bool> ReportsWordsAsync() =>
+        CurrentVoice is { } voice ? WordSupport.GetOrAdd(voice, name => Task.Run(() => ProbeWords(name))) : Task.FromResult(false);
+
+    private bool ProbeWords(string voice)
+    {
+        try
+        {
+            using var synth = new SpeechSynthesizer();
+            synth.SetOutputToNull();
+            synth.SelectVoice(voice);
+            int words = 0;
+            Exception? error = null;
+            using var done = new ManualResetEventSlim();
+            synth.SpeakProgress += (_, _) => Interlocked.Increment(ref words);
+            synth.SpeakCompleted += (_, e) => { error = e.Error; done.Set(); };
+            synth.SpeakAsync("a b c");
+            if (!done.Wait(TimeSpan.FromSeconds(15))) synth.SpeakAsyncCancelAll();
+            if (error is not null) _log?.LogWarning(error, "Speech probe failed for {Voice}", voice);
+            if (words == 0) _log?.LogInformation("Voice {Voice} reports no word events; sentences will be highlighted", voice);
+            return words > 0;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _log?.LogWarning(ex, "Speech probe failed for {Voice}", voice);
+            return false;
+        }
+    }
+
     public int Speak(string text)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_pendingVoice is { } v && _synth.State == SynthesizerState.Ready)
         {
             try { _synth.SelectVoice(v); }
-            catch (ArgumentException) { }
-            catch (InvalidOperationException) { }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                _log?.LogWarning(ex, "Cannot select system voice {Voice}", v);
+            }
             _pendingVoice = null;
         }
         if (_synth.State == SynthesizerState.Paused) _synth.Resume();

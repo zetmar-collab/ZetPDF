@@ -62,6 +62,8 @@ internal sealed class SecurityCommands
             var files = _documents.ActiveDocument?.FilePath is { } p ? new[] { p } : Array.Empty<string>();
             Dialogs.ShowDialog(new ActionWizardWindow(_loc, _services.GetRequiredService<IActionWizard>(), Dialogs, files, AskBatchSignature));
         })));
+        _registry.Register(CommandIds.File.WatchedFolders, new Relay(() => Guard(() =>
+            Dialogs.ShowDialog(new WatchedFoldersWindow(_loc, _services.GetRequiredService<Watching.FolderWatchService>(), _services.GetRequiredService<IActionWizard>(), Dialogs)))));
 
         _services.GetService<IPanelRegistry>()?.Register(new PanelDescriptor(PanelIds.Signatures, "Security.Panel.Title", "", 50, sp => _panel = new SignaturesPanel(sp)));
 
@@ -100,7 +102,7 @@ internal sealed class SecurityCommands
             return null;
         }
         Dialogs.ShowMessage(_loc["Security.Owner.Needed"], _loc["Security.Owner.Title"]);
-        var original = await File.ReadAllBytesAsync(path);
+        var original = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(path);
         for (bool retry = false; ; retry = true)
         {
             var pwd = Dialogs.AskPassword(session.DisplayName, retry);
@@ -298,7 +300,7 @@ internal sealed class SecurityCommands
             if (!s.Can(DocumentPermissions.CopyContent)) throw new DocumentPermissionException(DocumentPermissions.CopyContent);
             return s.Current.GetSharedBytes();
         }
-        var bytes = await File.ReadAllBytesAsync(src.Path!);
+        var bytes = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(src.Path!);
         if (!await PdfFileProbes.EnsureSafeInteractiveAsync(bytes, null, Dialogs, _loc)) return null;
         if (!PdfSecurityHelper.IsEncrypted(bytes)) return bytes;
         for (bool retry = false; ; retry = true)
@@ -367,11 +369,12 @@ internal sealed class SecurityCommands
         if (_compareResult is not { } r) return;
         var path = Dialogs.SaveFile(_loc["Cmd.Compare.Report"], new[]
         {
+            FileFilter.Pdf(_loc),
             new FileFilter(_loc["Security.FileFilter.Html"], "*.html"),
             new FileFilter(_loc["Security.FileFilter.Text"], "*.txt"),
-        }, _loc["Security.Compare.ReportFileName"] + ".html");
+        }, _loc["Security.Compare.ReportFileName"] + ".pdf");
         if (path is null) return;
-        var format = path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? CompareReportFormat.Text : CompareReportFormat.Html;
+        var format = Path.GetExtension(path).ToLowerInvariant() switch { ".pdf" => CompareReportFormat.Pdf, ".txt" => CompareReportFormat.Text, _ => CompareReportFormat.Html };
         await _services.GetRequiredService<ICompareService>().ExportReportAsync(r, path, format);
         Shell?.SetStatus(_loc.Format("Security.Compare.ReportSaved", path));
     }

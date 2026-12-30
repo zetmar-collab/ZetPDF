@@ -59,6 +59,22 @@ internal static class DiagnosticScreenshots
 
         var docs = sp.GetRequiredService<IDocumentManager>();
         var registry = sp.GetRequiredService<ICommandRegistry>();
+        // Okno modalne otwierane poleceniem: zrzut i zamknięcie, gdy tylko się pojawi.
+        async Task ModalAsync(string id, string name)
+        {
+            var before = Application.Current.Windows.Cast<Window>().ToHashSet();
+            var opened = window.Dispatcher.InvokeAsync(() => registry.TryExecute(id)).Task;
+            for (int i = 0; i < 60; i++)
+            {
+                await Task.Delay(50);
+                if (Application.Current.Windows.Cast<Window>().FirstOrDefault(w => !before.Contains(w) && w.IsVisible) is not { } dialog) continue;
+                await Task.Delay(400);
+                await Shot(dialog, name);
+                dialog.Close();
+                break;
+            }
+            await opened;
+        }
         async Task Stage3Async(string tag)
         {
             var ribbon = window.Ribbon;
@@ -72,6 +88,11 @@ internal static class DiagnosticScreenshots
             await Shot(window, "tab-accessibility-" + tag);
             registry.TryExecute(ZetPDF.Core.Commands.CommandIds.Index.Search);
             await Shot(window, "panel-advanced-search-" + tag);
+            registry.TryExecute(ZetPDF.Core.Commands.CommandIds.Ai.Assistant);
+            await Shot(window, "panel-ai-" + tag);
+            if (docs.ActiveDocument is not null)
+                foreach (var id in new[] { "File.WatchedFolders", "File.VersionHistory", "File.CompressToSize", "Convert.Profiles", "Convert.CleanScan", "Read.ExportAudio", "Pages.FindBlankDuplicates" })
+                    await ModalAsync(id, "dialog-" + id.ToLowerInvariant().Replace('.', '-') + "-" + tag);
             if (docs.ActiveDocument is not null && registry.TryExecute(ZetPDF.Core.Commands.CommandIds.Read.Activate))
             {
                 await Settle();

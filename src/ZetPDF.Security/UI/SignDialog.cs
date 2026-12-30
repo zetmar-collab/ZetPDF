@@ -209,7 +209,7 @@ internal sealed class SignDialog : SecurityDialog
         byte[]? image = null;
         if (_image.Text.Length > 0)
         {
-            try { image = File.ReadAllBytes(_image.Text); }
+            try { image = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(_image.Text); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError(Loc.Describe(ex, _image.Text)); return false; }
         }
         Certificate = cert;

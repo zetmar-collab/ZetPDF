@@ -37,6 +37,11 @@ public interface ISpeechEngine : IDisposable
     int Rate { get; set; }
     /// <summary>Głośność 0..100.</summary>
     int Volume { get; set; }
+    /// <summary>
+    /// Czy wybrany głos zgłasza początki słów (<see cref="WordStarted"/>). Głosy SAPI innych producentów często tego nie robią;
+    /// czytanie podświetla wtedy całe zdania.
+    /// </summary>
+    Task<bool> ReportsWordsAsync() => Task.FromResult(true);
     /// <summary>Rozpoczyna wypowiedź; zwraca jej identyfikator (zdarzenia go niosą).</summary>
     int Speak(string text);
     void Pause();

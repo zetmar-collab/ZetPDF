@@ -503,8 +503,78 @@ Recognize Text (OCR) makes scans searchable and selectable (Polish and English).
   <data name="Shell.Manual.7.Title" xml:space="preserve"><value>Protection and signatures</value></data>
   <data name="Shell.Manual.7.Body" xml:space="preserve"><value>Protect tab: password and encryption, digital signature and its validation.
 Redaction: first mark the text or area, then choose Apply Redactions. The content is removed permanently, so work on a copy.</value></data>
-  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Settings and help</value></data>
-  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>File menu &gt; Settings: language, light or dark theme, single-key shortcuts, updates.
+  <data name="Shell.Manual.9.Title" xml:space="preserve"><value>Settings and help</value></data>
+  <data name="Shell.Manual.9.Body" xml:space="preserve"><value>File menu &gt; Settings: language, light or dark theme, single-key shortcuts, updates.
 F1 opens the list of keyboard shortcuts. It shows the current shortcuts and has a filter box.
 Help tab: this guide, licenses, log folder, update check and information about the program.</value></data>
+  <data name="Shell.Status.WaitingForOperation" xml:space="preserve"><value>Waiting for the running operation in “{0}” to finish…</value></data>
+  <data name="Shell.Conflict.Title" xml:space="preserve"><value>File already exists</value></data>
+  <data name="Shell.Conflict.Text" xml:space="preserve"><value>“{0}” already exists in the folder:
+{1}
+
+What should happen to it?</value></data>
+  <data name="Shell.Conflict.KeepBoth" xml:space="preserve"><value>Keep both (the new file gets a number in its name)</value></data>
+  <data name="Shell.Conflict.Replace" xml:space="preserve"><value>Replace the existing file</value></data>
+  <data name="Shell.Conflict.Skip" xml:space="preserve"><value>Skip this file</value></data>
+  <data name="Shell.Conflict.Cancel" xml:space="preserve"><value>Cancel the export</value></data>
+  <data name="Shell.Conflict.All" xml:space="preserve"><value>Do the same for all other files</value></data>
+  <data name="Shell.Settings.LogFullPaths" xml:space="preserve"><value>Diagnostic mode: write full file paths to the log</value></data>
+  <data name="Shell.Settings.LogFullPaths.Hint" xml:space="preserve"><value>Normally the log shows only random document identifiers. Turn this on only while looking for the cause of a problem.</value></data>
+  <data name="Shell.Status.AutoSave" xml:space="preserve"><value>Copy: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Tip" xml:space="preserve"><value>Last successful automatic recovery copy of unsaved changes: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Failed" xml:space="preserve"><value>Recovery copy failed</value></data>
+  <data name="Shell.Status.AutoSave.FailedTip" xml:space="preserve"><value>The last automatic recovery copy could not be written. Save the document yourself. Last successful copy: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Never" xml:space="preserve"><value>none</value></data>
+  <data name="Cmd.File.CompressToSize" xml:space="preserve"><value>Reduce to Target Size</value></data>
+  <data name="Cmd.File.VersionHistory" xml:space="preserve"><value>Version History</value></data>
+  <data name="Cmd.File.WatchedFolders" xml:space="preserve"><value>Watched Folders</value></data>
+  <data name="Cmd.Convert.Profiles" xml:space="preserve"><value>Export with Profile</value></data>
+  <data name="Cmd.Convert.CleanScan" xml:space="preserve"><value>Clean Up Scan</value></data>
+  <data name="Cmd.Ai.Assistant" xml:space="preserve"><value>AI Assistant</value></data>
+  <data name="Cmd.Pages.FindBlankDuplicates" xml:space="preserve"><value>Blank and Duplicate</value></data>
+  <data name="Cmd.Read.ExportAudio" xml:space="preserve"><value>Save as Audio</value></data>
+  <data name="Ribbon.Group.Home.Ai" xml:space="preserve"><value>Assistant</value></data>
+  <data name="Shell.Tools.Header" xml:space="preserve"><value>Quick tools</value></data>
+  <data name="Shell.Tools.Hint" xml:space="preserve"><value>Click a tool or drop a file on it. Pin the ones you use most.</value></data>
+  <data name="Shell.Tools.Tip" xml:space="preserve"><value>Click to choose a PDF, or drop a PDF here</value></data>
+  <data name="Shell.Tools.TipImages" xml:space="preserve"><value>Click to choose images, or drop images here</value></data>
+  <data name="Shell.Tools.Pin" xml:space="preserve"><value>Pin</value></data>
+  <data name="Shell.Tools.Unpin" xml:space="preserve"><value>Unpin</value></data>
+  <data name="Shell.Tools.NotAvailable" xml:space="preserve"><value>This tool is not available for the opened document.</value></data>
+  <data name="Shell.Tools.Merge" xml:space="preserve"><value>Merge</value></data>
+  <data name="Shell.Tools.Split" xml:space="preserve"><value>Split</value></data>
+  <data name="Shell.Tools.Compress" xml:space="preserve"><value>Compress</value></data>
+  <data name="Shell.Tools.ToWord" xml:space="preserve"><value>PDF → Word</value></data>
+  <data name="Shell.Tools.ToJpg" xml:space="preserve"><value>PDF → JPG</value></data>
+  <data name="Shell.Tools.FromImages" xml:space="preserve"><value>Images → PDF</value></data>
+  <data name="Shell.Tools.Ocr" xml:space="preserve"><value>Text recognition (OCR)</value></data>
+  <data name="Shell.Tools.Sign" xml:space="preserve"><value>Sign</value></data>
+  <data name="Shell.Tools.Protect" xml:space="preserve"><value>Protect</value></data>
+  <data name="Shell.Tools.Rotate" xml:space="preserve"><value>Rotate</value></data>
+  <data name="Shell.Tools.DeletePages" xml:space="preserve"><value>Delete pages</value></data>
+  <data name="Shell.Tools.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Shell.Undo.RestoreVersion" xml:space="preserve"><value>Restore version</value></data>
+  <data name="Shell.Versions.Title" xml:space="preserve"><value>Version history: {0}</value></data>
+  <data name="Shell.Versions.Intro" xml:space="preserve"><value>The program keeps the state from before the first change and before important operations. Versions stay on this computer and only your Windows account can read them. They also keep content you later removed or redacted.</value></data>
+  <data name="Shell.Versions.Before" xml:space="preserve"><value>Before: {0}</value></data>
+  <data name="Shell.Versions.UnknownOperation" xml:space="preserve"><value>document change</value></data>
+  <data name="Shell.Versions.Empty" xml:space="preserve"><value>No versions of this document yet.</value></data>
+  <data name="Shell.Versions.NoPreview" xml:space="preserve"><value>This version cannot be shown.</value></data>
+  <data name="Shell.Versions.Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Shell.Versions.SaveCopy" xml:space="preserve"><value>Save as copy</value></data>
+  <data name="Shell.Versions.DeleteAll" xml:space="preserve"><value>Delete all versions</value></data>
+  <data name="Shell.Versions.DeleteConfirm" xml:space="preserve"><value>Delete all versions of this document? This cannot be undone. The document itself stays unchanged.</value></data>
+  <data name="Shell.Versions.Enabled" xml:space="preserve"><value>Keep versions</value></data>
+  <data name="Shell.Versions.Limit" xml:space="preserve"><value>Space limit (MB):</value></data>
+  <data name="Shell.Versions.Used" xml:space="preserve"><value>Used: {0}</value></data>
+  <data name="Shell.Versions.Page" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Shell.Versions.PreviousPage" xml:space="preserve"><value>Previous</value></data>
+  <data name="Shell.Versions.NextPage" xml:space="preserve"><value>Next</value></data>
+  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Automation and AI assistant</value></data>
+  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>File &gt; Action Wizard: the same steps for many files at once.
+File &gt; Watched Folders: new PDF files in a folder go through a chosen action. This works while ZetPDF is open.
+Home tab &gt; AI Assistant: summary, questions about the document, invoice data, file names and translation of the selection.
+The assistant needs the free Ollama program and a downloaded model. Documents stay on this computer unless you allow another server yourself.
+The model can be wrong. Page buttons under the answer take you to the source.</value></data>
+  <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>The copy will not have a password or any restrictions, even if the document had them. Save it?</value></data>
 </root>

@@ -91,6 +91,7 @@ public partial class MainWindow : RibbonWindow
         _backstageRecent = new RecentFilesView(recent, loc, OpenRecentAsync, BrowseFromBackstageAsync, compact: false);
         _startRecent = new RecentFilesView(recent, loc, OpenRecentAsync, null, compact: true, maxItems: 6);
         StartRecentHost.Content = _startRecent;
+        StartToolsHost.Content = new ToolsCenter(loc, settings, RunToolAsync);
 
         _ribbon = new RibbonBuilder(registry, loc);
         var ribbon = _ribbon.Build(_backstageRecent, _search);
@@ -112,7 +113,7 @@ public partial class MainWindow : RibbonWindow
         };
         ribbon.Loaded += (_, _) => RestoreQuickAccess();
 
-        StatusBarHost.Child = new StatusBarView(viewer, loc, registry, shell);
+        StatusBarHost.Child = new StatusBarView(viewer, loc, registry, shell, (Core.Services.AutoSaveService?)services.GetService(typeof(Core.Services.AutoSaveService)));
 
         DocumentStrip.ItemsSource = _tabs;
         DocumentStrip.SelectionChanged += (_, _) =>
@@ -619,6 +620,24 @@ public partial class MainWindow : RibbonWindow
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         DropOverlay.Visibility = ok ? Visibility.Visible : Visibility.Collapsed;
         e.Handled = true;
+    }
+
+    /// <summary>Kafelek centrum narzędzi: pliki z upuszczenia albo z okna wyboru, potem zwykłe polecenie wstążki.</summary>
+    private async Task RunToolAsync(ToolsCenter.Tool tool, IReadOnlyList<string> files)
+    {
+        if (tool.TakesFiles)
+        {
+            _registry.TryExecute(tool.CommandId, files);
+            return;
+        }
+        int before = _documents.Documents.Count;
+        if (files.Count > 0) await _actions.OpenAsync(files);
+        else await _actions.OpenWithDialogAsync();
+        if (_documents.Documents.Count == before) return; // anulowano albo pliku nie dało się otworzyć
+        // Widok dokumentu musi się ułożyć, zanim narzędzie edycji się w nim włączy.
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (!_registry.TryExecute(tool.CommandId))
+            ((IDialogService)_services.GetService(typeof(IDialogService))!).ShowMessage(_loc["Shell.Tools.NotAvailable"], null, MessageSeverity.Warning);
     }
 
     private async void OnDrop(object sender, DragEventArgs e)

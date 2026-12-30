@@ -78,6 +78,49 @@ public sealed class SpokenPage
         return false;
     }
 
+    /// <summary>Zdania tekstu mówionego (pozycja i długość), w kolejności; razem obejmują cały tekst bez odstępów między zdaniami.</summary>
+    public IReadOnlyList<(int Position, int Length)> Sentences => _sentences ??= SplitSentences(Text);
+    private IReadOnlyList<(int, int)>? _sentences;
+
+    internal static List<(int Position, int Length)> SplitSentences(string text)
+    {
+        var result = new List<(int, int)>();
+        int start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] is not ('.' or '!' or '?' or '…')) continue;
+            int end = i + 1;
+            while (end < text.Length && text[end] is '.' or '!' or '?' or '…' or '"' or '”' or '’' or ')' or '»') end++;
+            if (end < text.Length && (text[end] != ' ' || !StartsSentence(text, end + 1) || (text[i] == '.' && IsAbbreviation(text, i)))) continue;
+            result.Add((start, end - start));
+            start = Math.Min(text.Length, end + 1);
+            i = start - 1;
+        }
+        if (start < text.Length) result.Add((start, text.Length - start));
+        return result;
+    }
+
+    private static bool StartsSentence(string text, int i)
+    {
+        while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
+        return i < text.Length && !char.IsLower(text[i]);
+    }
+
+    /// <summary>Kropka po inicjale lub skrócie do trzech liter („J.”, „art.”, „ust.”, „dr.”) nie kończy zdania, gdy dalej jest liczba albo nazwisko.</summary>
+    private static bool IsAbbreviation(string text, int dot)
+    {
+        int s = dot;
+        while (s > 0 && char.IsLetter(text[s - 1])) s--;
+        var word = text.AsSpan(s, dot - s);
+        if (word.Length == 1) return true;
+        foreach (var a in Abbreviations)
+            if (word.Equals(a, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static readonly string[] Abbreviations =
+        { "art", "ust", "pkt", "lit", "zob", "por", "nr", "poz", "str", "rys", "tab", "tj", "tzn", "np", "itp", "dr", "mgr", "inż", "prof", "ul", "al", "św", "Mr", "Mrs", "Ms", "Dr", "No", "vs", "e.g", "i.e", "etc", "fig" };
+
     /// <summary>Prostokąty (w punktach strony) fragmentu tekstu mówionego – jeden na wiersz.</summary>
     public IReadOnlyList<PdfRect> RectsFor(int position, int length)
     {

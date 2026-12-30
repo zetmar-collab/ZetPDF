@@ -73,4 +73,5 @@
   <data name="Core.Error.ProbeIncomplete" xml:space="preserve"><value>The file could not be fully checked in the allotted time and was skipped.</value></data>
   <data name="Core.Probe.Incomplete.Title" xml:space="preserve"><value>File not fully checked</value></data>
   <data name="Core.Probe.Incomplete" xml:space="preserve"><value>The file could not be fully checked in the allotted time. Open it anyway? A file from an untrusted source may close the program; unsaved changes are protected by auto-save.</value></data>
+  <data name="Core.Error.DiskFull" xml:space="preserve"><value>Not enough free disk space to save the file. {0}</value></data>
 </root>

@@ -15,6 +15,7 @@
 | `File.Save` | Zapisz | Save | Shell (ui-shell) | Ctrl+S |
 | `File.SaveAs` | Zapisz jako | Save As | Shell (ui-shell) | Ctrl+Shift+S |
 | `File.Revert` | Przywróć | Revert | Shell (ui-shell) |  |
+| `File.VersionHistory` | Historia wersji | Version History | Shell (ui-shell) |  |
 | `File.Close` | Zamknij | Close | Shell (ui-shell) | Ctrl+W, Ctrl+F4 |
 | `File.CloseAll` | Zamknij wszystko | Close All | Shell (ui-shell) | Ctrl+Shift+W |
 | `File.Properties` | Właściwości dokumentu | Document Properties | Shell (ui-shell) | Ctrl+D |
@@ -25,8 +26,10 @@
 | `File.CreateBlank` | Pusty dokument | Blank Document | Pages (pages-engine) |  |
 | `File.CreateFromClipboard` | Ze schowka | From Clipboard | Editing (edit-convert-ocr) |  |
 | `File.OptimizeReduceSize` | Zmniejsz rozmiar pliku | Reduce File Size | Pages (pages-engine) |  |
+| `File.CompressToSize` | Zmniejsz do rozmiaru | Reduce to Target Size | Pages (pages-engine) |  |
 | `File.OptimizeAdvanced` | Optymalizacja zaawansowana | Advanced Optimization | Pages (pages-engine) |  |
 | `File.ActionWizard` | Kreator działań | Action Wizard | Security (security-signatures) |  |
+| `File.WatchedFolders` | Monitorowane foldery | Watched Folders | Security (security-signatures) |  |
 | `File.Settings` | Ustawienia | Settings | Shell (ui-shell) | Ctrl+K |
 | `File.Exit` | Zakończ | Exit | Shell (ui-shell) | Ctrl+Q |
 
@@ -56,6 +59,7 @@
 | `Home.Pages` Strony | `Nav.AddBookmark` | Dodaj zakładkę | Add Bookmark | Viewer (renderer-viewer) | Button | Ctrl+B |  |
 | `Home.Recognize` Rozpoznawanie | `Ocr.QuickRecognize` | Szybkie rozpoznawanie | Quick Recognition | Editing (edit-convert-ocr) | Button |  |  |
 | `Home.Sign` Podpis | `FillSign.Open` | Wypełnij i podpisz | Fill & Sign | Annotations (annotations-forms) | Button |  |  |
+| `Home.Ai` Asystent | `Ai.Assistant` | Asystent AI | AI Assistant | Editing (edit-convert-ocr) | Button |  |  |
 
 ## Karta `Convert` – Konwertuj / Convert
 
@@ -72,10 +76,12 @@
 | `Convert.Export` Eksport | `Convert.ToDocx` | Do Word (DOCX) | To Word (DOCX) | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Export` Eksport | `Convert.ToXlsx` | Do Excela (XLSX) | To Excel (XLSX) | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Export` Eksport | `Convert.ToHtml` | Do HTML | To HTML | Editing (edit-convert-ocr) | Button |  |  |
+| `Convert.Export` Eksport | `Convert.Profiles` | Eksport z profilem | Export with Profile | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Ocr` OCR | `Ocr.RecognizeDocument` | Rozpoznaj tekst (OCR) | Recognize Text (OCR) | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Ocr` OCR | `Ocr.RecognizeRegion` | OCR zaznaczonego obszaru | OCR Selected Area | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Ocr` OCR | `Ocr.QuickRecognize` | Szybkie rozpoznawanie | Quick Recognition | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Ocr` OCR | `Ocr.SuspectResults` | Podejrzane wyniki | Suspect Results | Editing (edit-convert-ocr) | Button |  |  |
+| `Convert.Ocr` OCR | `Convert.CleanScan` | Popraw skan | Clean Up Scan | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Color` Kolor | `Convert.Grayscale` | Skala szarości | Grayscale | Pages (pages-engine) | Button |  |  |
 | `Convert.Standards` Standardy | `Convert.ToPdfA` | Konwertuj do PDF/A | Convert to PDF/A | Editing (edit-convert-ocr) | Button |  |  |
 | `Convert.Standards` Standardy | `Convert.CheckPdfA` | Sprawdź zgodność z PDF/A | Check PDF/A Compliance | Editing (edit-convert-ocr) | Button |  |  |
@@ -111,6 +117,7 @@
 | `Organize.Pages` Strony | `Pages.Swap` | Zamień | Swap | Pages (pages-engine) | Button |  |  |
 | `Organize.Pages` Strony | `Pages.Reverse` | Odwróć kolejność | Reverse Order | Pages (pages-engine) | Button |  |  |
 | `Organize.Pages` Strony | `Pages.Interleave` | Przeplatanie | Interleave | Pages (pages-engine) | Button |  |  |
+| `Organize.Pages` Strony | `Pages.FindBlankDuplicates` | Puste i powtórzone | Blank and Duplicate | Pages (pages-engine) | Button |  |  |
 | `Organize.Transform` Podział i przekształcenia | `Pages.Split` | Podziel dokument | Split Document | Pages (pages-engine) | Button |  |  |
 | `Organize.Transform` Podział i przekształcenia | `Pages.Merge` | Scal pliki PDF | Merge PDFs | Pages (pages-engine) | Button |  |  |
 | `Organize.Transform` Podział i przekształcenia | `Pages.RotateLeft` | Obróć w lewo | Rotate Left | Pages (pages-engine) | Button |  |  |
@@ -203,6 +210,7 @@
 | `View.Read` Czytanie na głos | `Read.FromPage` | Czytaj od bieżącej strony | Read from Current Page | Viewer (renderer-viewer) | Button | Ctrl+Shift+B |  |
 | `View.Read` Czytanie na głos | `Read.Pause` | Pauza | Pause | Viewer (renderer-viewer) | Button | Ctrl+Shift+P |  |
 | `View.Read` Czytanie na głos | `Read.Stop` | Zatrzymaj | Stop | Viewer (renderer-viewer) | Button | Ctrl+Shift+E |  |
+| `View.Read` Czytanie na głos | `Read.ExportAudio` | Zapisz jako audio | Save as Audio | Viewer (renderer-viewer) | Button |  |  |
 | `View.Panels` Panele | `View.TogglePanel` | Panel boczny | Side Panel | Shell (ui-shell) | Toggle | F4 |  |
 | `View.Panels` Panele | `View.PanelThumbnails` | Miniatury | Thumbnails | Shell (ui-shell) | Button |  |  |
 | `View.Panels` Panele | `View.PanelBookmarks` | Zakładki | Bookmarks | Shell (ui-shell) | Button |  |  |
@@ -266,6 +274,7 @@
 | `Access.Read` Czytanie na głos | `Read.FromPage` | Czytaj od bieżącej strony | Read from Current Page | Viewer (renderer-viewer) | Button | Ctrl+Shift+B |  |
 | `Access.Read` Czytanie na głos | `Read.Pause` | Pauza | Pause | Viewer (renderer-viewer) | Button | Ctrl+Shift+P |  |
 | `Access.Read` Czytanie na głos | `Read.Stop` | Zatrzymaj | Stop | Viewer (renderer-viewer) | Button | Ctrl+Shift+E |  |
+| `Access.Read` Czytanie na głos | `Read.ExportAudio` | Zapisz jako audio | Save as Audio | Viewer (renderer-viewer) | Button |  |  |
 
 ## Karta `Help` – Pomoc / Help
 
@@ -315,11 +324,11 @@
 
 | Moduł | Agent | Liczba |
 |---|---|---|
-| Shell | ui-shell | 27 |
-| Viewer | renderer-viewer | 39 |
-| Pages | pages-engine | 40 |
+| Shell | ui-shell | 28 |
+| Viewer | renderer-viewer | 40 |
+| Pages | pages-engine | 42 |
 | Annotations | annotations-forms | 58 |
-| Editing | edit-convert-ocr | 37 |
-| Security | security-signatures | 13 |
+| Editing | edit-convert-ocr | 40 |
+| Security | security-signatures | 14 |
 
-Razem: 214 poleceń, 12 kart, 46 grup.
+Razem: 222 poleceń, 12 kart, 47 grup.

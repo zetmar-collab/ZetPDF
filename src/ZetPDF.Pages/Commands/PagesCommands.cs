@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ZetPDF.Core.Commands;
 using ZetPDF.Core.Contracts;
 using ZetPDF.Core.Documents;
+using ZetPDF.Core.Localization;
 using ZetPDF.Pages.Engine;
 using ZetPDF.Pages.Stamping;
 using ZetPDF.Pages.Ui;
@@ -65,7 +66,7 @@ internal sealed class PagesCommands
         Reg(CommandIds.Pages.Interleave, InterleaveAsync, Assemble);
         // Organizuj – podział i przekształcenia
         Reg(CommandIds.Pages.Split, SplitAsync, Assemble | DocumentPermissions.CopyContent);
-        r.Register(CommandIds.Pages.Merge, new AsyncCommand(MergeAsync, _dialogs));
+        r.Register(CommandIds.Pages.Merge, new FilesCommand(MergeAsync, () => _dialogs));
         Reg(CommandIds.Pages.RotateLeft, s => RotateSelectedAsync(s, -90), Assemble);
         Reg(CommandIds.Pages.RotateRight, s => RotateSelectedAsync(s, 90), Assemble);
         Reg(CommandIds.Pages.Rotate, RotateAsync, Assemble);
@@ -93,6 +94,8 @@ internal sealed class PagesCommands
         // Plik, Konwertuj, Ochrona
         r.Register(CommandIds.File.CreateBlank, new AsyncCommand(CreateBlankAsync, _dialogs));
         Reg(CommandIds.File.OptimizeReduceSize, s => OptimizeAsync(s, advanced: false), Modify);
+        Reg(CommandIds.File.CompressToSize, CompressToSizeAsync, Modify);
+        Reg(CommandIds.Pages.FindBlankDuplicates, FindBlankDuplicatesAsync, Assemble);
         Reg(CommandIds.File.OptimizeAdvanced, s => OptimizeAsync(s, advanced: true), Modify);
         Reg(CommandIds.Convert.Grayscale, GrayscaleAsync, Modify);
         Reg(CommandIds.Sanitize.Document, SanitizeAsync, Modify);
@@ -146,7 +149,7 @@ internal sealed class PagesCommands
     /// <summary>Hasło pliku źródłowego (pętla okna hasła). Ok=false, gdy anulowano.</summary>
     private async Task<(bool Ok, string? Password, int PageCount)> SourceAsync(string path)
     {
-        var bytes = await File.ReadAllBytesAsync(path);
+        var bytes = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(path);
         if (!await PdfFileProbes.EnsureSafeInteractiveAsync(bytes, null, _dialogs, _loc)) return (false, null, 0);
         bool encrypted = await Task.Run(() => PdfSecurityHelper.IsEncrypted(bytes));
         if (!encrypted || _renderer is null)
@@ -312,12 +315,12 @@ internal sealed class PagesCommands
         _dialogs.ShowMessage(_loc.Format("Pages.Split.Done", files.Count, dlg.Folder), T("Pages.Split.Title"));
     }
 
-    private async Task MergeAsync()
+    private async Task MergeAsync(IReadOnlyList<string> files)
     {
         var active = _docs.ActiveDocument;
         MergeDialog.Entry? current = active is null || !active.Can(DocumentPermissions.CopyContent) ? null
             : new MergeDialog.Entry(active.FilePath ?? active.DisplayName, active.DisplayName) { Data = active.Current.GetSharedBytes() };
-        var dlg = new MergeDialog(_loc, _dialogs, current);
+        var dlg = new MergeDialog(_loc, _dialogs, current, files);
         if (_dialogs.ShowDialog(dlg) != true) return;
         var sources = new List<MergeSource>();
         foreach (var e in dlg.Entries)
@@ -544,6 +547,51 @@ internal sealed class PagesCommands
         }
         double pct = result.SizeBefore > 0 ? 100.0 * (result.SizeBefore - result.SizeAfter) / result.SizeBefore : 0;
         _dialogs.ShowMessage(_loc.Format("Pages.Optimize.Report", Size(result.SizeBefore), Size(result.SizeAfter), Math.Round(pct, 1), result.ImagesRecompressed), T("Pages.Optimize.Title"));
+    }
+
+    /// <summary>Kompresja do rozmiaru: wybór celu → obliczenie → podgląd jakości → dopiero po zgodzie zmiana dokumentu (z Cofnij).</summary>
+    private async Task CompressToSizeAsync(IPdfDocumentSession s)
+    {
+        var before = s.Current.GetSharedBytes();
+        var dlg = new CompressToSizeDialog(_loc, _dialogs, Size(before.LongLength));
+        if (_dialogs.ShowDialog(dlg) != true) return;
+        if (before.LongLength <= dlg.TargetBytes)
+        {
+            _dialogs.ShowMessage(_loc.Format("Pages.Compress.AlreadyFits", Size(before.LongLength)), T("Pages.Compress.Title"));
+            return;
+        }
+        CompressToSizeResult? result = null;
+        if (!await _dialogs.RunWithProgressAsync(T("Pages.Compress.Title"), async (p, ct) => result = await _opt.CompressToSizeAsync(before, dlg.TargetBytes, p, ct)) || result is null) return;
+        if (result.SizeAfter >= result.SizeBefore)
+        {
+            _dialogs.ShowMessage(T("Pages.Compress.CannotReduce"), T("Pages.Compress.Title"), MessageSeverity.Warning);
+            return;
+        }
+        if (_renderer is not null)
+        {
+            var ctx = await ContextAsync(s);
+            if (_dialogs.ShowDialog(new CompressPreviewDialog(_loc, _dialogs, _renderer, before, result, ctx.CurrentPage, ctx.PageCount, Size(result.SizeBefore), Size(result.SizeAfter))) != true) return;
+        }
+        await ExecAsync(s, "Pages.Undo.Optimize", (pdf, _, _) => ReferenceEquals(pdf, before) || pdf.AsSpan().SequenceEqual(before)
+            ? Task.FromResult(result.Pdf)
+            : throw new InvalidOperationException().WithMessageKey("Pages.Error.DocumentChanged"), DocumentChangeKind.All, Modify);
+    }
+
+    private async Task FindBlankDuplicatesAsync(IPdfDocumentSession s)
+    {
+        if (_sp.GetService<IPageInspector>() is not { } inspector) return;
+        var dlg = new PageScanDialog(_loc, _dialogs);
+        if (_dialogs.ShowDialog(dlg) != true) return;
+        var bytes = s.Current.GetSharedBytes();
+        PageScanResult? found = null;
+        if (!await _dialogs.RunWithProgressAsync(T("Pages.Scan.Title"), async (p, ct) => found = await inspector.FindAsync(bytes, dlg.Options, p, ct)) || found is null) return;
+        if (found.Blank.Count + found.Duplicates.Count == 0) { _dialogs.ShowMessage(T("Pages.Scan.None"), T("Pages.Scan.Title")); return; }
+        var ctx = await ContextAsync(s);
+        var review = new PageScanResultDialog(_loc, _dialogs, _renderer, bytes, ctx.PageCount, found);
+        if (_dialogs.ShowDialog(review) != true) return;
+        if (ViewOf(s) is { } v) v.SelectedPages = Array.Empty<int>();
+        var pages = review.Pages;
+        await ExecAsync(s, "Pages.Undo.Delete", (pdf, _, ct) => _ops.DeleteAsync(pdf, pages, ct), DocumentChangeKind.PageStructure, Assemble);
     }
 
     private async Task GrayscaleAsync(IPdfDocumentSession s)

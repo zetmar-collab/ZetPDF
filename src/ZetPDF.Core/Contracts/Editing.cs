@@ -101,6 +101,8 @@ public sealed record ImageExportOptions
     public bool MultiPageTiff { get; init; }
     public string PageRange { get; init; } = string.Empty;
     public string FileNamePattern { get; init; } = "{name}_{page}";
+    /// <summary>Pytanie o istniejący plik (wołane z wątku eksportu); null = zachowaj oba pliki.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Func<string, FileConflictDecision>? OnConflict { get; init; }
 }
 
 public sealed record TextExportOptions

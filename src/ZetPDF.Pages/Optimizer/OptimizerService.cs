@@ -44,6 +44,40 @@ public sealed class OptimizerService : IOptimizerService
             return new OptimizeResult(after, before, after.LongLength, recompressed);
         }, ct);
 
+    /// <summary>Kolejne ustawienia od najlepszej jakości do najmniejszego pliku; 0 DPI = bez zmiany rozdzielczości.</summary>
+    private static readonly (int Quality, int Dpi)[] Ladder =
+        { (100, 0), (90, 300), (85, 250), (80, 200), (75, 170), (70, 150), (62, 130), (55, 110), (45, 96), (35, 84), (25, 72) };
+
+    /// <summary>Od tego stopnia drobny druk na skanach może być nieczytelny.</summary>
+    private const int ExcessiveFrom = 8;
+
+    public Task<CompressToSizeResult> CompressToSizeAsync(byte[] pdf, long targetBytes, IProgress<OperationProgress>? progress = null, CancellationToken ct = default) => Task.Run(async () =>
+    {
+        if (pdf.LongLength <= targetBytes) return new CompressToSizeResult(pdf, pdf.LongLength, pdf.LongLength, true, 100, 0, false);
+        (byte[] Pdf, int Step)? smallest = null, fits = null;
+        int tries = 0;
+        // Rozmiar maleje ze stopniem, więc najlepszą mieszczącą się jakość znajduje wyszukiwanie połówkowe (najwyżej 4 próby).
+        int low = 0, high = Ladder.Length - 1;
+        while (low <= high)
+        {
+            ct.ThrowIfCancellationRequested();
+            progress?.Report(new OperationProgress(Math.Min(0.95, tries++ / 4.0)));
+            int step = (low + high) / 2;
+            var (quality, dpi) = Ladder[step];
+            var r = await OptimizeAsync(pdf, new OptimizeOptions { RecompressImages = step > 0, JpegQuality = quality, MaxImageDpi = dpi }, null, ct).ConfigureAwait(false);
+            // Wersja, która zmieniła wygląd stron, jest odrzucana (OptimizeAsync zwraca wtedy oryginał), a mocniejsza byłaby jeszcze gorsza.
+            bool usable = r.DamagedPages.Count == 0;
+            if (usable && (smallest is null || r.SizeAfter < smallest.Value.Pdf.LongLength)) smallest = (r.Pdf, step);
+            if (usable && r.SizeAfter <= targetBytes) { fits = (r.Pdf, step); high = step - 1; }
+            else if (usable) low = step + 1;
+            else high = step - 1;
+        }
+        progress?.Report(new OperationProgress(1));
+        var best = fits ?? smallest ?? (pdf, 0);
+        var used = Ladder[best.Step];
+        return new CompressToSizeResult(best.Pdf, pdf.LongLength, best.Pdf.LongLength, fits is not null, used.Quality, used.Dpi, best.Step >= ExcessiveFrom);
+    }, ct);
+
     private static IEnumerable<(PdfDictionary Dict, PdfReference? Ref)> Images(PdfDocument doc)
     {
         foreach (var obj in doc.Internals.GetAllObjects())

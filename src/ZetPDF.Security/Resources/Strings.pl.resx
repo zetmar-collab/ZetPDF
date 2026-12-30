@@ -394,4 +394,61 @@
   <data name="Security.Sign.TargetOpen" xml:space="preserve"><value>„{0}” jest otwarty w innej karcie. Zamknij tę kartę albo wybierz inną nazwę.</value></data>
   <data name="Security.Sign.KeepsOldContent" xml:space="preserve"><value>„{0}” jest już podpisany, więc zmiany zostaną dopisane na końcu pliku. Usunięte komentarze i zastąpione wartości pól nadal można odczytać z jego podpisanej części. Kontynuować?</value></data>
   <data name="Security.Action.Redact.Data" xml:space="preserve"><value>Redakcja: części danych w pliku nie udało się sprawdzić ({0}).</value></data>
+  <data name="Security.Compare.Filter" xml:space="preserve"><value>Pokaż zmiany</value></data>
+  <data name="Security.Compare.Filter.All" xml:space="preserve"><value>Wszystkie zmiany</value></data>
+  <data name="Security.Compare.Filter.Text" xml:space="preserve"><value>Tylko tekst</value></data>
+  <data name="Security.Compare.Filter.Graphics" xml:space="preserve"><value>Tylko grafika</value></data>
+  <data name="Security.Compare.Sync" xml:space="preserve"><value>Przewijaj razem</value></data>
+  <data name="Security.Compare.ZoomIn" xml:space="preserve"><value>Powiększ</value></data>
+  <data name="Security.Compare.ZoomOut" xml:space="preserve"><value>Pomniejsz</value></data>
+  <data name="Security.Action.Scans" xml:space="preserve"><value>Uporządkuj skany</value></data>
+  <data name="Security.Action.Scans.Description" xml:space="preserve"><value>Rozpoznaje tekst, usuwa puste strony i zmniejsza plik.</value></data>
+  <data name="Security.Action.Step.CleanScan" xml:space="preserve"><value>Popraw skan</value></data>
+  <data name="Security.Action.Step.RemoveBlankPages" xml:space="preserve"><value>Usuń puste strony</value></data>
+  <data name="Security.Action.CleanScan.NoScans" xml:space="preserve"><value>W pliku nie ma zeskanowanych stron, więc poprawianie skanu niczego nie zmieniło.</value></data>
+  <data name="Security.Action.CleanScan.NoOcr" xml:space="preserve"><value>Rozpoznawanie tekstu jest niedostępne. Skan poprawiono bez niego.</value></data>
+  <data name="Security.Action.RemoveBlankPages.AllBlank" xml:space="preserve"><value>Wszystkie strony wyglądają na puste, więc żadnej nie usunięto.</value></data>
+  <data name="Security.Action.RemoveBlankPages.Removed" xml:space="preserve"><value>Usunięte strony: {0}.</value></data>
+  <data name="Security.Param.AutoRotate" xml:space="preserve"><value>Obróć strony tak, by tekst stał prosto</value></data>
+  <data name="Security.Param.RemoveEdges" xml:space="preserve"><value>Usuń czarne brzegi</value></data>
+  <data name="Security.Param.CleanBackground" xml:space="preserve"><value>Wybiel tło</value></data>
+  <data name="Security.Param.Contrast" xml:space="preserve"><value>Kontrast (0–100)</value></data>
+  <data name="Security.Param.RecognizeText" xml:space="preserve"><value>Rozpoznaj tekst (OCR)</value></data>
+  <data name="Security.Param.Tolerance" xml:space="preserve"><value>Tolerancja</value></data>
+  <data name="Security.Param.RemoveDuplicates" xml:space="preserve"><value>Usuń też powtórzone strony</value></data>
+  <data name="Security.Enum.Low" xml:space="preserve"><value>Mała</value></data>
+  <data name="Security.Enum.Medium" xml:space="preserve"><value>Średnia</value></data>
+  <data name="Security.Enum.High" xml:space="preserve"><value>Duża</value></data>
+  <data name="Security.Watch.Title" xml:space="preserve"><value>Monitorowane foldery</value></data>
+  <data name="Security.Watch.Intro" xml:space="preserve"><value>Nowe pliki PDF w tych folderach są przetwarzane automatycznie, gdy ZetPDF jest otwarty. Oryginały zostają na swoim miejscu.</value></data>
+  <data name="Security.Watch.Empty" xml:space="preserve"><value>Żaden folder nie jest monitorowany. Dodaj pierwszy.</value></data>
+  <data name="Security.Watch.Queue" xml:space="preserve"><value>Kolejka i wyniki</value></data>
+  <data name="Security.Watch.QueueEmpty" xml:space="preserve"><value>Od uruchomienia programu nic nie zostało przetworzone.</value></data>
+  <data name="Security.Watch.QueueItem" xml:space="preserve"><value>{0}  {1}: {2}</value></data>
+  <data name="Security.Watch.State.Waiting" xml:space="preserve"><value>czeka</value></data>
+  <data name="Security.Watch.State.Processing" xml:space="preserve"><value>w trakcie</value></data>
+  <data name="Security.Watch.State.Done" xml:space="preserve"><value>gotowe</value></data>
+  <data name="Security.Watch.State.Failed" xml:space="preserve"><value>nieudane</value></data>
+  <data name="Security.Watch.Item" xml:space="preserve"><value>Działanie: {0}. Wyniki: {1}</value></data>
+  <data name="Security.Watch.EnabledFor" xml:space="preserve"><value>Monitoruj folder {0}</value></data>
+  <data name="Security.Watch.ActionMissing" xml:space="preserve"><value>(działanie usunięte)</value></data>
+  <data name="Security.Watch.Edit" xml:space="preserve"><value>Zmień…</value></data>
+  <data name="Security.Watch.AddTitle" xml:space="preserve"><value>Dodaj monitorowany folder</value></data>
+  <data name="Security.Watch.EditTitle" xml:space="preserve"><value>Zmień monitorowany folder</value></data>
+  <data name="Security.Watch.Folder" xml:space="preserve"><value>Monitorowany folder</value></data>
+  <data name="Security.Watch.Action" xml:space="preserve"><value>Działanie</value></data>
+  <data name="Security.Watch.Output" xml:space="preserve"><value>Folder na wyniki</value></data>
+  <data name="Security.Watch.Suffix" xml:space="preserve"><value>Dopisek do nazwy pliku</value></data>
+  <data name="Security.Watch.IncludeExisting" xml:space="preserve"><value>Przetwórz też pliki, które już są w folderze</value></data>
+  <data name="Security.Watch.Hint" xml:space="preserve"><value>Własne działania utworzysz w Kreatorze działań. Działania, które pytają o hasło lub certyfikat, nie są tu dostępne.</value></data>
+  <data name="Security.Watch.ConfirmRemove" xml:space="preserve"><value>Przestać monitorować ten folder?
+{0}
+Pliki zostaną na swoim miejscu.</value></data>
+  <data name="Security.Watch.Error.Folder" xml:space="preserve"><value>Wybierz istniejący folder do monitorowania.</value></data>
+  <data name="Security.Watch.Error.Output" xml:space="preserve"><value>Wybierz folder na wyniki.</value></data>
+  <data name="Security.Watch.Error.Action" xml:space="preserve"><value>Wybierz działanie.</value></data>
+  <data name="Security.Watch.Error.Interactive" xml:space="preserve"><value>To działanie pyta o hasło lub certyfikat, więc nie może działać samo.</value></data>
+  <data name="Security.Watch.Error.Duplicate" xml:space="preserve"><value>Ten folder jest już monitorowany.</value></data>
+  <data name="Security.Watch.Error.Loop" xml:space="preserve"><value>Wyniki wracałyby do monitorowanego folderu i były przetwarzane w kółko. Wybierz inny folder na wyniki.</value></data>
+  <data name="Security.Watch.Error.Suffix" xml:space="preserve"><value>Dopisek do nazwy pliku zawiera niedozwolone znaki.</value></data>
 </root>

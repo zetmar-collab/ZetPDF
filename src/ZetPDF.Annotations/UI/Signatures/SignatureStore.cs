@@ -19,9 +19,7 @@ internal sealed class SignatureStore
     {
         System.IO.Directory.CreateDirectory(_dir);
         var path = Path.Combine(_dir, $"podpis-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..4]}.png");
-        var tmp = path + ".tmp";
-        File.WriteAllBytes(tmp, png);
-        File.Move(tmp, path);
+        ZetPDF.Core.Services.SafeFile.Write(path, png);
         return path;
     }
 

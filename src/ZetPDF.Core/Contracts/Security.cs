@@ -176,7 +176,7 @@ public sealed record CompareOptions
 
 public sealed record CompareResult(string NameA, string NameB, int PageCountA, int PageCountB, IReadOnlyList<(int PageA, int PageB)> PageMap, IReadOnlyList<CompareChange> Changes);
 
-public enum CompareReportFormat { Text, Html }
+public enum CompareReportFormat { Text, Html, Pdf }
 
 public interface ICompareService
 {

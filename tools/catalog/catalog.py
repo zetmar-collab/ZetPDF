@@ -44,6 +44,9 @@ cmd("File.CreateFromClipboard", EDIT, "", "", B, "E77F", "Ze schowka", "From Cli
 cmd("File.ActionWizard", SEC, "", "", B, "E945", "Kreator działań", "Action Wizard")
 cmd("File.OptimizeReduceSize", PAGES, "", "", B, "E91B", "Zmniejsz rozmiar pliku", "Reduce File Size")
 cmd("File.OptimizeAdvanced", PAGES, "", "", B, "E9F5", "Optymalizacja zaawansowana", "Advanced Optimization")
+cmd("File.CompressToSize", PAGES, "", "", B, "E73F", "Zmniejsz do rozmiaru", "Reduce to Target Size")
+cmd("File.VersionHistory", SHELL, "", "", B, "E81C", "Historia wersji", "Version History")
+cmd("File.WatchedFolders", SEC, "", "", B, "E8B7", "Monitorowane foldery", "Watched Folders")
 cmd("Edit.Undo", SHELL, "Ctrl+Z", "", B, "E7A7", "Cofnij", "Undo")
 cmd("Edit.Redo", SHELL, "Ctrl+Shift+Z;Ctrl+Y", "", B, "E7A6", "Ponów", "Redo")
 cmd("Edit.Copy", VIEWER, "Ctrl+C", "", B, "E8C8", "Kopiuj", "Copy")
@@ -262,6 +265,11 @@ cmd("File.BatchPrint", VIEWER, "", "", B, "E749", "Drukowanie wsadowe", "Batch P
 cmd("Convert.ToXlsx", EDIT, "", "", B, "E9F9", "Do Excela (XLSX)", "To Excel (XLSX)")
 cmd("Convert.ToHtml", EDIT, "", "", B, "E774", "Do HTML", "To HTML")
 cmd("Convert.ToPdfA", EDIT, "", "", B, "E8F1", "Konwertuj do PDF/A", "Convert to PDF/A")
+cmd("Convert.Profiles", EDIT, "", "", B, "E9D9", "Eksport z profilem", "Export with Profile")
+cmd("Convert.CleanScan", EDIT, "", "", B, "E8FE", "Popraw skan", "Clean Up Scan")
+cmd("Ai.Assistant", EDIT, "", "", B, "E99A", "Asystent AI", "AI Assistant")
+cmd("Pages.FindBlankDuplicates", PAGES, "", "", B, "E773", "Puste i powtórzone", "Blank and Duplicate")
+cmd("Read.ExportAudio", VIEWER, "", "", B, "E8D6", "Zapisz jako audio", "Save as Audio")
 cmd("Convert.CheckPdfA", EDIT, "", "", B, "E9D5", "Sprawdź zgodność z PDF/A", "Check PDF/A Compliance")
 cmd("Index.Manage", EDIT, "", "", B, "E713", "Zarządzaj indeksami", "Manage Indexes")
 cmd("Access.AutoTag", EDIT, "", "", B, "E8EC", "Automatyczne oznaczanie", "Auto-Tag Document")
@@ -287,11 +295,12 @@ TABS = [
         ("Home.Pages", "Strony", "Pages", ["Pages.InsertFromFile", "Pages.InsertBlank", "Nav.AddBookmark"]),
         ("Home.Recognize", "Rozpoznawanie", "Recognition", ["Ocr.QuickRecognize"]),
         ("Home.Sign", "Podpis", "Sign", ["FillSign.Open"]),
+        ("Home.Ai", "Asystent", "Assistant", ["Ai.Assistant"]),
     ]),
     ("Convert", False, "Konwertuj", "Convert", [
         ("Convert.Create", "Utwórz", "Create", ["File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard", "File.CreateFromScanner", "File.CreateFromWeb"]),
-        ("Convert.Export", "Eksport", "Export", ["Convert.ToImages", "Convert.ToText", "Convert.ToDocx", "Convert.ToXlsx", "Convert.ToHtml"]),
-        ("Convert.Ocr", "OCR", "OCR", ["Ocr.RecognizeDocument", "Ocr.RecognizeRegion", "Ocr.QuickRecognize", "Ocr.SuspectResults"]),
+        ("Convert.Export", "Eksport", "Export", ["Convert.ToImages", "Convert.ToText", "Convert.ToDocx", "Convert.ToXlsx", "Convert.ToHtml", "Convert.Profiles"]),
+        ("Convert.Ocr", "OCR", "OCR", ["Ocr.RecognizeDocument", "Ocr.RecognizeRegion", "Ocr.QuickRecognize", "Ocr.SuspectResults", "Convert.CleanScan"]),
         ("Convert.Color", "Kolor", "Color", ["Convert.Grayscale"]),
         ("Convert.Standards", "Standardy", "Standards", ["Convert.ToPdfA", "Convert.CheckPdfA"]),
     ]),
@@ -301,7 +310,7 @@ TABS = [
         ("Edit.Attachments", "Załączniki", "Attachments", ["Attach.AddFile"]),
     ]),
     ("Organize", False, "Organizuj", "Organize", [
-        ("Organize.Pages", "Strony", "Pages", ["Pages.InsertFromFile", "Pages.InsertBlank", "Pages.Delete", "Pages.Extract", "Pages.Replace", "Pages.Duplicate", "Pages.Move", "Pages.Swap", "Pages.Reverse", "Pages.Interleave"]),
+        ("Organize.Pages", "Strony", "Pages", ["Pages.InsertFromFile", "Pages.InsertBlank", "Pages.Delete", "Pages.Extract", "Pages.Replace", "Pages.Duplicate", "Pages.Move", "Pages.Swap", "Pages.Reverse", "Pages.Interleave", "Pages.FindBlankDuplicates"]),
         ("Organize.Transform", "Podział i przekształcenia", "Split & Transform", ["Pages.Split", "Pages.Merge", "Pages.RotateLeft", "Pages.RotateRight", "Pages.Rotate", "Pages.Crop", "Pages.Resize", "Pages.Flatten"]),
         ("Organize.Marks", "Oznaczenia stron", "Page Marks", ["Stamp.Watermark", "Stamp.Background", "Stamp.HeaderFooter", "Stamp.PageNumbers", "Stamp.Bates", "Pages.PageLabels"]),
     ]),
@@ -319,7 +328,7 @@ TABS = [
         ("View.Navigation", "Nawigacja", "Navigation", ["Nav.GoToPage", "Nav.FirstPage", "Nav.PreviousPage", "Nav.NextPage", "Nav.LastPage"]),
         ("View.Find", "Wyszukiwanie", "Find", ["Nav.Find", "Nav.FindNext", "Nav.FindPrevious", "Index.Search", "Index.BuildFolder", "Index.Manage"]),
         ("View.Compare", "Porównanie", "Compare", ["Compare.Start", "View.ParallelView", "View.SyncScroll"]),
-        ("View.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop"]),
+        ("View.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop", "Read.ExportAudio"]),
         ("View.Panels", "Panele", "Panels", ["View.TogglePanel", "View.PanelThumbnails", "View.PanelBookmarks", "View.PanelComments", "View.PanelAttachments", "View.PanelSignatures", "View.PanelLayers", "View.ToggleRibbon"]),
     ]),
     ("Form", False, "Formularz", "Form", [
@@ -335,7 +344,7 @@ TABS = [
     ]),
     ("Accessibility", False, "Ułatwienia dostępu", "Accessibility", [
         ("Access.Check", "Sprawdzanie", "Check", ["Access.FullCheck", "Access.Report", "Access.SetProperties", "Access.AutoTag"]),
-        ("Access.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop"]),
+        ("Access.Read", "Czytanie na głos", "Read Aloud", ["Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop", "Read.ExportAudio"]),
     ]),
     ("Help", False, "Pomoc", "Help", [
         ("Help.Main", "Pomoc", "Help", ["Help.Manual", "Help.Shortcuts", "Help.Licenses", "Help.OpenLogFolder", "Help.CheckUpdates", "Help.About"]),
@@ -351,9 +360,9 @@ TABS = [
     ]),
 ]
 # Plik (backstage) – polecenia pokazywane w menu Plik, w tej kolejności (ostatnie pliki dodaje powłoka)
-BACKSTAGE = ["File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.Close", "File.CloseAll", "File.Properties",
+BACKSTAGE = ["File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.VersionHistory", "File.Close", "File.CloseAll", "File.Properties",
              "File.Print", "File.BatchPrint", "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard",
-             "File.OptimizeReduceSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.Settings", "File.Exit"]
+             "File.OptimizeReduceSize", "File.CompressToSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.WatchedFolders", "File.Settings", "File.Exit"]
 QAT = ["File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "File.Print"]
 
 # ------------------------------------------------------------------ walidacja

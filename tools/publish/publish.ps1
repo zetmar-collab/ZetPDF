@@ -9,6 +9,7 @@ dotnet publish src\ZetPDF.App -c Release -r win-x64 --self-contained true -p:Pub
     -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 Remove-Item dist\*.lib # biblioteki importu z pakietu ONNX Runtime, niepotrzebne do działania
+& (Join-Path $PSScriptRoot 'sign.ps1') -Files (Join-Path $root 'dist\ZetPDF.exe') | Out-Null
 New-Item -ItemType Directory -Force dist\LICENSES | Out-Null
 Copy-Item src\ZetPDF.App\Licenses\*.txt dist\LICENSES\
 Copy-Item src\ZetPDF.Ocr\tessdata\LICENSE dist\LICENSES\tessdata-LICENSE.txt

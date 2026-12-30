@@ -21,6 +21,7 @@ public sealed class ActionWizard : IActionWizard
     public const string DistributeId = "builtin.distribute";
     public const string WebId = "builtin.web";
     public const string ArchiveId = "builtin.archive";
+    public const string ScansId = "builtin.scans";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -94,6 +95,16 @@ public sealed class ActionWizard : IActionWizard
                     Step(ActionStepTypes.PdfA, new PdfAStepOptions()),
                 },
             },
+            new ActionDefinition
+            {
+                Id = ScansId, Name = "Security.Action.Scans", Description = "Security.Action.Scans.Description", IsBuiltIn = true,
+                Steps = new[]
+                {
+                    Step(ActionStepTypes.Ocr, new OcrOptions()),
+                    Step(ActionStepTypes.RemoveBlankPages, new RemoveBlankPagesStepOptions()),
+                    Step(ActionStepTypes.Optimize, new OptimizeOptions()),
+                },
+            },
         };
     }
 
@@ -128,9 +139,7 @@ public sealed class ActionWizard : IActionWizard
         var safe = action with { Steps = action.Steps.Select(StripSecrets).ToArray() };
         Directory.CreateDirectory(_paths.ActionsDirectory);
         var path = FilePath(action.Id);
-        var tmp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-        await File.WriteAllTextAsync(tmp, JsonSerializer.Serialize(safe, Json), ct).ConfigureAwait(false);
-        File.Move(tmp, path, overwrite: true);
+        await ZetPDF.Core.Services.SafeFile.WriteAsync(path, JsonSerializer.SerializeToUtf8Bytes(safe, Json), ct: ct).ConfigureAwait(false);
     }
 
     /// <summary>Hasła kroku „Szyfruj” nigdy nie trafiają na dysk.</summary>
@@ -167,11 +176,13 @@ public sealed class ActionWizard : IActionWizard
         ArgumentNullException.ThrowIfNull(options);
         Directory.CreateDirectory(options.OutputDirectory);
         var results = new List<ActionFileResult>();
-        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        inputFiles = inputFiles.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // Wszystkie ścieżki wynikowe znane przed pierwszym zapisem: wynik jednego pliku nie może trafić na plik, który czeka w kolejce.
+        var outputs = PlanOutputs(inputFiles, options);
         for (int i = 0; i < inputFiles.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var input = Path.GetFullPath(inputFiles[i]);
+            var input = inputFiles[i];
             var name = Path.GetFileName(input);
             progress?.Report(new OperationProgress((double)i / Math.Max(1, inputFiles.Count), name, i + 1, inputFiles.Count));
             try
@@ -206,6 +217,20 @@ public sealed class ActionWizard : IActionWizard
                         if (optimized.DamagedPages.Count > 0)
                             warning = Join(warning, string.Format(Culture, Txt("Security.Action.Optimize.Reverted"), string.Join(", ", optimized.DamagedPages.Take(20).Select(p => p + 1))));
                     }
+                    else if (step.StepType == ActionStepTypes.CleanScan)
+                    {
+                        var o = ReadOptions<ScanCleanupOptions>(step) with { Pages = null };
+                        var cleaned = await Require<IScanCleanupService>().CleanAsync(bytes, o, stepProgress, ct).ConfigureAwait(false);
+                        bytes = cleaned.Pdf;
+                        if (cleaned.CleanedPages.Count == 0) warning = Join(warning, Txt("Security.Action.CleanScan.NoScans"));
+                        else if (o.RecognizeText && !cleaned.TextRecognized) warning = Join(warning, Txt("Security.Action.CleanScan.NoOcr"));
+                    }
+                    else if (step.StepType == ActionStepTypes.RemoveBlankPages)
+                    {
+                        var (kept, note) = await RemoveBlankPagesAsync(step, bytes, stepProgress, ct).ConfigureAwait(false);
+                        bytes = kept;
+                        warning = Join(warning, note);
+                    }
                     else if (step.StepType == ActionStepTypes.Sign)
                     {
                         if (options.Signature is not { } request) throw new ActionStepException(Txt("Security.Action.Error.NoCertificate"));
@@ -216,7 +241,9 @@ public sealed class ActionWizard : IActionWizard
                     else bytes = await ApplyStepAsync(step, bytes, Path.GetFileNameWithoutExtension(input), stepProgress, ct).ConfigureAwait(false);
                     s++;
                 }
-                var output = ResolveOutput(input, options, reserved);
+                var output = outputs[i];
+                // Plik mógł się pojawić w trakcie długiego przebiegu: bez zgody na nadpisywanie dostaje kolejną wolną nazwę.
+                if (!options.OverwriteExisting && File.Exists(output)) output = ResolveOutput(input, options, new HashSet<string>(outputs.Concat(inputFiles), StringComparer.OrdinalIgnoreCase));
                 await WriteSafeAsync(output, bytes, ct).ConfigureAwait(false);
                 results.Add(new ActionFileResult(input, output, true, null, warning));
             }
@@ -247,6 +274,18 @@ public sealed class ActionWizard : IActionWizard
             PdfANotConverted.RemovesContent => "Security.Action.PdfA.RemovesContent",
             _ => "Security.Action.PdfA.RulesFailing",
         }));
+    }
+
+    private async Task<(byte[] Pdf, string? Warning)> RemoveBlankPagesAsync(ActionStep step, byte[] pdf, IProgress<OperationProgress>? progress, CancellationToken ct)
+    {
+        var o = ReadOptions<RemoveBlankPagesStepOptions>(step);
+        var found = await Require<IPageInspector>().FindAsync(pdf, new PageScanOptions { FindBlank = true, FindDuplicates = o.RemoveDuplicates, Tolerance = o.Tolerance }, progress, ct).ConfigureAwait(false);
+        var remove = found.Blank.Concat(found.Duplicates.Select(d => d.Page)).Distinct().OrderBy(p => p).ToList();
+        if (remove.Count == 0) return (pdf, null);
+        if (remove.Count >= PdfSharpEdit.Read(pdf, d => d.PageCount)) return (pdf, Txt("Security.Action.RemoveBlankPages.AllBlank"));
+        // Usunięte strony są wymienione w raporcie, żeby dało się je sprawdzić w oryginale.
+        return (await Require<IPageOperations>().DeleteAsync(pdf, remove, ct).ConfigureAwait(false),
+            string.Format(Culture, Txt("Security.Action.RemoveBlankPages.Removed"), string.Join(", ", remove.Select(p => p + 1))));
     }
 
     private static string? Join(string? a, string? b) => a is null ? b : b is null ? a : a + " " + b;
@@ -280,6 +319,26 @@ public sealed class ActionWizard : IActionWizard
         return (result, warning);
     }
 
+    /// <summary>
+    /// Ścieżki wyników dla całej listy. Każdy plik wejściowy jest zarezerwowany: zgoda na nadpisywanie pozwala zastąpić
+    /// własny oryginał i obce pliki w folderze, ale nigdy inny dokument z tej samej listy.
+    /// </summary>
+    internal static IReadOnlyList<string> PlanOutputs(IReadOnlyList<string> inputs, ActionRunOptions options)
+    {
+        var produced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var plan = new List<string>(inputs.Count);
+        foreach (var input in inputs)
+        {
+            var reserved = new HashSet<string>(inputs, StringComparer.OrdinalIgnoreCase);
+            reserved.Remove(input);
+            reserved.UnionWith(produced);
+            var output = ResolveOutput(input, options, reserved);
+            produced.Add(output);
+            plan.Add(output);
+        }
+        return plan;
+    }
+
     /// <summary>Ścieżka wyniku: folder wyjściowy + nazwa + przyrostek; nigdy oryginał (chyba że zgoda) ani istniejący plik.</summary>
     internal static string ResolveOutput(string input, ActionRunOptions options, HashSet<string> reserved)
     {
@@ -293,18 +352,7 @@ public sealed class ActionWizard : IActionWizard
         return candidate;
     }
 
-    private async Task WriteSafeAsync(string path, byte[] data, CancellationToken ct)
-    {
-        var files = _services.GetService<IFileService>();
-        if (files is not null)
-        {
-            await files.WriteAllBytesSafeAsync(path, data, keepBackup: false, ct).ConfigureAwait(false);
-            return;
-        }
-        var tmp = Path.Combine(Path.GetDirectoryName(path)!, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp");
-        await File.WriteAllBytesAsync(tmp, data, ct).ConfigureAwait(false);
-        File.Move(tmp, path, overwrite: true);
-    }
+    private static Task WriteSafeAsync(string path, byte[] data, CancellationToken ct) => ZetPDF.Core.Services.SafeFile.WriteAsync(path, data, ct: ct);
 
     private T Require<T>() where T : class =>
         _services.GetService<T>() ?? throw new ActionStepException(Txt("Security.Action.Error.NotAvailable"));

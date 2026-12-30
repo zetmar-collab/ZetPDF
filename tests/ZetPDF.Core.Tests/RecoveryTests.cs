@@ -68,7 +68,7 @@ public class RecoveryTests : IDisposable
 
         Assert.Equal(pdf, store.ReadPdf(info.Id));
         var files = Files();
-        Assert.Equal(2, files.Length);
+        Assert.Single(files);
         foreach (var file in files)
         {
             var raw = File.ReadAllBytes(file);
@@ -157,7 +157,7 @@ public class RecoveryTests : IDisposable
         var own = DeadInfo() with { Id = RecoveryStore.NewId() };
         store.Write(own, SamplePdfFactory.Text(1));
         store.DeleteOwn();
-        Assert.Equal(2, Files().Length);
+        Assert.Single(Files());
         Assert.All(Files(), f => Assert.Contains(dead.Id, f));
     }
 
@@ -195,8 +195,7 @@ public class RecoveryTests : IDisposable
 
             await session.ExecuteAsync(AddPage());
             await auto.SaveNowAsync();
-            var info = Assert.Single(Files(), f => f.EndsWith(".info", StringComparison.Ordinal));
-            Assert.Equal(2, Files().Length);
+            var info = Assert.Single(Files());
             var id = Path.GetFileNameWithoutExtension(info);
             Assert.Equal(session.Current.GetBytes(), auto.Store.ReadPdf(id));
 
@@ -217,7 +216,7 @@ public class RecoveryTests : IDisposable
             await auto.SaveNowAsync();
             await session.ExecuteAsync(AddPage());
             await auto.SaveNowAsync();
-            Assert.Equal(2, Files().Length);
+            Assert.Single(Files());
             var id = Path.GetFileNameWithoutExtension(Files()[0]);
             Assert.Equal(session.Current.GetBytes(), auto.Store.ReadPdf(id));
             auto.Stop(deleteFiles: true);
@@ -257,7 +256,7 @@ public class RecoveryTests : IDisposable
             await session.ExecuteAsync(AddPage());
             await auto.SaveNowAsync();
             auto.Stop(deleteFiles: false);
-            Assert.Equal(2, Files().Length);
+            Assert.Single(Files());
             var expected = session.Current.GetBytes();
             var id = Path.GetFileNameWithoutExtension(Files()[0]);
             manager.Close(session);
@@ -300,6 +299,103 @@ public class RecoveryTests : IDisposable
         Assert.True(s.AutoSaveEnabled);
         Assert.Equal(5, s.AutoSaveMinutes);
         Assert.EndsWith(Path.Combine("Local", "recovery"), _home.Paths.RecoveryDirectory, StringComparison.Ordinal);
+    }
+
+    // ------------------------------------------------------------------ jeden kontener, poprzednia kopia, zamknięcie w trakcie
+
+    [Fact]
+    public void Content_and_description_are_published_in_one_file()
+    {
+        var store = Store();
+        var info = DeadInfo(@"C:\a\b.pdf", isProtected: true);
+        store.Write(info, SamplePdfFactory.Text(1));
+        var file = Assert.Single(Files()); // jeden plik = jedna podmiana, więc treść i opis nie mogą się rozjechać
+        Assert.EndsWith(".recovery", file, StringComparison.Ordinal);
+        Assert.True(Assert.Single(store.FindAbandoned()).IsProtected);
+    }
+
+    [Fact]
+    public void Damaged_newest_copy_falls_back_to_previous_complete_copy()
+    {
+        var store = Store();
+        var info = DeadInfo(@"C:\a\b.pdf", isProtected: true);
+        var older = SamplePdfFactory.Text(1);
+        store.Write(info, older);
+        // awaria w trakcie podmiany: poprzednia kopia odłożona, nowa urwana w połowie
+        var main = Assert.Single(Files());
+        var previous = main + ".previous";
+        File.Copy(main, previous);
+        File.WriteAllBytes(main, File.ReadAllBytes(main)[..200]);
+
+        var found = Assert.Single(store.FindAbandoned());
+        Assert.True(found.IsProtected);
+        Assert.Equal(older, store.ReadPdf(found.Id));
+        store.Delete(found.Id);
+        Assert.Empty(Files());
+    }
+
+    [Fact]
+    public void Copies_written_by_older_version_as_two_files_are_still_recovered()
+    {
+        var store = Store();
+        var info = DeadInfo(@"C:\a\b.pdf");
+        var pdf = SamplePdfFactory.Text(2);
+        Directory.CreateDirectory(_home.Paths.RecoveryDirectory);
+        var options = new System.Text.Json.JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+        File.WriteAllBytes(Path.Combine(_home.Paths.RecoveryDirectory, info.Id + ".recovery"), ProtectedData.Protect(pdf, "ZetPDF.Recovery.Pdf.1"u8.ToArray(), DataProtectionScope.CurrentUser));
+        File.WriteAllBytes(Path.Combine(_home.Paths.RecoveryDirectory, info.Id + ".info"), ProtectedData.Protect(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(info, options), "ZetPDF.Recovery.Info.1"u8.ToArray(), DataProtectionScope.CurrentUser));
+
+        Assert.Equal(info.Id, Assert.Single(store.FindAbandoned()).Id);
+        Assert.Equal(pdf, store.ReadPdf(info.Id));
+        store.Delete(info.Id);
+        Assert.Empty(Files());
+    }
+
+    [Fact]
+    public async Task Document_closed_while_another_is_being_autosaved_gets_no_copy()
+    {
+        var (sp, manager, auto, first, _) = await OpenAsync(SamplePdfFactory.Text(1));
+        using (sp)
+        {
+            auto.Start();
+            await first.ExecuteAsync(AddPage());
+            var second = await manager.CreateNewAsync(SamplePdfFactory.Text(2), "drugi.pdf");
+            // Zamknięcie dokładnie między kopią pierwszego a drugiego: pierwszy odczyt stanu drugiego dokumentu jest już po zamknięciu.
+            var pass = auto.SaveNowAsync();
+            manager.Close(second);
+            await pass;
+            Assert.Single(Files());
+            auto.Stop(deleteFiles: true);
+            Assert.Empty(Files());
+        }
+    }
+
+    [Fact]
+    public async Task Autosave_status_reports_last_success_and_failure()
+    {
+        var (sp, _, auto, session, _) = await OpenAsync(SamplePdfFactory.Text(1));
+        using (sp)
+        {
+            int changes = 0;
+            auto.StatusChanged += (_, _) => changes++;
+            auto.Start();
+            Assert.Null(auto.LastSuccess);
+            await session.ExecuteAsync(AddPage());
+            await auto.SaveNowAsync();
+            Assert.NotNull(auto.LastSuccess);
+            Assert.False(auto.LastFailed);
+            Assert.True(changes > 0);
+
+            // folder odzyskiwania zajęty przez plik o tej samej nazwie = zapis niemożliwy
+            auto.Store.DeleteOwn();
+            Directory.Delete(_home.Paths.RecoveryDirectory, true);
+            File.WriteAllText(_home.Paths.RecoveryDirectory, "x");
+            await session.ExecuteAsync(AddPage());
+            await auto.SaveNowAsync();
+            Assert.True(auto.LastFailed);
+            Assert.NotNull(auto.LastSuccess); // czas ostatniej dobrej kopii zostaje
+            auto.Stop(deleteFiles: false);
+        }
     }
 
     // ------------------------------------------------------------------ odzyskiwanie: ostrzeżenia i ochrona
@@ -349,7 +445,8 @@ public class RecoveryTests : IDisposable
             Assert.NotNull(encryption);
 
             var id = Path.GetFileNameWithoutExtension(Files()[0]);
-            var infoBlob = File.ReadAllBytes(Path.Combine(_home.Paths.RecoveryDirectory, id + ".info"));
+            var container = File.ReadAllBytes(Path.Combine(_home.Paths.RecoveryDirectory, id + ".recovery"));
+            var infoBlob = container.AsSpan(20, BitConverter.ToInt32(container, 8)).ToArray(); // nagłówek 20 B, potem opis
             // odszyfrowany opis też nie zawiera haseł
             var json = Encoding.UTF8.GetString(ProtectedData.Unprotect(infoBlob, "ZetPDF.Recovery.Info.1"u8.ToArray(), DataProtectionScope.CurrentUser));
             Assert.DoesNotContain(SamplePdfFactory.OwnerPassword, json);

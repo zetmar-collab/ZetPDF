@@ -195,6 +195,24 @@ public class WebToPdfTests
         Assert.Equal(WebSourceError.None, WebSourceValidator.Validate(new Uri(file).AbsoluteUri, out _));
     }
 
+    /// <summary>Proces, którego rodzic zniknął między sprawdzeniami listy, też musi się skończyć: inaczej trzyma pliki profilu.</summary>
+    [Fact]
+    public async Task Runner_ends_orphaned_grandchildren()
+    {
+        var dir = TestPaths.NewDirectory();
+        File.WriteAllText(Path.Combine(dir, "a.cmd"), "@start \"\" /b cmd /c .\\b.cmd\r\n");
+        File.WriteAllText(Path.Combine(dir, "b.cmd"), "@start \"\" /b cmd /c .\\c.cmd\r\n");
+        File.WriteAllText(Path.Combine(dir, "c.cmd"), "@echo ok > started.txt\r\n@ping -n 40 127.0.0.1 > lock.txt\r\n");
+        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = dir };
+        foreach (var a in new[] { "/c", ".\\a.cmd" }) start.ArgumentList.Add(a);
+        var file = Path.Combine(dir, "lock.txt");
+        await new SystemProcessRunner().RunAsync(start, TimeSpan.FromSeconds(30), default, () => File.Exists(file));
+        Assert.True(File.Exists(Path.Combine(dir, "started.txt")), "Łańcuch procesów nie wystartował.");
+        await Task.Delay(1000); // bez poprawki osierocony proces trzyma teraz plik
+        File.Delete(file);
+        Assert.False(File.Exists(file));
+    }
+
     [EdgeFact]
     public async Task Local_html_with_polish_characters_becomes_pdf_through_real_edge()
     {

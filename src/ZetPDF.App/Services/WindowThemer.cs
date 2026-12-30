@@ -70,6 +70,58 @@ public static class WindowThemer
             w.SetResourceReference(FrameworkElement.StyleProperty, typeof(Window));
         if (w.Icon is null && AppIcon is { } icon) w.Icon = icon;
         ApplyTitleBar(w, _dark);
+        if (w is not Fluent.RibbonWindow && WorkArea(w) is { } area) FitToWorkArea(w, area);
+    }
+
+    /// <summary>
+    /// Przy skalowaniu ekranu 150–200% wysokie okno wystawałoby poza ekran razem z przyciskami. Okno o zmiennym rozmiarze jest zmniejszane,
+    /// a gdy to nie wystarcza (stały rozmiar albo większe minimum), pomniejszana jest też jego treść. <paramref name="area"/>: obszar
+    /// roboczy monitora w jednostkach WPF.
+    /// </summary>
+    internal static void FitToWorkArea(Window w, Rect area)
+    {
+        if (w.WindowState != WindowState.Normal || w.ActualWidth <= 0 || w.ActualHeight <= 0 || (w.ActualWidth <= area.Width && w.ActualHeight <= area.Height)) return;
+        bool resizable = w.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip && w.SizeToContent == SizeToContent.Manual;
+        double needWidth = resizable ? Math.Max(w.MinWidth, Math.Min(w.ActualWidth, area.Width)) : w.ActualWidth;
+        double needHeight = resizable ? Math.Max(w.MinHeight, Math.Min(w.ActualHeight, area.Height)) : w.ActualHeight;
+        double scale = Math.Min(1, Math.Min(area.Width / needWidth, area.Height / needHeight));
+        w.MinWidth = Math.Min(w.MinWidth, area.Width);
+        w.MinHeight = Math.Min(w.MinHeight, area.Height);
+        if (scale < 1 && w.Content is FrameworkElement content && content.LayoutTransform.Value.IsIdentity)
+            content.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
+        if (w.SizeToContent == SizeToContent.Manual || resizable)
+        {
+            w.Width = Math.Min(area.Width, needWidth);
+            w.Height = Math.Min(area.Height, needHeight);
+        }
+        w.MaxWidth = Math.Min(w.MaxWidth, area.Width);
+        w.MaxHeight = Math.Min(w.MaxHeight, area.Height);
+        w.UpdateLayout();
+        w.Left = Math.Clamp(w.Left, area.Left, Math.Max(area.Left, area.Right - w.ActualWidth));
+        w.Top = Math.Clamp(w.Top, area.Top, Math.Max(area.Top, area.Bottom - w.ActualHeight));
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public NativeRect Monitor, Work; public int Flags; }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    private static Rect? WorkArea(Window w)
+    {
+        const int Nearest = 2;
+        var hwnd = new WindowInteropHelper(w).Handle;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (hwnd == IntPtr.Zero || !GetMonitorInfo(MonitorFromWindow(hwnd, Nearest), ref info)) return null;
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(w);
+        return new Rect(info.Work.Left / dpi.DpiScaleX, info.Work.Top / dpi.DpiScaleY, (info.Work.Right - info.Work.Left) / dpi.DpiScaleX, (info.Work.Bottom - info.Work.Top) / dpi.DpiScaleY);
     }
 
     private static void ApplyTitleBar(Window w, bool dark)

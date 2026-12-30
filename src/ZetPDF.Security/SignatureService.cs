@@ -181,9 +181,7 @@ public sealed class SignatureService : ISignatureService
             var baseName = string.Concat(request.Name.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
             var path = Path.Combine(_paths.DigitalIdsDirectory, baseName + ".pfx");
             for (int i = 2; File.Exists(path); i++) path = Path.Combine(_paths.DigitalIdsDirectory, $"{baseName} ({i}).pfx");
-            var tmp = path + ".tmp";
-            File.WriteAllBytes(tmp, pfx);
-            File.Move(tmp, path);
+            ZetPDF.Core.Services.SafeFile.Write(path, pfx);
             return path;
         }, ct);
     }

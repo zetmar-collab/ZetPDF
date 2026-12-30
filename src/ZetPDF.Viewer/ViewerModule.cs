@@ -41,6 +41,8 @@ public sealed class ViewerModule : IFeatureModule
         services.AddSingleton(sp => new BatchPrintService(sp.GetRequiredService<IPdfRenderer>()));
         services.AddSingleton<ISpeechEngineFactory, SpeechEngineFactory>();
         services.AddSingleton<ReadAloudService>();
+        services.AddSingleton<ReadAloud.Export.ISpeechRecorderFactory, ReadAloud.Export.SpeechRecorderFactory>();
+        services.AddSingleton<ReadAloud.Export.AudioExportService>();
         services.AddSingleton<ParallelViewController>();
     }
 
@@ -275,6 +277,7 @@ internal sealed class ViewerCommands
         Cmd(CommandIds.Read.FromPage, v => _ = ReadSafe(read, v, true));
         _registry.Register(CommandIds.Read.Pause, new RelayCommandLite(read.TogglePause, () => read.State != ReadAloudState.Stopped));
         _registry.Register(CommandIds.Read.Stop, new RelayCommandLite(read.Stop, () => read.IsActive || read.State != ReadAloudState.Stopped));
+        _registry.Register(CommandIds.Read.ExportAudio, new ActiveDocumentCommand(_documents, Dialogs, s => ExportAudioAsync(read, s), DocumentPermissions.CopyContent));
         read.StateChanged += (_, _) =>
         {
             activate.RaiseIsCheckedChanged();
@@ -283,6 +286,35 @@ internal sealed class ViewerCommands
             else if (_readPanel is { } p) { _readPanel = null; p.Close(); }
             if (read.State == ReadAloudState.Stopped && read.IsActive) Shell?.SetStatus(null);
         };
+    }
+
+    private async Task ExportAudioAsync(ReadAloudService read, IPdfDocumentSession session)
+    {
+        if (Dialogs is not { } dialogs) return;
+        var service = _services.GetRequiredService<ReadAloud.Export.AudioExportService>();
+        var voices = await Task.Run(() => service.Voices);
+        if (voices.Count == 0) { dialogs.ShowMessage(_loc["Viewer.Read.Unavailable"], _loc["Viewer.Audio.Title"], MessageSeverity.Warning); return; }
+        read.Stop();
+        var pdf = session.Current.GetSharedBytes();
+        int count;
+        bool bookmarks;
+        using (var doc = await _services.GetRequiredService<IPdfRenderer>().OpenAsync(pdf))
+        {
+            count = doc.PageCount;
+            bookmarks = (await doc.GetBookmarksAsync()).Count > 0;
+        }
+        var voice = ReadAloudService.ChooseVoice(voices, read.Settings.Voice, await read.DocumentLanguageAsync(session), _loc.CurrentCulture).Voice;
+        var dlg = new AudioExportDialog(_loc, voices, voice, read.Settings.Rate, count, bookmarks, await Task.Run(ReadAloud.Export.Mp3Encoder.IsAvailable));
+        if (ShowDialog(dlg) != true || dlg.Options is not { } options) return;
+        if (dialogs.SelectFolder(_loc["Viewer.Audio.Folder"], session.FilePath is { } fp ? Path.GetDirectoryName(fp) : null) is not { } folder) return;
+        var name = Path.GetFileNameWithoutExtension(session.FilePath ?? session.DisplayName);
+        ReadAloud.Export.AudioExportResult? result = null;
+        if (!await dialogs.RunWithProgressAsync(_loc["Viewer.Audio.Progress"], async (p, ct) => result = await service.ExportAsync(pdf, options, folder, name, p, ct)) || result is null)
+        {
+            dialogs.ShowMessage(_loc["Viewer.Audio.Interrupted"], _loc["Viewer.Audio.Title"]);
+            return;
+        }
+        dialogs.ShowMessage(_loc.Format("Viewer.Audio.Done", result.Files.Count, result.Duration.ToString(@"h\:mm\:ss"), folder), _loc["Viewer.Audio.Title"]);
     }
 
     private void ShowReadPanel(ReadAloudService read)

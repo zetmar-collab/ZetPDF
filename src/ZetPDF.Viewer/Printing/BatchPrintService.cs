@@ -41,7 +41,7 @@ public sealed class BatchPrintService
             entries.Add(entry);
             progress?.Report(OperationProgress.Of(i, files.Count, Path.GetFileName(files[i])));
             byte[] bytes;
-            try { bytes = await File.ReadAllBytesAsync(files[i], ct).ConfigureAwait(false); }
+            try { bytes = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(files[i], ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 entry.Status = BatchPrintStatus.SkippedUnreadable;
@@ -82,7 +82,7 @@ public sealed class BatchPrintService
         foreach (var entry in entries.Where(e => e.NeedsPassword && e.Status == BatchPrintStatus.Pending))
         {
             byte[] bytes;
-            try { bytes = await File.ReadAllBytesAsync(entry.Path, ct); }
+            try { bytes = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(entry.Path, ct); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 entry.Status = BatchPrintStatus.SkippedUnreadable;
@@ -125,7 +125,7 @@ public sealed class BatchPrintService
                 progress.Report(new OperationProgress((index + (p.Fraction ?? 0)) / toPrint.Count, name, index, toPrint.Count)));
             try
             {
-                var bytes = await File.ReadAllBytesAsync(entry.Path, ct).ConfigureAwait(false);
+                var bytes = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(entry.Path, ct).ConfigureAwait(false);
                 await ZetPDF.Core.Documents.PdfFileProbes.EnsureSafeAsync(bytes, entry.Password, ct).ConfigureAwait(false);
                 using var doc = await _renderer.OpenAsync(bytes, entry.Password, ct).ConfigureAwait(false);
                 await target(doc, options, entry.Path, inner, ct).ConfigureAwait(false);

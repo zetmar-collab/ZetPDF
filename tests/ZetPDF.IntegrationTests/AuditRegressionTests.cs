@@ -241,7 +241,7 @@ public class AuditRegressionTests
     public void Recovery_copy_is_replaced_by_new_copy_when_autosave_is_on() => Sta.Run(() => RecoverScenario(true, (_, _, _, info, dir) =>
     {
         Assert.False(HasCopy(dir, info.Id));
-        Assert.Single(Directory.GetFiles(dir, "*.info"));
+        Assert.Single(Directory.GetFiles(dir, "*.recovery"));
         return Task.CompletedTask;
     }));
 

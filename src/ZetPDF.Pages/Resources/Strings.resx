@@ -305,4 +305,40 @@ external links: {5}</value></data>
   <data name="Pages.Error.InvalidOrder" xml:space="preserve"><value>Invalid page order.</value></data>
   <data name="Pages.Error.NoSources" xml:space="preserve"><value>No files were selected for merging.</value></data>
   <data name="Pages.Optimize.Reverted" xml:space="preserve"><value>Optimization was undone: these pages would have looked different: {0}. The document was not changed.</value></data>
+  <data name="Pages.Compress.Title" xml:space="preserve"><value>Reduce to a target size</value></data>
+  <data name="Pages.Compress.Current" xml:space="preserve"><value>Current size: {0}</value></data>
+  <data name="Pages.Compress.Preset" xml:space="preserve"><value>Up to {0} MB</value></data>
+  <data name="Pages.Compress.Custom" xml:space="preserve"><value>Custom:</value></data>
+  <data name="Pages.Compress.Unit" xml:space="preserve"><value>MB</value></data>
+  <data name="Pages.Compress.Hint" xml:space="preserve"><value>The program picks the best image quality that fits. You will see the result before the document changes.</value></data>
+  <data name="Pages.Compress.Calculate" xml:space="preserve"><value>Show the result</value></data>
+  <data name="Pages.Compress.Preview" xml:space="preserve"><value>Quality preview</value></data>
+  <data name="Pages.Compress.Summary" xml:space="preserve"><value>Before: {0}, after: {1}. Image quality {2}%, resolution up to {3} DPI (0 = unchanged).</value></data>
+  <data name="Pages.Compress.NotReached" xml:space="preserve"><value>The chosen size cannot be reached. This is the smallest file that still looks like the original.</value></data>
+  <data name="Pages.Compress.Loss" xml:space="preserve"><value>High quality loss: small print and image details may be unreadable. Check the pages below before you apply the change.</value></data>
+  <data name="Pages.Compress.Before" xml:space="preserve"><value>Before</value></data>
+  <data name="Pages.Compress.After" xml:space="preserve"><value>After</value></data>
+  <data name="Pages.Compress.Page" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Pages.Compress.PreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="Pages.Compress.NextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="Pages.Compress.NoPreview" xml:space="preserve"><value>The preview could not be shown.</value></data>
+  <data name="Pages.Compress.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Pages.Compress.AlreadyFits" xml:space="preserve"><value>The document already fits the chosen size ({0}).</value></data>
+  <data name="Pages.Compress.CannotReduce" xml:space="preserve"><value>This document cannot be made smaller without damaging its look.</value></data>
+  <data name="Pages.Error.DocumentChanged" xml:space="preserve"><value>The document changed in the meantime. Run the command again.</value></data>
+  <data name="Pages.Scan.Title" xml:space="preserve"><value>Blank and duplicate pages</value></data>
+  <data name="Pages.Scan.Blank" xml:space="preserve"><value>Find blank pages</value></data>
+  <data name="Pages.Scan.Duplicates" xml:space="preserve"><value>Find duplicate pages</value></data>
+  <data name="Pages.Scan.Tolerance" xml:space="preserve"><value>Tolerance:</value></data>
+  <data name="Pages.Scan.Tolerance.Low" xml:space="preserve"><value>Low: perfectly blank or identical</value></data>
+  <data name="Pages.Scan.Tolerance.Medium" xml:space="preserve"><value>Medium: ignore specks on scans</value></data>
+  <data name="Pages.Scan.Tolerance.High" xml:space="preserve"><value>High: also faint marks and re-scans</value></data>
+  <data name="Pages.Scan.Hint" xml:space="preserve"><value>Nothing is deleted without your approval.</value></data>
+  <data name="Pages.Scan.Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Pages.Scan.NothingSelected" xml:space="preserve"><value>Select at least one item.</value></data>
+  <data name="Pages.Scan.Review" xml:space="preserve"><value>Check the pages found. Only the selected ones will be deleted.</value></data>
+  <data name="Pages.Scan.BlankItem" xml:space="preserve"><value>Page {0}: blank</value></data>
+  <data name="Pages.Scan.DuplicateItem" xml:space="preserve"><value>Page {0}: same as page {1}</value></data>
+  <data name="Pages.Scan.Delete" xml:space="preserve"><value>Delete selected</value></data>
+  <data name="Pages.Scan.None" xml:space="preserve"><value>No blank or duplicate pages found.</value></data>
 </root>

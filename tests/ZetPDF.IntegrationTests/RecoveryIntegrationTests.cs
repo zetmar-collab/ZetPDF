@@ -27,7 +27,7 @@ public class RecoveryIntegrationTests
         auto.Stop(deleteFiles: false);
 
         var dir = host.Get<IAppPaths>().RecoveryDirectory;
-        var id = Path.GetFileNameWithoutExtension(Assert.Single(Directory.GetFiles(dir, "*.info")));
+        var id = Path.GetFileNameWithoutExtension(Assert.Single(Directory.GetFiles(dir, "*.recovery")));
         foreach (var file in Directory.GetFiles(dir))
         {
             var raw = await File.ReadAllBytesAsync(file);
@@ -36,7 +36,7 @@ public class RecoveryIntegrationTests
         }
         var bytes = auto.Store.ReadPdf(id);
         manager.Close(session); // bez Stop: autozapis odłączony, kopia została jak po awarii
-        Assert.True(File.Exists(Path.Combine(dir, id + ".info")));
+        Assert.True(File.Exists(Path.Combine(dir, id + ".recovery")));
 
         host.Dialogs.Passwords.Enqueue("złe hasło");
         host.Dialogs.Passwords.Enqueue(SamplePdfFactory.UserPassword);

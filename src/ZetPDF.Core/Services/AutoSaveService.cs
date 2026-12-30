@@ -31,6 +31,7 @@ public sealed class AutoSaveService
     private readonly Dictionary<IPdfDocumentSession, string> _recoveredFrom = new();
     private DispatcherTimer? _timer;
     private bool _started, _running;
+    private int _stops;
 
     public AutoSaveService(IDocumentManager documents, IAppPaths paths, ISettingsService settings, ILogger<AutoSaveService> log)
     {
@@ -41,6 +42,22 @@ public sealed class AutoSaveService
     }
 
     public RecoveryStore Store { get; }
+
+    /// <summary>Czas ostatniej udanej kopii (czas lokalny); null, gdy w tej sesji programu żadnej jeszcze nie było.</summary>
+    public DateTime? LastSuccess { get; private set; }
+
+    /// <summary>Ostatnia próba zapisania kopii się nie powiodła. Wraca do false po udanym zapisie.</summary>
+    public bool LastFailed { get; private set; }
+
+    /// <summary>Zmiana <see cref="LastSuccess"/> lub <see cref="LastFailed"/> (wątek UI).</summary>
+    public event EventHandler? StatusChanged;
+
+    private void Report(bool success)
+    {
+        LastFailed = !success;
+        if (success) LastSuccess = DateTime.Now;
+        StatusChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Uruchamia śledzenie i zegar (wątek UI). Tryby diagnostyczne tego nie wołają.</summary>
     public void Start()
@@ -67,6 +84,7 @@ public sealed class AutoSaveService
             _timer?.Stop();
             _timer = null;
         }
+        _stops++; // trwający przebieg nie zacznie już kolejnego dokumentu
         if (!deleteFiles) return;
         foreach (var t in _tracked.Values) t.Cancelled = true;
         _tracked.Clear();
@@ -94,11 +112,15 @@ public sealed class AutoSaveService
     {
         if (_running || !_settings.Current.AutoSaveEnabled) return;
         _running = true;
+        int stops = _stops;
         try
         {
             foreach (var session in _documents.Documents.ToArray())
             {
                 ct.ThrowIfCancellationRequested();
+                if (_stops != stops) return;
+                // Lista powstała przed zapisem poprzednich dokumentów: ten mógł zostać w tym czasie zamknięty, a jego zmiany odrzucone.
+                if (!_documents.Documents.Contains(session)) continue;
                 await SaveOneAsync(session, ct);
             }
         }
@@ -148,6 +170,7 @@ public sealed class AutoSaveService
                 tracked.Version = snapshot.Version;
                 tracked.Path = path;
                 ReleaseRecovered(session);
+                Report(success: true);
             }
         }
         catch (OperationCanceledException) { throw; }
@@ -155,6 +178,7 @@ public sealed class AutoSaveService
         {
             // Bez okien: autozapis działa w tle, następny przebieg spróbuje ponownie (np. po zwolnieniu miejsca na dysku).
             _log.LogWarning(ex, "Autosave failed for {Id}", tracked.Id);
+            Report(success: false);
         }
     }
 

@@ -12,6 +12,7 @@ using ZetPDF.Editing.Imaging;
 using ZetPDF.Editing.Text;
 using ZetPDF.Ocr.Pdf;
 using ZetPDF.Core.Localization;
+using ZetPDF.Core.Services;
 
 namespace ZetPDF.Editing;
 
@@ -45,7 +46,7 @@ public sealed class ConversionService : IConversionService
             {
                 ct.ThrowIfCancellationRequested();
                 progress?.Report(OperationProgress.Of(i, imagePaths.Count, Path.GetFileName(imagePaths[i])));
-                foreach (var frame in ImageCodec.PrepareFrames(File.ReadAllBytes(imagePaths[i]))) AddImagePage(doc, frame, options);
+                foreach (var frame in ImageCodec.PrepareFrames(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(imagePaths[i]))) AddImagePage(doc, frame, options);
             }
             if (doc.PageCount == 0) throw new InvalidOperationException("No images.").WithMessageKey("Edit.Error.NoImages");
             return PdfSharpEdit.Save(doc);
@@ -180,14 +181,14 @@ public sealed class ConversionService : IConversionService
                 var ext = Path.GetExtension(path).ToLowerInvariant();
                 if (ext == ".pdf")
                 {
-                    var fileBytes = File.ReadAllBytes(path);
+                    var fileBytes = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
                     PdfFileProbes.EnsureSafeAsync(fileBytes, null, ct).GetAwaiter().GetResult();
                     using var src = PdfSharpEdit.OpenGuarded(fileBytes, null, PdfDocumentOpenMode.Import);
                     foreach (var p in src.Pages) output.AddPage(p);
                 }
                 else if (ImageExtensions.Contains(ext))
                 {
-                    foreach (var frame in ImageCodec.PrepareFrames(File.ReadAllBytes(path))) AddImagePage(output, frame, new ImageToPdfOptions { PageSize = ImagePageSize.A4, Margin = 28 });
+                    foreach (var frame in ImageCodec.PrepareFrames(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path))) AddImagePage(output, frame, new ImageToPdfOptions { PageSize = ImagePageSize.A4, Margin = 28 });
                 }
                 else if (OfficeFormats.IsOffice(ext))
                 {
@@ -197,7 +198,7 @@ public sealed class ConversionService : IConversionService
                     try
                     {
                         _office.ConvertToPdfAsync(path, tmp, ct).GetAwaiter().GetResult();
-                        using var src = PdfSharpEdit.OpenGuarded(File.ReadAllBytes(tmp), null, PdfDocumentOpenMode.Import);
+                        using var src = PdfSharpEdit.OpenGuarded(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(tmp), null, PdfDocumentOpenMode.Import);
                         foreach (var p in src.Pages) output.AddPage(p);
                     }
                     finally
@@ -218,7 +219,7 @@ public sealed class ConversionService : IConversionService
     /// <summary>Tekst z pliku: UTF-8 (z BOM lub bez), w razie błędów dekodowania – Windows-1250.</summary>
     internal static string ReadText(string path)
     {
-        var bytes = File.ReadAllBytes(path);
+        var bytes = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
         try { return new UTF8Encoding(false, true).GetString(bytes).TrimStart('﻿'); }
         catch (DecoderFallbackException)
         {
@@ -235,39 +236,58 @@ public sealed class ConversionService : IConversionService
         // Obiekty WIC/WPF mają powinowactwo wątku – cała pętla na jednym wątku (PDFium i tak działa na własnym wątku).
         return Task.Factory.StartNew<IReadOnlyList<string>>(() =>
         {
-            Directory.CreateDirectory(outputDirectory);
             using var doc = _renderer.OpenAsync(pdf, null, ct).GetAwaiter().GetResult();
             var pages = string.IsNullOrWhiteSpace(options.PageRange) ? Enumerable.Range(0, doc.PageCount).ToList() : PageRange.Parse(options.PageRange, doc.PageCount).ToList();
-            int dpi = Math.Clamp(options.Dpi, 36, 1200);
+            int dpi = Math.Clamp(options.Dpi, RenderLimits.MinDpi, RenderLimits.MaxDpi);
+            // Limit sprawdzony dla wszystkich stron przed zapisaniem pierwszej, żeby eksport nie urwał się w połowie.
+            int maxDpi = RenderLimits.MaxDpiFor(pages.Select(p => doc.Pages[p].DisplaySize));
+            if (dpi > maxDpi)
+                throw new ArgumentOutOfRangeException(nameof(options), dpi, "Resolution too high for the page size.").WithMessageKey("Edit.Convert.DpiTooHigh", maxDpi);
+            Directory.CreateDirectory(outputDirectory);
             var files = new List<string>();
             var safeBase = SafeName(baseName);
-            BitmapEncoder? multi = options.Format == ImageFormat.Tiff && options.MultiPageTiff ? ImageCodec.CreateEncoder(ImageFormat.Tiff, options.JpegQuality) : null;
+            var conflicts = new FileConflictResolver(options.OnConflict);
             int digits = Math.Max(1, doc.PageCount.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
-            for (int i = 0; i < pages.Count; i++)
+
+            BitmapEncoder Render(int i)
             {
                 ct.ThrowIfCancellationRequested();
                 progress?.Report(OperationProgress.Of(i, pages.Count, _loc?.Format("Edit.Convert.Progress.Page", pages[i] + 1)));
                 var bmp = doc.RenderPageAsync(pages[i], new RenderRequest(dpi / 72.0), ct).GetAwaiter().GetResult();
-                var frame = ImageCodec.Frame(bmp, dpi, options.Format);
-                if (multi is not null) { multi.Frames.Add(frame); continue; }
                 var enc = ImageCodec.CreateEncoder(options.Format, options.JpegQuality);
-                enc.Frames.Add(frame);
-                var name = (string.IsNullOrWhiteSpace(options.FileNamePattern) ? "{name}_{page}" : options.FileNamePattern)
-                    .Replace("{name}", safeBase).Replace("{page}", (pages[i] + 1).ToString(new string('0', digits), System.Globalization.CultureInfo.InvariantCulture));
-                files.Add(Save(enc, Path.Combine(outputDirectory, SafeName(name) + ImageCodec.Extension(options.Format))));
+                enc.Frames.Add(ImageCodec.Frame(bmp, dpi, options.Format));
+                return enc;
             }
-            if (multi is not null && multi.Frames.Count > 0) files.Add(Save(multi, Path.Combine(outputDirectory, safeBase + ".tif")));
+
+            if (options.Format == ImageFormat.Tiff && options.MultiPageTiff)
+            {
+                if (pages.Count > 0 && conflicts.Resolve(Path.Combine(outputDirectory, safeBase + ".tif")) is { } target)
+                {
+                    SafeFile.Write(target, output =>
+                    {
+                        // Strona po stronie: w pamięci jest najwyżej jedna, a nie cały dokument.
+                        var tiff = new TiffAppender(output);
+                        for (int i = 0; i < pages.Count; i++) tiff.Append(ImageCodec.Encode(Render(i)));
+                    });
+                    files.Add(target);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < pages.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var name = (string.IsNullOrWhiteSpace(options.FileNamePattern) ? "{name}_{page}" : options.FileNamePattern)
+                        .Replace("{name}", safeBase).Replace("{page}", (pages[i] + 1).ToString(new string('0', digits), System.Globalization.CultureInfo.InvariantCulture));
+                    if (conflicts.Resolve(Path.Combine(outputDirectory, SafeName(name) + ImageCodec.Extension(options.Format))) is not { } target) continue;
+                    var data = ImageCodec.Encode(Render(i));
+                    SafeFile.Write(target, data);
+                    files.Add(target);
+                }
+            }
             progress?.Report(OperationProgress.Of(pages.Count, pages.Count));
             return files;
         }, ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-    }
-
-    private static string Save(BitmapEncoder enc, string path)
-    {
-        var tmp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-        using (var fs = File.Create(tmp)) enc.Save(fs);
-        File.Move(tmp, path, overwrite: true);
-        return path;
     }
 
     private static string SafeName(string name)
@@ -344,16 +364,7 @@ public sealed class ConversionService : IConversionService
         ArgumentNullException.ThrowIfNull(options);
         return Task.Run(async () =>
         {
-            var tmp = outputPath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-            try
-            {
-                await DocxWriter.WriteAsync(pdf, tmp, options, _renderer, progress, ct).ConfigureAwait(false);
-                File.Move(tmp, outputPath, overwrite: true);
-            }
-            finally
-            {
-                if (File.Exists(tmp)) File.Delete(tmp);
-            }
+            await SafeFile.WriteViaTempAsync(outputPath, tmp => DocxWriter.WriteAsync(pdf, tmp, options, _renderer, progress, ct)).ConfigureAwait(false);
         }, ct);
     }
 
@@ -370,19 +381,15 @@ public sealed class ConversionService : IConversionService
     public Task<XlsxExportResult> PdfToXlsxAsync(byte[] pdf, string outputPath, XlsxExportOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Task.Run(() =>
+        return Task.Run(async () =>
         {
-            var tmp = outputPath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-            try
+            XlsxExportResult? result = null;
+            await SafeFile.WriteViaTempAsync(outputPath, tmp =>
             {
-                var result = XlsxWriter.Write(pdf, tmp, options, XlsxSheetLabels(), progress, ct);
-                File.Move(tmp, outputPath, overwrite: true);
-                return result;
-            }
-            finally
-            {
-                if (File.Exists(tmp)) File.Delete(tmp);
-            }
+                result = XlsxWriter.Write(pdf, tmp, options, XlsxSheetLabels(), progress, ct);
+                return Task.CompletedTask;
+            }).ConfigureAwait(false);
+            return result!;
         }, ct);
     }
 

@@ -195,7 +195,7 @@ public sealed class FullTextIndex
     {
         try
         {
-            var bytes = File.ReadAllBytes(path);
+            var bytes = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
             ZetPDF.Core.Documents.PdfFileProbes.EnsureSafeAsync(bytes).GetAwaiter().GetResult();
             return new IndexedFile(relative, size, ticks, IndexedFileStatus.Ok, ExtractPages(bytes));
         }

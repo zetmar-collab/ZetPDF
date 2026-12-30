@@ -41,13 +41,14 @@ public class SettingsLockTests
     }
 
     [Fact]
-    public async Task Briefly_locked_settings_file_is_read_at_start()
+    public void Briefly_locked_settings_file_is_read_at_start()
     {
         var paths = new AppPaths(TestPaths.NewDirectory());
         new SettingsService(paths).Update(s => s.AuthorName = "Żaneta");
         var locked = new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None);
-        var release = Task.Run(async () => { await Task.Delay(60); locked.Dispose(); });
+        var release = new Thread(() => { Thread.Sleep(60); locked.Dispose(); }); // osobny wątek: pula bywa zajęta innymi testami
+        release.Start();
         Assert.Equal("Żaneta", new SettingsService(paths).Current.AuthorName);
-        await release;
+        release.Join();
     }
 }

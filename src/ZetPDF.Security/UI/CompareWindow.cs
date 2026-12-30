@@ -11,28 +11,50 @@ using ZetPDF.Core.Theming;
 namespace ZetPDF.Security.UI;
 
 /// <summary>
-/// Wyniki porównania: lista zmian i widok obok siebie (strona dokumentu starego i nowego) z podświetleniem
-/// wstawionych / usuniętych / zmienionych fragmentów (pędzle motywu Brush.Diff.*). Ctrl+. / Ctrl+, – następna/poprzednia zmiana.
+/// Wyniki porównania: lista zmian z filtrem (tekst / grafika) i oba dokumenty obok siebie, przewijane razem. Strony, które sobie
+/// odpowiadają, leżą w jednym rzędzie o wspólnej wysokości, więc wspólne przesunięcie pokazuje zawsze ten sam fragment obu wersji.
+/// Podświetlenia: wstawione / usunięte / zmienione (pędzle Brush.Diff.*). Ctrl+. / Ctrl+, – następna/poprzednia zmiana.
 /// </summary>
 internal sealed class CompareWindow : Window
 {
+    private enum ChangeFilter { All, Text, Graphics }
+
     private const double RenderScale = 1.5;
     private readonly ILocalizationService _loc;
     private readonly CompareResult _result;
-    private readonly IRenderDocument? _docA, _docB;
     private readonly ListBox _changes = new();
-    private readonly Image _imageA = new(), _imageB = new();
-    private readonly Canvas _overlayA = new(), _overlayB = new();
+    private readonly ComboBox _filter = new() { Margin = new Thickness(8, 0, 8, 6) };
+    private readonly CheckBox _sync;
     private readonly TextBlock _headerA, _headerB, _summary;
-    private int _shownA = -2, _shownB = -2;
-    private int _renderVersion;
+    private readonly Pane _a, _b;
+    private double _zoom = 1;
+    private bool _following;
+
+    /// <summary>Jedna strona dokumentu na liście; obraz powstaje dopiero, gdy strona jest blisko widocznego obszaru.</summary>
+    private sealed class PageView
+    {
+        public required int Page { get; init; }
+        public required Grid Host { get; init; }
+        public Image Image { get; } = new();
+        public Canvas Overlay { get; } = new();
+        public bool Requested { get; set; }
+    }
+
+    private sealed class Pane
+    {
+        public required IRenderDocument? Document { get; init; }
+        public required bool SideA { get; init; }
+        public ScrollViewer Scroll { get; } = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = true };
+        public StackPanel Pages { get; } = new();
+        public ScaleTransform Scale { get; } = new(1, 1);
+        public List<PageView> Views { get; } = new();
+        public PageView? Find(int page) => page < 0 ? null : Views.FirstOrDefault(v => v.Page == page);
+    }
 
     public CompareWindow(ILocalizationService loc, CompareResult result, IRenderDocument? docA, IRenderDocument? docB, Action report)
     {
         _loc = loc;
         _result = result;
-        _docA = docA;
-        _docB = docB;
         this.Loc(TitleProperty, loc, "Security.Compare.Window.Title");
         Width = 1200;
         Height = 800;
@@ -45,35 +67,50 @@ internal sealed class CompareWindow : Window
         _headerA = Ui.Plain(string.Empty, wrap: false);
         _headerB = Ui.Plain(string.Empty, wrap: false);
 
-        foreach (var c in result.Changes) _changes.Items.Add(new ListBoxItem { Content = BuildChangeItem(c), Tag = c });
         _changes.SelectionChanged += (_, _) => ShowSelected();
         System.Windows.Automation.AutomationProperties.SetName(_changes, loc["Security.Compare.Changes"]);
+        foreach (var f in Enum.GetValues<ChangeFilter>())
+            _filter.Items.Add(new ComboBoxItem { Tag = f }.Loc(ContentControl.ContentProperty, loc, "Security.Compare.Filter." + f));
+        _filter.SelectedIndex = 0;
+        _filter.SelectionChanged += (_, _) => FillChanges();
+        System.Windows.Automation.AutomationProperties.SetName(_filter, loc["Security.Compare.Filter"]);
 
         var toolbar = Ui.Row(
             Ui.Button(loc, "Security.Compare.Previous", (_, _) => Move(-1)),
             Ui.Button(loc, "Security.Compare.Next", (_, _) => Move(+1)),
             Ui.Button(loc, "Security.Compare.ReportButton", (_, _) => report()));
         toolbar.Margin = new Thickness(8, 8, 8, 0);
+        _sync = Ui.Check(loc, "Security.Compare.Sync", true);
+        _sync.Checked += (_, _) => { if (_a is not null) Follow(_a, _b!); };
+        var zoomRow = Ui.Row(_sync, ZoomButton("−", "Security.Compare.ZoomOut", 1 / 1.25), ZoomButton("+", "Security.Compare.ZoomIn", 1.25));
+        zoomRow.Margin = new Thickness(8, 0, 8, 6);
 
         var left = new DockPanel { Width = 330 };
-        DockPanel.SetDock(toolbar, Dock.Top);
-        DockPanel.SetDock(_summary, Dock.Top);
-        left.Children.Add(toolbar);
-        left.Children.Add(_summary);
+        foreach (var e in new FrameworkElement[] { toolbar, _summary, _filter, zoomRow })
+        {
+            DockPanel.SetDock(e, Dock.Top);
+            left.Children.Add(e);
+        }
         left.Children.Add(_changes);
 
+        _a = new Pane { Document = docA, SideA = true };
+        _b = new Pane { Document = docB, SideA = false };
+        BuildRows();
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(left);
-        var colA = Column(_headerA, _imageA, _overlayA);
-        var colB = Column(_headerB, _imageB, _overlayB);
+        var colA = Column(_headerA, _a);
+        var colB = Column(_headerB, _b);
         Grid.SetColumn(colA, 1);
         Grid.SetColumn(colB, 2);
         grid.Children.Add(colA);
         grid.Children.Add(colB);
         Content = grid;
+        _a.Scroll.ScrollChanged += (_, _) => { Follow(_a, _b); ShowVisible(_a); };
+        _b.Scroll.ScrollChanged += (_, _) => { Follow(_b, _a); ShowVisible(_b); };
+        _a.Scroll.SizeChanged += (_, _) => ApplyZoom();
 
         InputBindings.Add(new KeyBinding(new RelayCommand(() => Move(+1)), Key.OemPeriod, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new RelayCommand(() => Move(-1)), Key.OemComma, ModifierKeys.Control));
@@ -82,21 +119,52 @@ internal sealed class CompareWindow : Window
         Closed += (_, _) => _loc.CultureChanged -= OnCultureChanged;
 
         UpdateSummary();
+        FillChanges();
+        UpdateHeaders();
         Loaded += (_, _) =>
         {
-            if (_changes.Items.Count > 0) _changes.SelectedIndex = 0;
-            else _ = ShowPagesAsync(PageOrNone(0, true), PageOrNone(0, false), null);
+            ApplyZoom();
+            if (_changes.Items.Count > 0) Dispatcher.BeginInvoke(ShowSelected, System.Windows.Threading.DispatcherPriority.Loaded);
         };
     }
 
-    private int PageOrNone(int index, bool a) => a ? (_result.PageCountA > index ? index : -1) : (_result.PageCountB > index ? index : -1);
+    internal IEnumerable<CompareChange> ShownChanges => _changes.Items.Cast<ListBoxItem>().Select(i => (CompareChange)i.Tag);
+    internal ComboBox Filter => _filter;
+    internal (ScrollViewer A, ScrollViewer B) Panes => (_a.Scroll, _b.Scroll);
+
+    private Button ZoomButton(string text, string key, double factor)
+    {
+        var b = new Button { Content = text, MinWidth = 32, Margin = new Thickness(8, 0, 0, 0) }.Tip(_loc, key);
+        System.Windows.Automation.AutomationProperties.SetName(b, _loc[key]);
+        b.Click += (_, _) => { _zoom = Math.Clamp(_zoom * factor, 0.5, 6); ApplyZoom(); };
+        return b;
+    }
+
+    private static bool IsGraphic(CompareChange c) => c.TextA.Length == 0 && c.TextB.Length == 0;
+
+    private bool Passes(CompareChange c) => (_filter.SelectedItem as ComboBoxItem)?.Tag switch
+    {
+        ChangeFilter.Text => !IsGraphic(c),
+        ChangeFilter.Graphics => IsGraphic(c),
+        _ => true,
+    };
+
+    private void FillChanges()
+    {
+        var current = Current;
+        _changes.Items.Clear();
+        foreach (var c in _result.Changes.Where(Passes)) _changes.Items.Add(new ListBoxItem { Content = BuildChangeItem(c), Tag = c });
+        _changes.SelectedItem = _changes.Items.Cast<ListBoxItem>().FirstOrDefault(i => ReferenceEquals(i.Tag, current)) ?? (_changes.Items.Count > 0 ? _changes.Items[0] : null);
+        if (_changes.Items.Count == 0) DrawOverlays();
+    }
+
+    private CompareChange? Current => (_changes.SelectedItem as ListBoxItem)?.Tag as CompareChange;
 
     private void OnCultureChanged(object? sender, EventArgs e)
     {
         UpdateSummary();
         foreach (ListBoxItem item in _changes.Items) item.Content = BuildChangeItem((CompareChange)item.Tag);
-        _shownA = _shownB = -2;
-        ShowSelected();
+        UpdateHeaders();
     }
 
     private void UpdateSummary()
@@ -131,23 +199,137 @@ internal sealed class CompareWindow : Window
         _ => ThemeKeys.DiffChanged,
     };
 
-    private static FrameworkElement Column(TextBlock header, Image image, Canvas overlay)
+    private FrameworkElement Column(TextBlock header, Pane pane)
     {
         header.Margin = new Thickness(8, 8, 8, 4);
-        var stack = new Grid();
-        stack.Children.Add(image);
-        stack.Children.Add(overlay);
-        var page = new Border { Child = stack, Margin = new Thickness(8), BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
-        page.SetResourceReference(Border.BorderBrushProperty, ThemeKeys.ViewerPageBorder);
-        var box = new Viewbox { Child = page, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, VerticalAlignment = VerticalAlignment.Top };
-        var area = new Border { Child = box };
-        area.SetResourceReference(Border.BackgroundProperty, ThemeKeys.ViewerBackground);
+        pane.Pages.LayoutTransform = pane.Scale;
+        pane.Pages.HorizontalAlignment = HorizontalAlignment.Center;
+        pane.Scroll.Content = pane.Pages;
+        pane.Scroll.SetResourceReference(BackgroundProperty, ThemeKeys.ViewerBackground);
+        System.Windows.Automation.AutomationProperties.SetName(pane.Scroll, pane.SideA ? _result.NameA : _result.NameB);
         var dock = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
         dock.Children.Add(header);
-        dock.Children.Add(area);
+        dock.Children.Add(pane.Scroll);
         return dock;
     }
+
+    private static Size PageSize(IRenderDocument? doc, int page) =>
+        doc is null || page < 0 || page >= doc.PageCount ? Size.Empty : new Size(doc.Pages[page].DisplaySize.Width * RenderScale, doc.Pages[page].DisplaySize.Height * RenderScale);
+
+    private void BuildRows()
+    {
+        // Strony dodane w nowej wersji stoją w mapie na końcu; w widoku trafiają na swoje miejsce między pozostałe.
+        var rows = _result.PageMap.Where(m => m.PageA >= 0).ToList();
+        foreach (var added in _result.PageMap.Where(m => m.PageA < 0).OrderBy(m => m.PageB))
+        {
+            int after = rows.FindLastIndex(m => m.PageB >= 0 && m.PageB < added.PageB);
+            rows.Insert(after + 1, added);
+        }
+        foreach (var (pageA, pageB) in rows)
+        {
+            var a = PageSize(_a.Document, pageA);
+            var b = PageSize(_b.Document, pageB);
+            double height = Math.Max(a.IsEmpty ? 0 : a.Height, b.IsEmpty ? 0 : b.Height);
+            if (height <= 0) continue;
+            AddRow(_a, pageA, a, height);
+            AddRow(_b, pageB, b, height);
+        }
+    }
+
+    private static void AddRow(Pane pane, int page, Size size, double height)
+    {
+        var row = new Border { Height = height, Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Center };
+        pane.Pages.Children.Add(row);
+        if (size.IsEmpty) return; // strony nie ma w tej wersji: pusty rząd trzyma wyrównanie
+        var host = new Grid { Width = size.Width, Height = size.Height, VerticalAlignment = VerticalAlignment.Top };
+        var view = new PageView { Page = page, Host = host };
+        view.Image.Stretch = Stretch.Fill;
+        host.Children.Add(view.Image);
+        host.Children.Add(view.Overlay);
+        var frame = new Border { Child = host, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
+        frame.SetResourceReference(Border.BorderBrushProperty, ThemeKeys.ViewerPageBorder);
+        frame.SetResourceReference(Border.BackgroundProperty, ThemeKeys.SurfaceRaised);
+        row.Child = frame;
+        pane.Views.Add(view);
+    }
+
+    /// <summary>Skala wspólna dla obu stron: najszersza strona obu dokumentów mieści się w oknie, dalej zmienia ją użytkownik.</summary>
+    private void ApplyZoom()
+    {
+        double widest = _a.Views.Concat(_b.Views).Select(v => v.Host.Width).DefaultIfEmpty(0).Max();
+        double available = Math.Min(_a.Scroll.ActualWidth, _b.Scroll.ActualWidth) - SystemParameters.VerticalScrollBarWidth - 4;
+        if (widest <= 0 || available <= 20) return;
+        double scale = available / (widest + 20) * _zoom;
+        double ratio = scale / _a.Scale.ScaleY, offset = _a.Scroll.VerticalOffset;
+        foreach (var p in new[] { _a, _b }) p.Scale.ScaleX = p.Scale.ScaleY = scale;
+        _a.Scroll.ScrollToVerticalOffset(offset * ratio);
+        ShowVisible(_a);
+        ShowVisible(_b);
+    }
+
+    private void Follow(Pane source, Pane target)
+    {
+        if (_following || _sync.IsChecked != true) return;
+        _following = true;
+        try
+        {
+            if (Math.Abs(target.Scroll.VerticalOffset - source.Scroll.VerticalOffset) > 0.5) target.Scroll.ScrollToVerticalOffset(source.Scroll.VerticalOffset);
+            if (Math.Abs(target.Scroll.HorizontalOffset - source.Scroll.HorizontalOffset) > 0.5) target.Scroll.ScrollToHorizontalOffset(source.Scroll.HorizontalOffset);
+        }
+        finally { _following = false; }
+    }
+
+    /// <summary>Rysuje strony w zasięgu widoku, a obrazy dalekich zwalnia (długie dokumenty nie zajmują pamięci).</summary>
+    private void ShowVisible(Pane pane)
+    {
+        double viewport = pane.Scroll.ViewportHeight;
+        if (viewport <= 0) return;
+        PageView? top = null;
+        double best = double.MaxValue;
+        foreach (var v in pane.Views)
+        {
+            if (!v.Host.IsDescendantOf(pane.Scroll)) continue;
+            var bounds = v.Host.TransformToAncestor(pane.Scroll).TransformBounds(new Rect(0, 0, v.Host.Width, v.Host.Height));
+            double distance = Math.Abs((bounds.Top + bounds.Bottom) / 2 - viewport / 2);
+            if (distance < best) { best = distance; top = v; }
+            bool near = bounds.Bottom > -viewport && bounds.Top < 2 * viewport;
+            if (near && !v.Requested) _ = RenderAsync(pane, v);
+            else if (!near && v.Requested && v.Image.Source is not null)
+            {
+                v.Requested = false;
+                v.Image.Source = null;
+                v.Overlay.Children.Clear();
+            }
+        }
+        SetHeader(pane, top?.Page ?? -1);
+    }
+
+    private async Task RenderAsync(Pane pane, PageView v)
+    {
+        v.Requested = true;
+        try
+        {
+            var bmp = await pane.Document!.RenderPageAsync(v.Page, new RenderRequest(RenderScale));
+            if (!v.Requested) return;
+            var src = BitmapSource.Create(bmp.Width, bmp.Height, 96, 96, PixelFormats.Pbgra32, null, bmp.Bgra, bmp.Stride);
+            src.Freeze();
+            v.Image.Source = src;
+            DrawOverlay(pane, v);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or PdfCorruptException or OperationCanceledException) { } // okno zamknięte albo uszkodzona strona
+    }
+
+    private void UpdateHeaders()
+    {
+        SetHeader(_a, _result.PageCountA > 0 ? 0 : -1);
+        SetHeader(_b, _result.PageCountB > 0 ? 0 : -1);
+        ShowVisible(_a);
+        ShowVisible(_b);
+    }
+
+    private void SetHeader(Pane pane, int page) => (pane.SideA ? _headerA : _headerB).Text =
+        _loc.Format(pane.SideA ? "Security.Compare.Window.Old" : "Security.Compare.Window.New", pane.SideA ? _result.NameA : _result.NameB, page >= 0 ? (page + 1).ToString(_loc.CurrentCulture) : "–");
 
     /// <summary>Przejście do następnej (+1) lub poprzedniej (-1) zmiany.</summary>
     public void Move(int delta)
@@ -160,66 +342,52 @@ internal sealed class CompareWindow : Window
 
     private void ShowSelected()
     {
-        if (_changes.SelectedItem is not ListBoxItem { Tag: CompareChange c }) return;
-        int pa = c.PageA, pb = c.PageB;
-        // druga strona z mapy stron, gdy zmiana jest tylko po jednej stronie
-        if (pa < 0) pa = _result.PageMap.FirstOrDefault(m => m.PageB == pb && m.PageA >= 0, (PageA: -1, PageB: -1)).PageA;
-        if (pb < 0) pb = _result.PageMap.FirstOrDefault(m => m.PageA == pa && m.PageB >= 0, (PageA: -1, PageB: -1)).PageB;
-        _ = ShowPagesAsync(pa, pb, c);
+        if (Current is not { } c) return;
+        DrawOverlays();
+        ScrollTo(_a, c.PageA, c.RectsA);
+        ScrollTo(_b, c.PageB, c.RectsB);
     }
 
-    private async Task ShowPagesAsync(int pageA, int pageB, CompareChange? current)
+    private void ScrollTo(Pane pane, int page, IReadOnlyList<PdfRect> rects)
     {
-        int version = ++_renderVersion;
-        var culture = _loc.CurrentCulture;
-        _headerA.Text = _loc.Format("Security.Compare.Window.Old", _result.NameA, pageA >= 0 ? (pageA + 1).ToString(culture) : "–");
-        _headerB.Text = _loc.Format("Security.Compare.Window.New", _result.NameB, pageB >= 0 ? (pageB + 1).ToString(culture) : "–");
-        try
-        {
-            if (pageA != _shownA) { _imageA.Source = await RenderAsync(_docA, pageA); _shownA = pageA; }
-            if (version != _renderVersion) return;
-            if (pageB != _shownB) { _imageB.Source = await RenderAsync(_docB, pageB); _shownB = pageB; }
-            if (version != _renderVersion) return;
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or PdfCorruptException or OperationCanceledException)
-        {
-            return;
-        }
-        DrawOverlay(_overlayA, _imageA, _docA, pageA, true, current);
-        DrawOverlay(_overlayB, _imageB, _docB, pageB, false, current);
+        if (pane.Find(page) is not { } v || !v.Host.IsDescendantOf(pane.Pages) || pane.Scroll.ViewportHeight <= 0) return;
+        // Przy wspólnym przewijaniu prowadzi strona, na której zmiana ma treść; druga idzie za nią.
+        if (_sync.IsChecked == true && Current is { } c && !pane.SideA && _a.Find(c.PageA) is not null) return;
+        double y = rects.Count > 0 ? Transform(pane, page).ToView(rects[0]).Top : 0;
+        double inContent = v.Host.TransformToAncestor(pane.Pages).Transform(new Point(0, y)).Y * pane.Scale.ScaleY;
+        pane.Scroll.ScrollToVerticalOffset(Math.Max(0, inContent - pane.Scroll.ViewportHeight / 3));
     }
 
-    private static async Task<ImageSource?> RenderAsync(IRenderDocument? doc, int page)
+    private static PageTransform Transform(Pane pane, int page)
     {
-        if (doc is null || page < 0 || page >= doc.PageCount) return null;
-        var bmp = await doc.RenderPageAsync(page, new RenderRequest(RenderScale));
-        var src = BitmapSource.Create(bmp.Width, bmp.Height, 96, 96, PixelFormats.Pbgra32, null, bmp.Bgra, bmp.Stride);
-        src.Freeze();
-        return src;
+        var info = pane.Document!.Pages[page];
+        return new PageTransform(info.Size, info.CropOrigin, info.Rotation, RenderScale, new Point(0, 0));
     }
 
-    private void DrawOverlay(Canvas canvas, Image image, IRenderDocument? doc, int page, bool sideA, CompareChange? current)
+    private void DrawOverlays()
     {
-        canvas.Children.Clear();
-        if (doc is null || page < 0 || page >= doc.PageCount || image.Source is null) return;
-        var info = doc.Pages[page];
-        canvas.Width = image.Source.Width;
-        canvas.Height = image.Source.Height;
-        var transform = new PageTransform(info.Size, info.CropOrigin, info.Rotation, RenderScale, new Point(0, 0));
-        foreach (var c in _result.Changes)
+        foreach (var p in new[] { _a, _b })
+            foreach (var v in p.Views)
+                if (v.Image.Source is not null) DrawOverlay(p, v);
+    }
+
+    private void DrawOverlay(Pane pane, PageView v)
+    {
+        v.Overlay.Children.Clear();
+        var transform = Transform(pane, v.Page);
+        foreach (var c in _result.Changes.Where(Passes))
         {
-            if ((sideA ? c.PageA : c.PageB) != page) continue;
-            var rects = sideA ? c.RectsA : c.RectsB;
-            bool isCurrent = ReferenceEquals(c, current) || (current is not null && c.Index == current.Index);
-            foreach (var r in rects)
+            if ((pane.SideA ? c.PageA : c.PageB) != v.Page) continue;
+            bool isCurrent = c.Index == Current?.Index;
+            foreach (var r in pane.SideA ? c.RectsA : c.RectsB)
             {
-                var v = transform.ToView(r);
-                var shape = new Rectangle { Width = Math.Max(2, v.Width + 2), Height = Math.Max(2, v.Height + 2), Opacity = isCurrent ? 0.55 : 0.3, StrokeThickness = isCurrent ? 2 : 0 };
+                var box = transform.ToView(r);
+                var shape = new Rectangle { Width = Math.Max(2, box.Width + 2), Height = Math.Max(2, box.Height + 2), Opacity = isCurrent ? 0.55 : 0.3, StrokeThickness = isCurrent ? 2 : 0 };
                 shape.SetResourceReference(Shape.FillProperty, BrushKey(c.Kind));
                 shape.SetResourceReference(Shape.StrokeProperty, ThemeKeys.Focus);
-                Canvas.SetLeft(shape, v.X - 1);
-                Canvas.SetTop(shape, v.Y - 1);
-                canvas.Children.Add(shape);
+                Canvas.SetLeft(shape, box.X - 1);
+                Canvas.SetTop(shape, box.Y - 1);
+                v.Overlay.Children.Add(shape);
             }
         }
     }

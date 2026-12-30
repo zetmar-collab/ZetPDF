@@ -107,4 +107,22 @@ internal static class Pdf
         }
         return PdfSharpEdit.Save(doc);
     }
+
+    /// <summary>Pusta strona ze skanera: kilka ciemnych pyłków.</summary>
+    public static byte[] WithDust(int dots)
+    {
+        PdfSharpEdit.EnsureInitialized();
+        using var doc = new PdfSharp.Pdf.PdfDocument();
+        var page = doc.AddPage();
+        using (var g = XGraphics.FromPdfPage(page))
+            for (int i = 0; i < dots; i++) g.DrawRectangle(XBrushes.Black, 60 + i * 37, 90 + i * 53, 1.2, 1.2);
+        return PdfSharpEdit.Save(doc);
+    }
+
+    /// <summary>Ta sama treść przesunięta o kilka punktów (kartka położona na skanerze trochę inaczej).</summary>
+    public static byte[] Shifted(byte[] pdf, double dx, double dy) => PdfSharpEdit.Modify(pdf, d =>
+    {
+        var before = d.Pages[0].Contents.PrependContent();
+        before.CreateStream(Encoding.ASCII.GetBytes(FormattableString.Invariant($"1 0 0 1 {dx} {dy} cm\n")));
+    });
 }

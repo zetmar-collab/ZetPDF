@@ -128,17 +128,34 @@ public sealed class DialogService : IDialogService, IOwnerProtectionPrompts
                 new MessageWindow.ButtonSpec(_loc["Core.Button.Cancel"], (int)SignedAppendAnswer.Cancel, IsCancel: true),
             }, (int)SignedAppendAnswer.Cancel);
 
-    private static int Show(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<MessageWindow.ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null)
+    public FileConflictDecision AskFileConflict(string path)
+    {
+        var buttons = new[]
+        {
+            new MessageWindow.ButtonSpec(_loc["Shell.Conflict.KeepBoth"], (int)FileConflictAction.KeepBoth, IsDefault: true),
+            new MessageWindow.ButtonSpec(_loc["Shell.Conflict.Replace"], (int)FileConflictAction.Replace),
+            new MessageWindow.ButtonSpec(_loc["Shell.Conflict.Skip"], (int)FileConflictAction.Skip),
+            new MessageWindow.ButtonSpec(_loc["Shell.Conflict.Cancel"], (int)FileConflictAction.Cancel, IsCancel: true),
+        };
+        var w = Open(_loc["Shell.Conflict.Title"], _loc.Format("Shell.Conflict.Text", Path.GetFileName(path), Path.GetDirectoryName(path)), MessageSeverity.Warning, false,
+            buttons, (int)FileConflictAction.Cancel, checkBox: _loc["Shell.Conflict.All"]);
+        return new FileConflictDecision((FileConflictAction)w.Result, w.IsBoxChecked);
+    }
+
+    private static int Show(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<MessageWindow.ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null) =>
+        Open(title, text, severity, question, buttons, cancelResult, details, detailsHeader).Result;
+
+    private static MessageWindow Open(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<MessageWindow.ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null, string? checkBox = null)
     {
         var owner = Owner;
-        var w = new MessageWindow(title, text, severity, question, buttons, cancelResult, details, detailsHeader)
+        var w = new MessageWindow(title, text, severity, question, buttons, cancelResult, details, detailsHeader, checkBox)
         {
             Owner = owner,
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };
         WindowThemer.Prepare(w);
         w.ShowDialog();
-        return w.Result;
+        return w;
     }
 
     public string? AskPassword(string documentName, bool isRetry) =>

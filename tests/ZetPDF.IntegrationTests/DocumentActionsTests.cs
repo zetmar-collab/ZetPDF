@@ -92,4 +92,72 @@ public class DocumentActionsTests
         Assert.True(await Actions(host).SaveAsAsync(session));
         Assert.Empty(host.Dialogs.Questions);
     }
+
+    private static IDocumentCommand SlowAddPage(Task gate) => new DelegateDocumentCommand("Test.Slow", async (pdf, _, _) =>
+    {
+        await gate;
+        return PdfSharpEdit.Modify(pdf, d => d.AddPage());
+    }, DocumentChangeKind.PageStructure, DocumentPermissions.AssembleDocument);
+
+    private static async Task<(IPdfDocumentSession Session, string Path)> OpenModifiedAsync(TestHost host)
+    {
+        var path = Path.Combine(TestPaths.NewDirectory(), "długi.pdf");
+        await File.WriteAllBytesAsync(path, SamplePdfFactory.Text(1));
+        var session = (await host.Documents.OpenAsync(path))!;
+        await session.ExecuteAsync(AddPage());
+        return (session, path);
+    }
+
+    [Fact]
+    public void Edit_finishing_while_tab_is_being_saved_and_closed_is_not_lost() => Sta.Run(async () =>
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var (session, path) = await OpenModifiedAsync(host);
+        host.Dialogs.YesNoCancelResult = YesNoCancel.Yes; // Zapisz
+        var gate = new TaskCompletionSource();
+        var edit = session.ExecuteAsync(SlowAddPage(gate.Task));
+
+        var close = Actions(host).CloseAsync(session);
+        await Task.Delay(300);
+        Assert.False(close.IsCompleted); // trwa operacja: karta czeka
+        gate.SetResult();
+        await edit;
+
+        Assert.True(await close);
+        Assert.Equal(3, PdfSharpEdit.Read(await File.ReadAllBytesAsync(path), d => d.PageCount));
+        Assert.Empty(host.Documents.Documents);
+    });
+
+    [Fact]
+    public void Parallel_close_requests_of_one_tab_ask_once() => Sta.Run(async () =>
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var (session, _) = await OpenModifiedAsync(host);
+        host.Dialogs.YesNoCancelResult = YesNoCancel.Yes;
+        var actions = Actions(host);
+
+        var results = await Task.WhenAll(actions.CloseAsync(session), actions.CloseAsync(session), actions.SaveAsync(session));
+
+        Assert.All(results, Assert.True);
+        Assert.Single(host.Dialogs.Questions);
+        Assert.Empty(host.Documents.Documents);
+    });
+
+    [Fact]
+    public void Exit_waits_for_running_edit_and_asks_about_it() => Sta.Run(async () =>
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var path = Path.Combine(TestPaths.NewDirectory(), "a.pdf");
+        await File.WriteAllBytesAsync(path, SamplePdfFactory.Text(1));
+        var session = (await host.Documents.OpenAsync(path))!;
+        host.Dialogs.YesNoCancelResult = YesNoCancel.Yes;
+        var gate = new TaskCompletionSource();
+        var edit = session.ExecuteAsync(SlowAddPage(gate.Task)); // dokument jeszcze „niezmieniony”
+
+        var exit = Actions(host).ConfirmExitAsync();
+        gate.SetResult();
+        await edit;
+        Assert.True(await exit);
+        Assert.Equal(2, PdfSharpEdit.Read(await File.ReadAllBytesAsync(path), d => d.PageCount));
+    });
 }

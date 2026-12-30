@@ -93,7 +93,7 @@ internal sealed class SignaturesPanel : UserControl
     public static async Task<(byte[] Pdf, string? Password)> GetValidationSourceAsync(IPdfDocumentSession session, CancellationToken ct)
     {
         if (session.FilePath is { } path && !session.IsModified && File.Exists(path))
-            return (await File.ReadAllBytesAsync(path, ct), session.SecurityInfo.Password);
+            return (await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(path, ct), session.SecurityInfo.Password);
         return (session.Current.GetSharedBytes(), null);
     }
 

@@ -196,7 +196,11 @@ internal sealed class PageRangePicker : StackPanel
         Children.Add(_all);
         Children.Add(_current);
         Children.Add(row);
+        foreach (var r in new[] { _all, _current, _range }) r.Checked += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        _text.TextChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    public event EventHandler? Changed;
 
     /// <summary>Tekst zakresu ("" = wszystkie) lub null, gdy niepoprawny.</summary>
     public string? RangeText =>
@@ -215,8 +219,11 @@ internal sealed class ExportImagesDialog : DialogBase
     private readonly TextBox _quality = Ui.Box("90", 60);
     private readonly CheckBox _multi;
     private readonly PageRangePicker _range;
+    private readonly TextBlock _info;
+    private readonly IReadOnlyList<PdfSize> _pages;
 
-    public ExportImagesDialog(ILocalizationService loc, int currentPage, int count, int dpi) : base(loc, "Edit.Convert.ToImages.Title")
+    /// <param name="pages">Rozmiary stron dokumentu; z nich wynika największa dostępna rozdzielczość.</param>
+    public ExportImagesDialog(ILocalizationService loc, int currentPage, IReadOnlyList<PdfSize> pages, int dpi) : base(loc, "Edit.Convert.ToImages.Title")
     {
         _format = Ui.Combo(loc, new[] { (ImageFormat.Png, "Edit.Format.Png"), (ImageFormat.Jpeg, "Edit.Format.Jpeg"), (ImageFormat.Tiff, "Edit.Format.Tiff"), (ImageFormat.Bmp, "Edit.Format.Bmp") }, ImageFormat.Png);
         _dpi = new ComboBox { IsEditable = true, Width = 80, HorizontalAlignment = HorizontalAlignment.Left, Text = dpi.ToString(CultureInfo.CurrentCulture) };
@@ -224,11 +231,37 @@ internal sealed class ExportImagesDialog : DialogBase
         _dpi.Text = dpi.ToString(CultureInfo.CurrentCulture);
         _quality.HorizontalAlignment = HorizontalAlignment.Left;
         _multi = Ui.Check(loc, "Edit.Convert.ToImages.MultiTiff", false);
-        _range = new PageRangePicker(loc, currentPage, count, "imgrange");
+        _pages = pages;
+        _info = Ui.Text(string.Empty);
+        _info.MaxWidth = 360;
+        _info.HorizontalAlignment = HorizontalAlignment.Left;
+        _range = new PageRangePicker(loc, currentPage, pages.Count, "imgrange");
         System.Windows.Automation.AutomationProperties.SetName(_dpi, loc["Edit.Convert.Dpi"]);
         SetBody(Ui.Form((Ui.Label(loc, "Edit.Convert.Format"), _format), (Ui.Label(loc, "Edit.Convert.Dpi"), _dpi), (Ui.Label(loc, "Edit.Convert.JpegQuality"), _quality),
-            (null, _multi), (Ui.Label(loc, "Edit.Range.Title"), _range)));
+            (null, _multi), (Ui.Label(loc, "Edit.Range.Title"), _range), (null, _info)));
         AddOkCancel("Edit.Convert.Export");
+        _range.Changed += (_, _) => UpdateInfo();
+        _dpi.AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent, new TextChangedEventHandler((_, _) => UpdateInfo()));
+        UpdateInfo();
+    }
+
+    private IReadOnlyList<PdfSize> SelectedSizes => (_range.Pages ?? Array.Empty<int>()).Select(p => _pages[p]).ToList();
+
+    internal string InfoText => _info.Text;
+
+    private void UpdateInfo()
+    {
+        var sizes = SelectedSizes;
+        if (sizes.Count == 0) { _info.Text = string.Empty; return; }
+        int max = RenderLimits.MaxDpiFor(sizes);
+        if (!int.TryParse(_dpi.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var dpi) || dpi < RenderLimits.MinDpi || dpi > max)
+        {
+            _info.Text = L.Format("Edit.Convert.DpiMax", max);
+            return;
+        }
+        var largest = sizes.MaxBy(p => RenderLimits.Pixels(p, dpi));
+        _info.Text = L.Format("Edit.Convert.DpiInfo", max, Math.Ceiling(largest.Width * dpi / 72), Math.Ceiling(largest.Height * dpi / 72),
+            Math.Max(1, RenderLimits.EstimateMemory(sizes, dpi) / (1024 * 1024)));
     }
 
     public ImageExportOptions Options => new()
@@ -244,6 +277,8 @@ internal sealed class ExportImagesDialog : DialogBase
     {
         if (!int.TryParse(_dpi.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var d) || d < 36 || d > 1200) { ShowError(L["Edit.Convert.InvalidDpi"]); return false; }
         if (_range.RangeText is null) { ShowError(L["Edit.Range.Invalid"]); return false; }
+        int max = RenderLimits.MaxDpiFor(SelectedSizes);
+        if (d > max) { ShowError(L.Format("Edit.Convert.DpiTooHigh", max)); return false; }
         return true;
     }
 }

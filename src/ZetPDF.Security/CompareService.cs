@@ -286,16 +286,15 @@ public sealed class CompareService : ICompareService
     {
         ArgumentNullException.ThrowIfNull(result);
         var culture = _services?.GetService<ILocalizationService>()?.CurrentCulture ?? CultureInfo.CurrentUICulture;
+        if (format == CompareReportFormat.Pdf) return Core.Services.SafeFile.WriteAsync(path, ComparePdfReport.Build(result, culture), ct: ct);
         var text = format == CompareReportFormat.Html ? BuildHtml(result, culture) : BuildText(result, culture);
         return WriteAsync(path, text, ct);
     }
 
-    private static async Task WriteAsync(string path, string text, CancellationToken ct)
+    private static Task WriteAsync(string path, string text, CancellationToken ct)
     {
-        var full = Path.GetFullPath(path);
-        var tmp = Path.Combine(Path.GetDirectoryName(full)!, "." + Path.GetFileName(full) + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp");
-        await File.WriteAllTextAsync(tmp, text, new UTF8Encoding(true), ct).ConfigureAwait(false);
-        File.Move(tmp, full, overwrite: true);
+        var encoding = new UTF8Encoding(true);
+        return Core.Services.SafeFile.WriteAsync(path, encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray(), ct: ct);
     }
 
     private static string S(CultureInfo c, string key) => SecurityModule.Strings.GetString(key, c) ?? key;

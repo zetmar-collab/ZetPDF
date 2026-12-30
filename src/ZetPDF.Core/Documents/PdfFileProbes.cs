@@ -97,7 +97,7 @@ public static class PdfFileProbes
     /// <summary>Wczytuje plik z dysku i sprawdza go sondą.</summary>
     public static async Task<byte[]> ReadVerifiedAsync(string path, string? password = null, CancellationToken ct = default)
     {
-        var bytes = await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
+        var bytes = await DocumentFile.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
         await EnsureSafeAsync(bytes, password, ct).ConfigureAwait(false);
         return bytes;
     }

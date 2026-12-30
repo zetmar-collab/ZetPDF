@@ -69,12 +69,15 @@ internal sealed class EditingCommands
         _registry.Register(CommandIds.Edit.BookmarksFromHeadings, Doc(BookmarksAsync, DocumentPermissions.AssembleDocument));
 
         // ---- Utwórz / konwersje
-        _registry.Register(CommandIds.File.CreateFromFile, new SimpleCommand(CreateFromFileAsync, _ctx));
+        _registry.Register(CommandIds.File.CreateFromFile, new FilesCommand(CreateFromFileAsync, () => _ctx.Dialogs));
         _registry.Register(CommandIds.File.CombineFiles, new SimpleCommand(CombineAsync, _ctx));
         _registry.Register(CommandIds.File.CreateFromClipboard, new SimpleCommand(FromClipboardAsync, _ctx));
         _registry.Register(CommandIds.File.CreateFromScanner, new SimpleCommand(FromScannerAsync, _ctx));
         _registry.Register(CommandIds.File.CreateFromWeb, new SimpleCommand(FromWebAsync, _ctx));
         _registry.Register(CommandIds.Convert.ToImages, Doc(ToImagesAsync, DocumentPermissions.CopyContent));
+        _registry.Register(CommandIds.Ai.Assistant, new SimpleCommand(() => { _ctx.Shell?.ShowPanel(Ai.AiPanel.PanelId); return Task.CompletedTask; }, _ctx));
+        _registry.Register(CommandIds.Convert.Profiles, Doc(ProfilesAsync));
+        _registry.Register(CommandIds.Convert.CleanScan, Doc(CleanScanAsync, DocumentPermissions.ModifyContent));
         _registry.Register(CommandIds.Convert.ToText, Doc(ToTextAsync, DocumentPermissions.CopyContent));
         _registry.Register(CommandIds.Convert.ToDocx, Doc(ToDocxAsync, DocumentPermissions.CopyContent));
         _registry.Register(CommandIds.Convert.ToXlsx, Doc(ToXlsxAsync, DocumentPermissions.CopyContent));
@@ -159,7 +162,7 @@ internal sealed class EditingCommands
         if (view is null) return;
         var files = _ctx.Dialogs?.OpenFiles(L["Edit.Image.Choose"],new[] { ImageFilter(L) });
         if (files is not { Count: > 0 }) return;
-        var data = await File.ReadAllBytesAsync(files[0]);
+        var data = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(files[0]);
         int page = view.CurrentPageIndex;
         var tr = view.GetPageTransform(page);
         var size = tr?.PageSize ?? PdfSize.A4;
@@ -242,9 +245,9 @@ internal sealed class EditingCommands
         return files.Except(missing).ToList();
     }
 
-    private async Task CreateFromFileAsync()
+    private async Task CreateFromFileAsync(IReadOnlyList<string> dropped)
     {
-        var files = _ctx.Dialogs?.OpenFiles(L["Edit.Create.ChooseFiles"], CreateFilters(), multiselect: true);
+        var files = dropped.Count > 0 ? dropped : _ctx.Dialogs?.OpenFiles(L["Edit.Create.ChooseFiles"], CreateFilters(), multiselect: true);
         if (files is not { Count: > 0 }) return;
         files = WithoutUnavailableOffice(files);
         if (files.Count == 0) return;
@@ -351,17 +354,70 @@ internal sealed class EditingCommands
     private async Task ToImagesAsync(IPdfDocumentSession session)
     {
         var view = _ctx.View;
-        var dlg = new ExportImagesDialog(L, view?.CurrentPageIndex ?? 0, view?.PageCount ?? 1, _ctx.Settings.ExportDpi);
+        var pdf = session.Current.GetSharedBytes();
+        var sizes = await PageSizesAsync(pdf);
+        var dlg = new ExportImagesDialog(L, view?.CurrentPageIndex ?? 0, sizes, _ctx.Settings.ExportDpi);
         if (_ctx.ShowDialog(dlg) != true) return;
-        var opts = dlg.Options;
+        var opts = dlg.Options with { OnConflict = AskConflict };
         _ctx.SaveSettings(s => s.ExportDpi = opts.Dpi);
         var folder = _ctx.Dialogs?.SelectFolder(L["Edit.Convert.ToImages.Folder"], session.FilePath is { } fp ? Path.GetDirectoryName(fp) : null);
         if (folder is null) return;
         var conv = _ctx.Get<IConversionService>();
-        var pdf = session.Current.GetSharedBytes();
         IReadOnlyList<string> files = Array.Empty<string>();
         if (!await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => files = await conv.PdfToImagesAsync(pdf, opts, folder, BaseName(session), p, ct))) return;
         _ctx.Message("Edit.Convert.ToImages.Done", files.Count, folder);
+    }
+
+    private async Task<IReadOnlyList<PdfSize>> PageSizesAsync(byte[] pdf)
+    {
+        using var doc = await _ctx.Get<IPdfRenderer>().OpenAsync(pdf);
+        return doc.Pages.Select(p => p.DisplaySize).ToList();
+    }
+
+    /// <summary>Eksport działa w tle, a pytanie musi pojawić się na wątku okna.</summary>
+    private FileConflictDecision AskConflict(string path)
+    {
+        if (_ctx.Dialogs is not { } dialogs) return new FileConflictDecision(FileConflictAction.KeepBoth, true);
+        return System.Windows.Application.Current?.Dispatcher is { } ui ? ui.Invoke(() => dialogs.AskFileConflict(path)) : dialogs.AskFileConflict(path);
+    }
+
+    private async Task ProfilesAsync(IPdfDocumentSession session)
+    {
+        var view = _ctx.View;
+        var profiles = _ctx.Get<Profiles.ExportProfileService>();
+        var dlg = new ExportProfileDialog(L, profiles, _ctx.Dialogs, view?.CurrentPageIndex ?? 0, view?.PageCount ?? 1);
+        if (_ctx.ShowDialog(dlg) != true) return;
+        var profile = dlg.Profile;
+        var permission = Profiles.ExportProfileService.PermissionFor(profile);
+        if (!session.Can(permission)) throw new DocumentPermissionException(permission);
+        var pdf = session.Current.GetSharedBytes();
+        var folder = session.FilePath is { } fp ? Path.GetDirectoryName(fp) : null;
+        switch (profile.Kind)
+        {
+            case Profiles.ExportProfileKind.Print:
+                await _ctx.RunAsync("Edit.Profile.Printing", (p, ct) => _ctx.Get<IPrintService>().PrintAsync(session, Profiles.ExportProfileService.PrintOptions(profile, dlg.RangeText), p, ct));
+                return;
+            case Profiles.ExportProfileKind.Images:
+                int max = RenderLimits.MaxDpiFor(await PageSizesAsync(pdf));
+                if (profile.Dpi > max) { _ctx.Message("Edit.Convert.DpiTooHigh", max); return; }
+                if (_ctx.Dialogs?.SelectFolder(L["Edit.Convert.ToImages.Folder"], folder) is not { } output) return;
+                IReadOnlyList<string> files = Array.Empty<string>();
+                if (await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => files = await profiles.CreateImagesAsync(pdf, profile, dlg.RangeText, output, BaseName(session), AskConflict, p, ct)))
+                    _ctx.Message("Edit.Convert.ToImages.Done", files.Count, output);
+                return;
+        }
+        // Kopia powstaje z odszyfrowanej treści: użytkownik ma o tym wiedzieć, zanim wyśle ją dalej.
+        if (session.Current.Encryption is not null && _ctx.Dialogs?.Confirm(L["Edit.Profile.Unprotected"], L["Edit.Profile.Title"]) != true) return;
+        var path = _ctx.Dialogs?.SaveFile(L["Edit.Profile.Title"], new[] { FileFilter.Pdf(L) }, BaseName(session) + (profile.Kind == Profiles.ExportProfileKind.PdfA ? "_PDFA" : L["Edit.Profile.CopySuffix"]) + ".pdf", folder);
+        if (path is null) return;
+        if (session.FilePath is { } current && string.Equals(Path.GetFullPath(path), Path.GetFullPath(current), StringComparison.OrdinalIgnoreCase)) { _ctx.Message("Edit.PdfA.Convert.SameFile"); return; }
+        Profiles.ProfilePdfResult? result = null;
+        if (!await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => result = await profiles.CreatePdfAsync(pdf, profile, p, ct)) || result is null) return;
+        if (result.Pdf is null) { _ctx.Message(result.WarningKey!); return; }
+        if (_ctx.Files is { } writer) await writer.WriteAllBytesSafeAsync(path, result.Pdf);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, result.Pdf);
+        _ctx.Status(L.Format("Edit.Convert.Saved", path));
+        if (result.WarningKey is { } warning) _ctx.Message(warning);
     }
 
     private async Task ToTextAsync(IPdfDocumentSession session)
@@ -378,7 +434,7 @@ internal sealed class EditingCommands
         if (!await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => text = await conv.PdfToTextAsync(pdf, opts, p, ct))) return;
         var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray();
         if (_ctx.Files is { } files) await files.WriteAllBytesSafeAsync(path, bytes);
-        else await File.WriteAllBytesAsync(path, bytes);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, bytes);
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
     }
 
@@ -410,7 +466,7 @@ internal sealed class EditingCommands
         if (!await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => html = await conv.PdfToHtmlAsync(pdf, opts, BaseName(session), p, ct))) return;
         var bytes = Encoding.UTF8.GetBytes(html);
         if (_ctx.Files is { } files) await files.WriteAllBytesSafeAsync(path, bytes);
-        else await File.WriteAllBytesAsync(path, bytes);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, bytes);
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
     }
 
@@ -431,6 +487,22 @@ internal sealed class EditingCommands
     }
 
     // ------------------------------------------------------------------ OCR
+
+    private async Task CleanScanAsync(IPdfDocumentSession session)
+    {
+        var pdf = session.Current.GetSharedBytes();
+        var view = _ctx.View;
+        var service = _ctx.Get<IScanCleanupService>();
+        var dlg = new ScanCleanupDialog(L, _ctx.Renderer, service, pdf, view?.CurrentPageIndex ?? 0, view?.PageCount ?? (await PageSizesAsync(pdf)).Count, _ctx.Settings.OcrLanguages);
+        if (_ctx.ShowDialog(dlg) != true) return;
+        var options = dlg.Options;
+        ScanCleanupResult? result = null;
+        await _ctx.ExecuteAsync(session, "Edit.Undo.CleanScan", async (bytes, p, ct) => (result = await service.CleanAsync(bytes, options, p, ct)).Pdf, DocumentChangeKind.PageContent | DocumentChangeKind.PageStructure, progressTitleKey: "Edit.CleanScan.Progress");
+        if (result is null) return;
+        if (result.CleanedPages.Count == 0) _ctx.Message("Edit.CleanScan.NoScans");
+        else if (options.RecognizeText && !result.TextRecognized) _ctx.Message("Edit.Ocr.Unavailable");
+        else _ctx.Status(L.Format("Edit.CleanScan.Done", result.CleanedPages.Count, result.SkippedPages.Count));
+    }
 
     private async Task OcrAsync(IPdfDocumentSession session, bool quick)
     {

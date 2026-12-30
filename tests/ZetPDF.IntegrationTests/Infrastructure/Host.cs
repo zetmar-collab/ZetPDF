@@ -42,7 +42,12 @@ internal sealed class TestHost : IDisposable
 
     public IDocumentManager Documents => Get<IDocumentManager>();
 
-    public void Dispose() => Services.Dispose();
+    /// <summary>Kolejność jak w App.OnExit: najpierw koniec zadań w tle, potem zwolnienie usług.</summary>
+    public void Dispose()
+    {
+        Get<BackgroundWork>().Stop(TimeSpan.FromSeconds(30));
+        Services.Dispose();
+    }
 }
 
 /// <summary>Uruchamianie na wątku STA z pompą Dispatchera (await wraca na ten wątek, jak w aplikacji).</summary>

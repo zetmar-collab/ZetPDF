@@ -162,4 +162,27 @@ Czy otworzyć?</value></data>
   <data name="Viewer.Layers.Save" xml:space="preserve"><value>Zapisz widoczność w dokumencie</value></data>
   <data name="Viewer.Layers.Reset" xml:space="preserve"><value>Przywróć stan z dokumentu</value></data>
   <data name="Viewer.Undo.LayerVisibility" xml:space="preserve"><value>Zapisz widoczność warstw</value></data>
+  <data name="Viewer.Audio.Title" xml:space="preserve"><value>Zapisz jako audio</value></data>
+  <data name="Viewer.Audio.Voice" xml:space="preserve"><value>Głos</value></data>
+  <data name="Viewer.Audio.Format" xml:space="preserve"><value>Format pliku</value></data>
+  <data name="Viewer.Audio.Format.Mp3" xml:space="preserve"><value>MP3 (małe pliki)</value></data>
+  <data name="Viewer.Audio.Format.Wav" xml:space="preserve"><value>WAV (bez kompresji)</value></data>
+  <data name="Viewer.Audio.Split" xml:space="preserve"><value>Podział na pliki</value></data>
+  <data name="Viewer.Audio.Split.None" xml:space="preserve"><value>Jeden plik</value></data>
+  <data name="Viewer.Audio.Split.Chapters" xml:space="preserve"><value>Według rozdziałów (główne zakładki)</value></data>
+  <data name="Viewer.Audio.Split.AllBookmarks" xml:space="preserve"><value>Według wszystkich zakładek, także podrzędnych</value></data>
+  <data name="Viewer.Audio.NoBookmarks" xml:space="preserve"><value>Dokument nie ma zakładek, więc nie da się go podzielić na rozdziały. Utworzy je polecenie Zakładki z nagłówków.</value></data>
+  <data name="Viewer.Audio.Pages" xml:space="preserve"><value>Strony (puste = wszystkie)</value></data>
+  <data name="Viewer.Audio.SkipHeaders" xml:space="preserve"><value>Pomiń powtarzające się nagłówki, stopki i numery stron</value></data>
+  <data name="Viewer.Audio.Hint" xml:space="preserve"><value>Możesz przerwać w dowolnej chwili. Aby wznowić, uruchom zapis ponownie z tymi samymi ustawieniami i folderem.</value></data>
+  <data name="Viewer.Audio.Licence" xml:space="preserve"><value>Nagrania głosami Wilga są tylko do użytku niekomercyjnego (CC BY-NC 4.0, autor: lion-ai). Gdy je udostępniasz, podaj autora głosu.</value></data>
+  <data name="Viewer.Audio.Start" xml:space="preserve"><value>Nagraj</value></data>
+  <data name="Viewer.Audio.Folder" xml:space="preserve"><value>Folder na nagrania</value></data>
+  <data name="Viewer.Audio.Progress" xml:space="preserve"><value>Nagrywanie dokumentu</value></data>
+  <data name="Viewer.Audio.Interrupted" xml:space="preserve"><value>Nagrywanie przerwane. Aby je wznowić, uruchom ponownie Zapisz jako audio z tymi samymi ustawieniami i folderem. Postęp jest w podfolderze „.zetpdf-audio”; usuń go, jeśli nie chcesz wznawiać.</value></data>
+  <data name="Viewer.Audio.Done" xml:space="preserve"><value>Zapisane pliki: {0}. Łączny czas: {1}.
+{2}</value></data>
+  <data name="Viewer.Audio.Error.NoMp3" xml:space="preserve"><value>Ta edycja Windows nie ma kodera MP3. Zainstaluj pakiet Media Feature Pack albo wybierz WAV.</value></data>
+  <data name="Viewer.Audio.Error.NoText" xml:space="preserve"><value>Na wybranych stronach nie ma tekstu do przeczytania. Jeśli to skan, najpierw rozpoznaj tekst (OCR).</value></data>
+  <data name="Viewer.Audio.Error.WavTooLong" xml:space="preserve"><value>Nagranie jest za długie na jeden plik WAV (limit 4 GB). Wybierz MP3 albo podział na rozdziały.</value></data>
 </root>

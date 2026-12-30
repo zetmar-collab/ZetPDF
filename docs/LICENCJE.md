@@ -44,6 +44,8 @@ Pakiety z wcześniejszej listy, które **nie są używane** (nie występują w `
 
 Partia 2 rozbudowy (2026-11-04): **bez nowych pakietów**. Składniki systemu używane w czasie działania, niedołączane do programu ani do repozytorium: profil `sRGB Color Space Profile.icm` z Windows (kopiowany do tworzonych plików PDF/A jako profil wyjściowy, czytany z `%WINDIR%\System32\spool\drivers\color`). Czcionki Windows (Arial, Times New Roman, Courier New i inne) osadzane w całości w PDF/A tylko wtedy, gdy ich `fsType` na to pozwala.
 
+Zapis MP3 korzysta z kodera Media Foundation, który jest częścią Windows; ZetPDF go nie rozprowadza. Asystent AI łączy się z osobno zainstalowanym programem Ollama; ani on, ani modele nie są częścią ZetPDF i mają własne licencje.
+
 ## 2. Biblioteki tylko testów (projekty `tests\`, NIE trafiają do `ZetPDF.exe`)
 
 | Pakiet | Wersja | Licencja |

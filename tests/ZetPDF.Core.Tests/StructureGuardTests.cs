@@ -50,7 +50,7 @@ public class StructureGuardTests
     }
 
     [Theory]
-    [MemberData(nameof(DeepFiles))]
+    [MemberData(nameof(DeepFiles), DisableDiscoveryEnumeration = true)] // wielomegabajtowe dane: xUnit zamieniałby je na tekst przy każdym uruchomieniu testów
     public void Obvious_depth_is_rejected_before_pdfsharp(string name, byte[] pdf)
     {
         Assert.NotEmpty(name);
@@ -196,9 +196,9 @@ public class StructureGuardTests
         using var doc = new PdfDocument();
         var bomb = Stream(doc, Deflate(new byte[64 * 1024 * 1024]), new PdfName("/FlateDecode"));
         Assert.True(bomb.Stream.Value.Length < 200 * 1024);
-        long before = GC.GetTotalAllocatedBytes(true);
+        long before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Throws<PdfContentLimitException>(() => PdfStreamLimits.Decode(bomb, 1024 * 1024));
-        Assert.True(GC.GetTotalAllocatedBytes(true) - before < 16 * 1024 * 1024);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 16 * 1024 * 1024);
         Assert.Equal(Latin("q Q"), PdfStreamLimits.Decode(Stream(doc, Deflate(Latin("q Q")), new PdfName("/FlateDecode")), 1024));
     }
 
@@ -276,9 +276,9 @@ public class StructureGuardTests
         parms.Elements["/Predictor"] = new PdfInteger(15);
         parms.Elements["/Columns"] = new PdfInteger(100);
         d.Elements["/DecodeParms"] = parms;
-        long before = GC.GetTotalAllocatedBytes(true);
+        long before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Throws<PdfContentLimitException>(() => PdfStreamLimits.Decode(d, 1024 * 1024));
-        Assert.True(GC.GetTotalAllocatedBytes(true) - before < 16 * 1024 * 1024);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 16 * 1024 * 1024);
     }
 
     [Theory]

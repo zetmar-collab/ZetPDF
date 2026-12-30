@@ -16,7 +16,8 @@ public interface IProcessRunner
 /// <summary>
 /// Domyślna implementacja. msedge.exe to krótki starter: kończy się po kilkudziesięciu milisekundach, a pracę wykonuje proces potomny,
 /// więc sam koniec uruchomionego procesu niczego nie znaczy. Dlatego śledzone są procesy potomne (migawka systemu, sprawdzenie
-/// czasu startu na wypadek ponownego użycia numeru). Przy limicie czasu i anulowaniu kończone są wyłącznie te procesy, po numerach.
+/// czasu startu na wypadek ponownego użycia numeru). Proces, którego rodzic zniknął między migawkami, wyłapuje obiekt zadania Windows:
+/// należą do niego wszyscy potomkowie. Kończone są wyłącznie te procesy, więc Edge otwarta przez użytkownika działa dalej.
 /// </summary>
 public sealed class SystemProcessRunner : IProcessRunner
 {
@@ -26,6 +27,7 @@ public sealed class SystemProcessRunner : IProcessRunner
     public async Task<int> RunAsync(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken ct, Func<bool>? isDone = null)
     {
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Process did not start.");
+        using var job = ProcessJob.TryCreate(process);
         var started = process.StartTime;
         var tree = new Dictionary<int, Process> { [process.Id] = process };
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -36,7 +38,7 @@ public sealed class SystemProcessRunner : IProcessRunner
             while (true)
             {
                 UpdateTree(tree, started);
-                if (tree.Values.All(HasExited)) return process.ExitCode;
+                if (tree.Values.All(HasExited) && job is not { ActiveProcesses: > 0 }) return process.ExitCode;
                 if (doneAt is null && isDone?.Invoke() == true) doneAt = DateTime.UtcNow;
                 if (doneAt is { } at && DateTime.UtcNow - at > ExitGrace)
                 {
@@ -56,6 +58,7 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         finally
         {
+            if (job is not null) await job.EndAsync().ConfigureAwait(false);
             foreach (var p in tree.Values.Where(p => !ReferenceEquals(p, process))) p.Dispose();
         }
     }
@@ -100,6 +103,77 @@ public sealed class SystemProcessRunner : IProcessRunner
                 }
                 catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
+        }
+    }
+
+    /// <summary>Obiekt zadania Windows. Zamknięcie uchwytu, także po awarii ZetPDF, kończy procesy, które w nim zostały.</summary>
+    private sealed class ProcessJob : IDisposable
+    {
+        private const int BasicAccounting = 1, ExtendedLimit = 9;
+        private const uint KillOnJobClose = 0x2000;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Accounting
+        {
+            public long UserTime, KernelTime, PeriodUserTime, PeriodKernelTime;
+            public uint PageFaults, TotalProcesses, ActiveProcesses, TerminatedProcesses;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Limits
+        {
+            public long ProcessTime, JobTime;
+            public uint Flags;
+            public UIntPtr MinWorkingSet, MaxWorkingSet;
+            public uint ActiveProcessLimit;
+            public UIntPtr Affinity;
+            public uint PriorityClass, SchedulingClass;
+            public ulong ReadOperations, WriteOperations, OtherOperations, ReadBytes, WriteBytes, OtherBytes;
+            public UIntPtr ProcessMemory, JobMemory, PeakProcessMemory, PeakJobMemory;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr CreateJobObjectW(IntPtr security, string? name);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool SetInformationJobObject(IntPtr job, int kind, ref Limits info, int size);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool QueryInformationJobObject(IntPtr job, int kind, out Accounting info, int size, IntPtr returned);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+
+        private IntPtr _handle;
+
+        private ProcessJob(IntPtr handle) => _handle = handle;
+
+        /// <returns>Null, gdy system odmówił: wtedy zostaje samo śledzenie migawek.</returns>
+        public static ProcessJob? TryCreate(Process process)
+        {
+            var handle = CreateJobObjectW(IntPtr.Zero, null);
+            if (handle == IntPtr.Zero) return null;
+            var job = new ProcessJob(handle);
+            var limits = new Limits { Flags = KillOnJobClose };
+            try
+            {
+                if (SetInformationJobObject(handle, ExtendedLimit, ref limits, Marshal.SizeOf<Limits>()) && AssignProcessToJobObject(handle, process.Handle)) return job;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            job.Dispose();
+            return null;
+        }
+
+        public int ActiveProcesses =>
+            QueryInformationJobObject(_handle, BasicAccounting, out var info, Marshal.SizeOf<Accounting>(), IntPtr.Zero) ? (int)info.ActiveProcesses : 0;
+
+        /// <summary>Kończy pozostałe procesy i czeka, aż zwolnią pliki.</summary>
+        public async Task EndAsync()
+        {
+            if (ActiveProcesses == 0) return;
+            TerminateJobObject(_handle, 1);
+            for (int i = 0; i < 60 && ActiveProcesses > 0; i++) await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        public void Dispose()
+        {
+            if (_handle != IntPtr.Zero) CloseHandle(_handle);
+            _handle = IntPtr.Zero;
         }
     }
 
@@ -198,7 +272,7 @@ public sealed class EdgePdfPrinter : IWebPdfPrinter
             int code = await _runner.RunAsync(start, _timeout, ct, () => IsCompletePdf(output)).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             if (!File.Exists(output)) throw new InvalidOperationException("Edge exit code " + code).WithMessageKey("Edit.Web.Error.NoOutput");
-            var pdf = await File.ReadAllBytesAsync(output, ct).ConfigureAwait(false);
+            var pdf = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(output, ct).ConfigureAwait(false);
             if (pdf.Length < 5 || pdf[0] != '%' || pdf[1] != 'P' || pdf[2] != 'D' || pdf[3] != 'F') throw new InvalidOperationException("Not a PDF.").WithMessageKey("Edit.Web.Error.NoOutput");
             return pdf;
         }

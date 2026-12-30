@@ -1,4 +1,4 @@
-# ZetPDF 0.1.0-test – znane ograniczenia
+# ZetPDF – znane ograniczenia
 
 Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi albo robi inaczej, niż można by się spodziewać, pogrupowane według funkcji z etapów 1 i 2; dodatki etapu 3 – rozdział 26. Szczegóły techniczne dla programistów są w plikach modułów `docs\ograniczenia\*.md`, uzasadnienia decyzji – w `docs\DECYZJE.md`.
 
@@ -6,7 +6,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 - **Model pracy na dokumencie.** Cały plik jest trzymany w pamięci, a każda zmiana zapisuje go od nowa (tak działa Cofnij/Ponów). Przy bardzo dużych plikach (setki MB) każda edycja trwa dłużej; plik większy niż 1 GB jest odrzucany przy otwieraniu z komunikatem (bez wczytywania). Historia Cofnij ma budżet 256 MB na dokument – starsze kroki trafiają do folderu tymczasowego (dla plików zaszyfrowanych chronione DPAPI).
 - **PDFsharp zostaje na wersji 6.2.4** (nowsze mają licencję AGPL), więc poprawki tej biblioteki z nowszych wersji nie trafią do programu.
-- **Sieć.** Sam z siebie program łączy się tylko z GitHub, raz dziennie, żeby sprawdzić, czy jest nowsza wersja (wyłącznik w Ustawieniach, D-47). Pozostałe połączenia są na polecenie użytkownika: pobranie aktualizacji, znacznik czasu podpisu (wysyłany jest tylko skrót SHA-256), strona WWW do PDF i dane unieważnień certyfikatów. Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
+- **Sieć.** Sam z siebie program łączy się tylko z GitHub, raz dziennie, żeby sprawdzić, czy jest nowsza wersja (wyłącznik w Ustawieniach, D-47). Pozostałe połączenia są na polecenie użytkownika: pobranie aktualizacji, asystent AI (rozdz. 32.8), znacznik czasu podpisu (wysyłany jest tylko skrót SHA-256), strona WWW do PDF i dane unieważnień certyfikatów (także certyfikatu podpisanego instalatora aktualizacji). Łącza w dokumentach otwierają się w przeglądarce systemowej dopiero po potwierdzeniu (tylko http, https, mailto).
 - **Okna wyboru plików i folderów** są systemowe – ich język i motyw zależą od Windows, nie od ustawień ZetPDF.
 - **Interfejs nie był przeklikany ręcznie na pulpicie** (sesja Windows była zablokowana w czasie budowy i kontroli). Sprawdzono go testami automatycznymi, renderem okien do PNG (`ZetPDF.exe --diag-screenshots`) i uruchomieniem exe z plikami (szczegóły w `docs\RAPORT_KONTROLI.md`).
 
@@ -377,3 +377,42 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 
 ### 31.8 Odświeżanie indeksu
 - Folder jest sprawdzany przy wyszukiwaniu, najwyżej raz na 30 sekund. Wyszukiwanie czeka do 3 sekund, potem pokazuje wyniki z dotychczasowego indeksu i informację, że trwa uzupełnianie. Między wyszukiwaniami nic się nie dzieje.
+
+## 32. Poprawki i funkcje z audytu (2026-12-30)
+
+### 32.1 Dziennik i kopie odzyskiwania
+- Dziennik zapisuje zamiast ścieżek identyfikatory `dok-xxxxxxxx`. Ten sam plik ma ten sam identyfikator tylko do zamknięcia programu, więc wpisów z różnych uruchomień nie da się połączyć. Pełne ścieżki pojawią się dopiero po włączeniu w Ustawieniach.
+- Kopie odzyskiwania to teraz jeden plik z opisem i treścią. Program czyta też kopie z wersji 0.6.0, ale wersja 0.6.0 nie odczyta nowych.
+
+### 32.2 Historia wersji
+- Zapisywany jest stan sprzed pierwszej zmiany po otwarciu lub zapisie oraz sprzed zmian układu stron i zabezpieczeń. Nie jest to kopia każdej zmiany.
+- Domyślnie do 500 MB łącznie i 30 wersji dokumentu; najstarsze znikają pierwsze. Bardzo duże pliki (ponad połowę limitu) są pomijane.
+- **Prywatność:** wersje leżą w profilu użytkownika, chronione DPAPI. Pozostają tam także po redakcji i po usunięciu pliku, dopóki ich nie skasujesz. Zapisanie wersji jako kopii wymaga prawa do zmiany i kopiowania treści; przy dokumencie z hasłem program ostrzega, że kopia go nie ma. Liczą się także uprawnienia z chwili zapisania wersji, więc wersji zapisanej przy ograniczeniach nie skopiuje ani nie przywróci nawet późniejsze otwarcie hasłem właściciela. Wpisy z 0.7.0 i 0.7.1 nie mają tych danych; przy nich program zawsze pyta przed skopiowaniem, ale nie przed przywróceniem. Wersja dokumentu z hasłem jest zapisana bez tego hasła, więc odczyta ją każdy, kto korzysta z tego konta Windows.
+
+### 32.3 Zmniejszanie do rozmiaru
+- Zmniejszane są obrazy. Pliku z samym tekstem i czcionkami może się nie dać zmniejszyć do podanego limitu; program podaje wtedy najmniejszy osiągnięty rozmiar.
+
+### 32.4 Poprawianie skanów
+- Zmieniane są tylko strony, które są jednym obrazem bez zwykłego tekstu. Obrót rozpoznaje OCR, więc na stronach bez tekstu nie zadziała. Sprawdzono na skanach wygenerowanych w testach, nie na dokumentach z prawdziwego skanera.
+
+### 32.5 Monitorowane foldery
+- Działają tylko przy otwartym programie; w tle nic nie zostaje. Folder jest przeglądany co kilka sekund. Oryginał zostaje na miejscu.
+- Niedostępne są działania, które pytają o hasło lub certyfikat.
+
+### 32.6 Profile eksportu i wydruku
+- Profil nie zapamiętuje drukarki ani zakresu stron. Druk w najwyższej jakości jest ograniczony do 600 DPI.
+
+### 32.7 Zapis jako audio
+- MP3 tworzy koder wbudowany w Windows (Media Foundation). W Windows N bez pakietu multimedialnego dostępny jest tylko WAV.
+- **Nagrania głosami Wilga wolno wykorzystywać tylko niekomercyjnie (CC BY-NC 4.0).** Głosy Windows mają własne warunki.
+- Nagłówki i stopki są rozpoznawane po powtarzaniu się na stronach, więc pojedynczy nagłówek może zostać przeczytany.
+
+### 32.8 Asystent AI
+- Wymaga programu Ollama i pobranego modelu. ZetPDF ich nie zawiera i sam nie pobiera. Jakość i szybkość zależą od modelu oraz komputera.
+- Bez zgody użytkownika program łączy się tylko z adresami tego komputera (`localhost`, `127.0.0.1`, `::1`). Zgoda na inny serwer oznacza wysyłanie tam tekstu dokumentów. ZetPDF nie ma wpływu na to, co robi sam program Ollama, np. przy modelach uruchamianych w chmurze.
+- Model może się mylić. Program sprawdza tylko, czy wskazane strony naprawdę trafiły do modelu i czy dane faktury występują w tekście. Nie sprawdza, czy są przypisane do właściwego pola.
+- Pytanie obejmuje fragmenty najlepiej pasujące do jego słów, a nie cały długi dokument. Dane faktury są czytane z początku dokumentu.
+- Skan wymaga wcześniejszego OCR. Testy automatyczne używają atrapy serwera; z prawdziwym modelem asystenta sprawdzono ręcznie (2026-12-30).
+
+### 32.9 Skalowanie ekranu
+- Okno, które nie mieści się na ekranie przy skalowaniu 125–200%, jest zmniejszane razem z treścią. Główne okno i panele nie są pomniejszane.

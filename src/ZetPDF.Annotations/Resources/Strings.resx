@@ -345,4 +345,6 @@ Save this file?</value></data>
   <data name="Annot.Batch.Error.NoMatch" xml:space="preserve"><value>No column header matches a form field. Name the columns like the fields, for example: {0}.</value></data>
   <data name="Annot.Batch.Error.NoTable" xml:space="preserve"><value>The file cannot be read as a table with a header row and at least one row of data.</value></data>
   <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>The table has too many rows. The limit is {0}.</value></data>
+  <data name="Annot.Batch.Error.TooManyColumns" xml:space="preserve"><value>The file has too many columns. The limit is {0}.</value></data>
+  <data name="Annot.Batch.Error.TooLarge" xml:space="preserve"><value>The file is too large: {0} MB. The limit is {1} MB.</value></data>
 </root>

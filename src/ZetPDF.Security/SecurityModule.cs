@@ -28,6 +28,9 @@ public sealed class SecurityModule : IFeatureModule
         services.AddSingleton<ILongTermSignatureService>(sp => new Signatures.LongTermService(sp.GetRequiredService<Signatures.IRevocationTransport>()));
         services.AddSingleton<ISignedAppendService>(sp => new Signatures.SignedAppender(sp.GetRequiredService<IPdfRenderer>()));
         services.AddSingleton<ICompareService>(sp => new CompareService(sp));
+        services.AddSingleton(sp => new Watching.FolderWatchService(sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<IActionWizard>(), sp.GetRequiredService<ILocalizationService>(),
+            sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<ZetPDF.Core.Services.BackgroundWork>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<Watching.FolderWatchService>>()));
+        services.AddSingleton<IFolderWatchService>(sp => sp.GetRequiredService<Watching.FolderWatchService>());
         services.AddSingleton<IActionWizard>(sp => new ActionWizard(sp, sp.GetRequiredService<IAppPaths>()));
     }
 

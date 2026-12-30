@@ -219,7 +219,7 @@ internal sealed class EditObjectTool : ToolBase
     {
         var files = Ctx.Dialogs?.OpenFiles(Ctx.Loc["Edit.Object.ReplaceImage"], new[] { EditingCommands.ImageFilter(Ctx.Loc) });
         if (files is not { Count: > 0 }) return;
-        var data = await File.ReadAllBytesAsync(files[0]);
+        var data = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(files[0]);
         var svc = Ctx.Get<IObjectEditService>();
         if (await Ctx.ExecuteAsync(view.Session, "Edit.Undo.ReplaceImage", (pdf, _, ct) => svc.ReplaceImageAsync(pdf, obj.PageIndex, obj.Id, data, ct),
                 DocumentChangeKind.PageContent, pages: new[] { obj.PageIndex }))
