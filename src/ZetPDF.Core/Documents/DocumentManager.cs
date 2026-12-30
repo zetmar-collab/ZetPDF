@@ -525,7 +525,7 @@ public sealed class DocumentManager : IDocumentManager
         var storage = new SnapshotStorageOptions(Path.Combine(_paths.TempDirectory, "snapshots"));
         var session = new PdfDocumentSession(path, name, loaded.Snapshot, loaded.Info, loaded.Permissions, storage, _settings.Current.UndoLevels, startModified);
         if (_services.GetService(typeof(Services.VersionHistory)) is Services.VersionHistory history)
-            session.KeepVersion = (pdf, reason) => { if (session.FilePath is { } file) history.Record(file, pdf, reason); };
+            session.KeepVersion = (pdf, reason) => { if (session.FilePath is { } file) history.Record(file, pdf, reason, session.Permissions, session.Current.Encryption is not null); };
         _documents.Add(session);
         DocumentOpened?.Invoke(this, session);
         ActiveDocument = session;

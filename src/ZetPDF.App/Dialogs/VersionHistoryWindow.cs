@@ -18,7 +18,7 @@ internal sealed class VersionHistoryWindow : Window
     private readonly VersionHistory _history;
     private readonly IPdfRenderer _renderer;
     private readonly string _path;
-    private readonly Func<byte[], Task<bool>> _restore;
+    private readonly Func<DocumentVersion, byte[], Task<bool>> _restore;
     private readonly ListBox _list = new() { Width = 300, Margin = new Thickness(16, 0, 0, 12) };
     private readonly Image _image = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
     private readonly TextBlock _pageText = new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 110, TextAlignment = TextAlignment.Center };
@@ -27,11 +27,11 @@ internal sealed class VersionHistoryWindow : Window
     private readonly CheckBox _enabled;
     private readonly TextBox _limit = new() { Width = 70, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly Button _restoreButton, _copyButton, _previous, _next, _delete;
-    private readonly Func<bool> _allowCopy;
+    private readonly Func<DocumentVersion, bool> _allowCopy;
     private IRenderDocument? _document;
     private int _page, _request;
 
-    public VersionHistoryWindow(ILocalizationService loc, IDialogService dialogs, VersionHistory history, IPdfRenderer renderer, string path, Func<byte[], Task<bool>> restore, Func<bool> allowCopy)
+    public VersionHistoryWindow(ILocalizationService loc, IDialogService dialogs, VersionHistory history, IPdfRenderer renderer, string path, Func<DocumentVersion, byte[], Task<bool>> restore, Func<DocumentVersion, bool> allowCopy)
     {
         _loc = loc;
         _dialogs = dialogs;
@@ -167,7 +167,7 @@ internal sealed class VersionHistoryWindow : Window
         try
         {
             var pdf = await Task.Run(() => _history.Read(version));
-            if (await _restore(pdf)) Close();
+            if (await _restore(version, pdf)) Close();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { _dialogs.ShowError(ex); }
         finally { IsEnabled = true; }
@@ -176,7 +176,7 @@ internal sealed class VersionHistoryWindow : Window
     private async Task SaveCopyAsync()
     {
         if (Selected is not { } version) return;
-        try { if (!_allowCopy()) return; }
+        try { if (!_allowCopy(version)) return; }
         catch (DocumentPermissionException ex) { _dialogs.ShowError(ex); return; }
         var name = Path.GetFileNameWithoutExtension(_path) + version.CreatedUtc.ToLocalTime().ToString(" yyyy-MM-dd HH-mm", CultureInfo.InvariantCulture) + ".pdf";
         if (_dialogs.SaveFile(_loc["Shell.Versions.SaveCopy"], new[] { FileFilter.Pdf(_loc) }, name, Path.GetDirectoryName(_path)) is not { } target) return;

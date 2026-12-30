@@ -19,7 +19,12 @@ public sealed class VersionHistorySettings
 }
 
 /// <summary>Zapamiętany stan dokumentu sprzed operacji. <paramref name="ReasonKey"/> = klucz nazwy operacji (jak w Cofnij).</summary>
-public sealed record DocumentVersion(string File, string Path, DateTime CreatedUtc, string ReasonKey, long Size, string Hash);
+public sealed record DocumentVersion(string File, string Path, DateTime CreatedUtc, string ReasonKey, long Size, string Hash)
+{
+    /// <summary>Uprawnienia, z jakimi dokument był otwarty, gdy powstała wersja; null we wpisach z wydań 0.7.0 i 0.7.1.</summary>
+    public DocumentPermissions? Permissions { get; init; }
+    public bool? WasEncrypted { get; init; }
+}
 
 /// <summary>
 /// Historia wersji plików: stan dokumentu sprzed pierwszej zmiany po otwarciu lub zapisie i sprzed każdej ważnej operacji (układ stron,
@@ -41,7 +46,7 @@ public sealed class VersionHistory
     private readonly SemaphoreSlim _write = new(1, 1);
     private int _pending;
 
-    private sealed record Info(string Path, DateTime CreatedUtc, string ReasonKey, long Size, string Hash);
+    private sealed record Info(string Path, DateTime CreatedUtc, string ReasonKey, long Size, string Hash, DocumentPermissions? Permissions = null, bool? WasEncrypted = null);
 
     public VersionHistory(IAppPaths paths, ISettingsService settings, BackgroundWork work, ILogger<VersionHistory>? log = null)
     {
@@ -62,7 +67,7 @@ public sealed class VersionHistory
         kind == DocumentChangeKind.All || (kind & (DocumentChangeKind.PageStructure | DocumentChangeKind.Security)) != 0;
 
     /// <summary>Zapisuje wersję w tle. Błąd (np. brak miejsca) trafia do dziennika i nie przerywa pracy z dokumentem.</summary>
-    public Task Record(string path, byte[] pdf, string reasonKey)
+    public Task Record(string path, byte[] pdf, string reasonKey, DocumentPermissions permissions = DocumentPermissions.All, bool encrypted = false)
     {
         if (!Settings.Enabled || pdf.LongLength > Limit / 2) return Task.CompletedTask;
         if (Interlocked.Increment(ref _pending) > MaxPending)
@@ -76,7 +81,7 @@ public sealed class VersionHistory
             try
             {
                 await _write.WaitAsync(ct).ConfigureAwait(false);
-                try { Write(path, pdf, reasonKey, created, ct); }
+                try { Write(path, pdf, reasonKey, created, permissions, encrypted, ct); }
                 finally { _write.Release(); }
             }
             catch (OperationCanceledException) { }
@@ -87,7 +92,7 @@ public sealed class VersionHistory
 
     private long Limit => Math.Max(1, Settings.MaxMegabytes) * 1024L * 1024;
 
-    private void Write(string path, byte[] pdf, string reasonKey, DateTime created, CancellationToken ct)
+    private void Write(string path, byte[] pdf, string reasonKey, DateTime created, DocumentPermissions permissions, bool encrypted, CancellationToken ct)
     {
         var hash = Convert.ToHexString(SHA256.HashData(pdf));
         if (List(path).FirstOrDefault()?.Hash == hash) return; // ten sam stan jest już ostatnią wersją
@@ -98,7 +103,7 @@ public sealed class VersionHistory
         var temp = target + TempExtension;
         try
         {
-            var info = JsonSerializer.SerializeToUtf8Bytes(new Info(path, created, reasonKey, pdf.LongLength, hash));
+            var info = JsonSerializer.SerializeToUtf8Bytes(new Info(path, created, reasonKey, pdf.LongLength, hash, permissions, encrypted));
             var data = ProtectedContainer.Protect(pdf, PdfEntropy);
             ct.ThrowIfCancellationRequested();
             ProtectedContainer.Write(temp, Magic, ProtectedContainer.Protect(info, InfoEntropy), data);
@@ -118,7 +123,7 @@ public sealed class VersionHistory
             {
                 if (ProtectedContainer.Read(file.FullName, Magic, pdf: false) is not { } data) continue;
                 if (JsonSerializer.Deserialize<Info>(ProtectedContainer.Unprotect(data, InfoEntropy)) is not { } i) continue;
-                result.Add(new DocumentVersion(file.FullName, i.Path, i.CreatedUtc, i.ReasonKey, i.Size, i.Hash));
+                result.Add(new DocumentVersion(file.FullName, i.Path, i.CreatedUtc, i.ReasonKey, i.Size, i.Hash) { Permissions = i.Permissions, WasEncrypted = i.WasEncrypted });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException) { }
         }

@@ -156,22 +156,33 @@ internal static class ShellCommands
         if (d.FilePath is not { } path) return Task.CompletedTask;
         var dialogs = sp.GetRequiredService<IDialogService>();
         dialogs.ShowDialog(new VersionHistoryWindow(sp.GetRequiredService<ILocalizationService>(), dialogs, sp.GetRequiredService<ZetPDF.Core.Services.VersionHistory>(),
-            sp.GetRequiredService<IPdfRenderer>(), path, pdf => RestoreVersionAsync(d, pdf),
-            () => AllowVersionCopy(d, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.Unprotected"]))));
+            sp.GetRequiredService<IPdfRenderer>(), path, (version, pdf) => RestoreVersionAsync(d, version, pdf),
+            version => AllowVersionCopy(d, version, () => dialogs.Confirm(sp.GetRequiredService<ILocalizationService>()["Shell.Versions.Unprotected"]))));
         return Task.CompletedTask;
     }
 
     /// <summary>Kopia wersji nie ma hasła ani ograniczeń, więc wymaga tych samych uprawnień co konwersja do PDF/A i zgody użytkownika.</summary>
-    internal static bool AllowVersionCopy(IPdfDocumentSession d, Func<bool> confirm)
+    internal static bool AllowVersionCopy(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, Func<bool> confirm)
     {
         const DocumentPermissions needed = DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent;
         if (!d.Can(needed)) throw new DocumentPermissionException(needed);
-        return d.Current.Encryption is null || confirm();
+        RequireVersionRights(version, needed);
+        return (d.Current.Encryption is null && version.WasEncrypted == false) || confirm();
     }
 
-    internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, byte[] pdf) =>
-        d.ExecuteAsync(new DelegateDocumentCommand("Shell.Undo.RestoreVersion", (_, _, _) => Task.FromResult(pdf),
+    /// <summary>Historia należy do ścieżki, a plik pod nią mógł zostać podmieniony, więc liczą się też uprawnienia z chwili zapisania wersji.</summary>
+    private static void RequireVersionRights(ZetPDF.Core.Services.DocumentVersion version, DocumentPermissions needed)
+    {
+        if (version.Permissions is { } p && (p & needed) != needed) throw new DocumentPermissionException(needed);
+    }
+
+    internal static Task<bool> RestoreVersionAsync(IPdfDocumentSession d, ZetPDF.Core.Services.DocumentVersion version, byte[] pdf)
+    {
+        // Ten sam dokument z ograniczeniami i tak nie pozwoli na zmianę treści; tu chodzi o sesję z większymi prawami niż wersja.
+        RequireVersionRights(version, DocumentPermissions.ModifyContent | DocumentPermissions.CopyContent);
+        return d.ExecuteAsync(new DelegateDocumentCommand("Shell.Undo.RestoreVersion", (_, _, _) => Task.FromResult(pdf),
             DocumentChangeKind.All, DocumentPermissions.ModifyContent | DocumentPermissions.AssembleDocument));
+    }
 
     /// <summary>Ctrl+D: odczyt metadanych w tle, okno, zapis przez polecenie z Cofnij/Ponów (Core.Undo.Metadata).</summary>
     private static async Task ShowPropertiesAsync(IServiceProvider sp, IPdfDocumentSession d)

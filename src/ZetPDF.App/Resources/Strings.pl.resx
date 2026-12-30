@@ -581,5 +581,5 @@ Plik &gt; Monitorowane foldery: nowe pliki PDF w folderze przechodzą przez wybr
 Karta Początek &gt; Asystent AI: streszczenie, pytania o dokument, dane z faktury, nazwa pliku i tłumaczenie zaznaczenia.
 Asystent wymaga bezpłatnego programu Ollama i pobranego modelu. Dokumenty zostają na tym komputerze, chyba że zezwolisz na inny serwer.
 Model może się mylić. Przyciski stron pod odpowiedzią prowadzą do źródła.</value></data>
-  <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>Ten dokument jest chroniony hasłem. Kopia nie będzie miała hasła ani ograniczeń. Zapisać ją?</value></data>
+  <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>Kopia nie będzie miała hasła ani ograniczeń, nawet jeśli dokument je miał. Zapisać ją?</value></data>
 </root>

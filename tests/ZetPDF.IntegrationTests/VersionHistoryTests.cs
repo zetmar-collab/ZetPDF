@@ -35,7 +35,7 @@ public class VersionHistoryTests
         Assert.Equal(new[] { "C", "A" }, versions.Select(v => v.ReasonKey));
         Assert.Equal(original, history.Read(versions[1]));
 
-        Assert.True(await ShellCommands.RestoreVersionAsync(s, history.Read(versions[1])));
+        Assert.True(await ShellCommands.RestoreVersionAsync(s, versions[1], history.Read(versions[1])));
         Assert.Equal(original, s.Current.GetSharedBytes());
         await s.History.UndoAsync();
         Assert.NotEqual(original, s.Current.GetSharedBytes());
@@ -93,7 +93,8 @@ public class VersionHistoryTests
         var enc = await host.Get<ISecurityService>().EncryptAsync(SamplePdfFactory.Text(1), new PdfEncryptionSettings(null, "właściciel-ą", PdfEncryptionMethod.Aes256, permissions));
         var s = (await host.Documents.OpenAsync(TestPaths.WriteSample(enc)))!;
         int asked = 0;
-        bool Copy(bool answer) => ShellCommands.AllowVersionCopy(s, () => { asked++; return answer; });
+        var version = new DocumentVersion("", "", default, "", 0, "") { Permissions = DocumentPermissions.All, WasEncrypted = false };
+        bool Copy(bool answer) => ShellCommands.AllowVersionCopy(s, version, () => { asked++; return answer; });
         if (!allowed)
         {
             Assert.Throws<DocumentPermissionException>(() => Copy(true));
@@ -105,7 +106,33 @@ public class VersionHistoryTests
         Assert.True(Copy(true));
         Assert.Equal(2, asked);
         var open = (await host.Documents.OpenAsync(TestPaths.WriteSample(SamplePdfFactory.Text(1))))!;
-        Assert.True(ShellCommands.AllowVersionCopy(open, () => throw new InvalidOperationException("Bez hasła nie ma o co pytać.")));
+        Assert.True(ShellCommands.AllowVersionCopy(open, version, () => throw new InvalidOperationException("Bez hasła nie ma o co pytać.")));
+    }
+
+    /// <summary>Historia należy do ścieżki: podmiana pliku na niechroniony nie może otworzyć wersji chronionego dokumentu.</summary>
+    [Fact]
+    public async Task Replacing_the_file_does_not_unlock_versions_of_the_protected_document()
+    {
+        using var host = new TestHost();
+        var history = host.Get<VersionHistory>();
+        var enc = await host.Get<ISecurityService>().EncryptAsync(SamplePdfFactory.Text(2),
+            new PdfEncryptionSettings(null, "właściciel-ą", PdfEncryptionMethod.Aes256, DocumentPermissions.Print | DocumentPermissions.Annotate));
+        var path = TestPaths.WriteSample(enc);
+        var restricted = (await host.Documents.OpenAsync(path))!;
+        await restricted.ExecuteAsync(new DelegateDocumentCommand("A", (_, _, _) => Task.FromResult(SamplePdfFactory.Text(3)), DocumentChangeKind.Annotations, DocumentPermissions.Annotate));
+        var version = Assert.Single(await Wait(history, path, 1));
+        Assert.True(version.WasEncrypted);
+
+        var own = TestPaths.WriteSample(SamplePdfFactory.Text(1)); // sesja z pełnymi prawami, jak po podmianie pliku
+        var open = (await host.Documents.OpenAsync(own))!;
+        Assert.True(open.Can(DocumentPermissions.All));
+        Assert.Throws<DocumentPermissionException>(() => ShellCommands.AllowVersionCopy(open, version, () => true));
+        await Assert.ThrowsAsync<DocumentPermissionException>(() => ShellCommands.RestoreVersionAsync(open, version, history.Read(version)));
+
+        // Wpis bez zapisanych uprawnień (wydania 0.7.0 i 0.7.1): zawsze pytanie.
+        int asked = 0;
+        Assert.False(ShellCommands.AllowVersionCopy(open, version with { Permissions = null, WasEncrypted = null }, () => { asked++; return false; }));
+        Assert.Equal(1, asked);
     }
 
     [Fact]
@@ -118,7 +145,7 @@ public class VersionHistoryTests
         var path = Path.Combine(host.Home, "a.pdf");
         await history.Record(path, SamplePdfFactory.Text(2), "Shell.Undo.RestoreVersion");
         byte[]? restored = null;
-        var w = new VersionHistoryWindow(loc, host.Dialogs, history, host.Get<IPdfRenderer>(), path, b => { restored = b; return Task.FromResult(true); }, () => true);
+        var w = new VersionHistoryWindow(loc, host.Dialogs, history, host.Get<IPdfRenderer>(), path, (_, b) => { restored = b; return Task.FromResult(true); }, _ => true);
         Sta.Layout((System.Windows.FrameworkElement)w.Content);
         w.Close();
         Assert.True(history.Settings.Enabled);

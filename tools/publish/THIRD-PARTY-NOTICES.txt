@@ -1,4 +1,4 @@
-ZetPDF 0.7.1-test – third-party components / komponenty zewnętrzne
+ZetPDF 0.7.2-test – third-party components / komponenty zewnętrzne
 =====================================================================
 
 Component                                   Version      License           License text in this folder
