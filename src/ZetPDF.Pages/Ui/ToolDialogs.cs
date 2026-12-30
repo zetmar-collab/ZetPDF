@@ -59,9 +59,10 @@ internal sealed class MergeDialog : PagesDialog
     private readonly TextBox _range = Box(string.Empty, 140);
     private readonly CheckBox _perFile, _keep;
 
-    public MergeDialog(ILocalizationService loc, IDialogService dialogs, Entry? current) : base(loc, dialogs, "Pages.Merge.Title")
+    public MergeDialog(ILocalizationService loc, IDialogService dialogs, Entry? current, IReadOnlyList<string>? files = null) : base(loc, dialogs, "Pages.Merge.Title")
     {
         if (current is not null) _entries.Add(current);
+        foreach (var f in files ?? Array.Empty<string>()) _entries.Add(new Entry(f));
         _list.ItemsSource = _entries;
         Button B(string key, Action a) { var b = new Button { Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 4), MinWidth = 110 }; Bind(b, ContentControl.ContentProperty, key); b.Click += (_, _) => a(); return b; }
         var buttons = new StackPanel { Margin = new Thickness(8, 0, 0, 0) };

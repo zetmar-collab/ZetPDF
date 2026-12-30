@@ -16,7 +16,7 @@ public sealed class MessageWindow : Window
 
     private int _result;
 
-    public MessageWindow(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null)
+    public MessageWindow(string title, string text, MessageSeverity? severity, bool question, IReadOnlyList<ButtonSpec> buttons, int cancelResult, string? details = null, string? detailsHeader = null, string? checkBox = null)
     {
         _result = cancelResult;
         Title = title;
@@ -85,6 +85,13 @@ public sealed class MessageWindow : Window
             detailsBox.SetResourceReference(Control.FontFamilyProperty, ThemeKeys.FontMono);
             textStack.Children.Add(new Expander { Header = detailsHeader, Content = detailsBox, Margin = new Thickness(0, 10, 0, 0) });
         }
+        if (checkBox is not null)
+        {
+            var box = new CheckBox { Content = checkBox, Margin = new Thickness(0, 14, 0, 0) };
+            box.Checked += (_, _) => IsBoxChecked = true;
+            box.Unchecked += (_, _) => IsBoxChecked = false;
+            textStack.Children.Add(box);
+        }
         body.Children.Add(textStack);
 
         // Więcej niż 3 przyciski (np. wybór ochrony przed zapisem) – pionowo, żeby długie polskie etykiety nie były ucinane
@@ -132,4 +139,7 @@ public sealed class MessageWindow : Window
     }
 
     public int Result => _result;
+
+    /// <summary>Stan opcjonalnego pola wyboru pod tekstem (np. „Zastosuj do wszystkich”).</summary>
+    public bool IsBoxChecked { get; private set; }
 }

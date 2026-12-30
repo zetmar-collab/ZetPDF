@@ -136,6 +136,47 @@ public class ActionWizardTests
         Assert.Equal(Path.Combine(outDir, "dobry_arch.pdf"), overwrite.Files[0].OutputPath);
     }
 
+    private static ActionDefinition SanitizeAction() => new()
+    {
+        Id = ActionWizard.NewId(), Name = "Oczyść", Steps = new[] { ActionWizard.Step(ActionStepTypes.Sanitize, new SanitizeOptions()) },
+    };
+
+    [Fact]
+    public async Task Output_of_one_file_never_overwrites_another_input_even_with_overwrite_consent()
+    {
+        var (wizard, _, _, _) = Create();
+        var dir = TestPaths.NewDirectory();
+        var first = Path.Combine(dir, "Umowa.pdf");
+        var second = Path.Combine(dir, "Umowa_zetpdf.pdf");
+        File.WriteAllBytes(first, SamplePdfFactory.Text(1));
+        File.WriteAllBytes(second, SamplePdfFactory.Text(4));
+        var secondBefore = File.ReadAllBytes(second);
+
+        var report = await wizard.RunAsync(SanitizeAction(), new[] { first, second },
+            new ActionRunOptions { OutputDirectory = dir, FileNameSuffix = "_zetpdf", OverwriteExisting = true });
+
+        Assert.Equal(2, report.Succeeded);
+        Assert.Equal(secondBefore, File.ReadAllBytes(second));
+        Assert.NotEqual(second, report.Files[0].OutputPath, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(1, PdfSharpEdit.Read(File.ReadAllBytes(report.Files[0].OutputPath!), d => d.PageCount));
+        Assert.Equal(4, PdfSharpEdit.Read(File.ReadAllBytes(report.Files[1].OutputPath!), d => d.PageCount));
+    }
+
+    [Fact]
+    public async Task Overwrite_consent_still_allows_replacing_own_original_and_repeated_input_runs_once()
+    {
+        var (wizard, sanitize, _, _) = Create();
+        var dir = TestPaths.NewDirectory();
+        var file = Path.Combine(dir, "a.pdf");
+        File.WriteAllBytes(file, SamplePdfFactory.Text(1));
+
+        var report = await wizard.RunAsync(SanitizeAction(), new[] { file, file.ToUpperInvariant() },
+            new ActionRunOptions { OutputDirectory = dir, FileNameSuffix = "", OverwriteExisting = true });
+
+        Assert.Equal(file, Assert.Single(report.Files).OutputPath);
+        Assert.Equal(1, sanitize.Calls);
+    }
+
     [Fact]
     public async Task Missing_module_gives_readable_error_and_cancellation_stops()
     {
@@ -173,7 +214,7 @@ public class ActionWizardTests
         var wm = ActionWizard.ReadOptions<WatermarkOptions>(loaded.Steps[0]);
         Assert.Equal("KOPIA", wm.Text);
         Assert.Equal(PdfColor.Red, wm.Style.Color);
-        Assert.Equal(3, (await wizard.GetActionsAsync()).Count(a => a.IsBuiltIn));
+        Assert.Equal(4, (await wizard.GetActionsAsync()).Count(a => a.IsBuiltIn));
         await Assert.ThrowsAsync<InvalidOperationException>(() => wizard.SaveActionAsync(loaded with { Id = ActionWizard.ArchiveId, IsBuiltIn = true }));
 
         await wizard.DeleteActionAsync(action.Id);

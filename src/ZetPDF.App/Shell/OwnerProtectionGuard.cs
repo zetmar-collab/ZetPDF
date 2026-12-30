@@ -60,7 +60,7 @@ public sealed class OwnerProtectionGuard : IOwnerProtection
                     return true;
 
                 case OwnerProtectionChoice.EnterOwnerPassword when sourceAvailable:
-                    var source = await File.ReadAllBytesAsync(session.FilePath!);
+                    var source = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(session.FilePath!);
                     bool retry = false;
                     while (_prompts.AskOwnerPassword(session.DisplayName, retry) is { } owner)
                     {

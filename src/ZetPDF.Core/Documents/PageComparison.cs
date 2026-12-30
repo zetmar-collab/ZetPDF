@@ -33,7 +33,8 @@ public static class PageComparison
         return different;
     }
 
-    internal static bool LooksSame(RenderedBitmap a, RenderedBitmap b, bool lossy)
+    /// <summary>Czy dwa obrazy tej samej strony wyglądają tak samo (<paramref name="lossy"/>: z dokładnością do strat kompresji).</summary>
+    public static bool LooksSame(RenderedBitmap a, RenderedBitmap b, bool lossy)
     {
         if (a.Width != b.Width || a.Height != b.Height) return false;
         for (int ty = 0; ty < a.Height; ty += Tile)

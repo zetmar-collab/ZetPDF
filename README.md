@@ -1,12 +1,12 @@
 # ZetPDF
 
-Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.6.0-test**.
-Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam łączy się z siecią tylko w jednym celu: raz dziennie pyta GitHub o nowszą wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia działają tylko na wyraźne polecenie użytkownika: pobranie aktualizacji, znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów.
+Edytor PDF dla Windows 10/11 x64 (C# / .NET 8 / WPF). Wersja **0.7.0-test**.
+Interfejs po polsku i angielsku, motyw jasny i ciemny, bez telemetrii. Program sam łączy się z siecią tylko w jednym celu: raz dziennie pyta GitHub o nowszą wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia działają tylko na wyraźne polecenie użytkownika: pobranie aktualizacji, znacznik czasu, strona WWW do PDF, dane unieważnień certyfikatów, asystent AI (domyślnie tylko program Ollama na tym samym komputerze).
 
 ## Pobieranie
 
 Gotowy instalator i wersja przenośna (ZIP z programem i folderem `voices`) są w zakładce [Releases](../../releases).
-Pliki nie są podpisane cyfrowo, więc Windows SmartScreen może pokazać ostrzeżenie („Więcej informacji” → „Uruchom mimo to”).
+Pliki nie są jeszcze podpisane cyfrowo, więc Windows SmartScreen może pokazać ostrzeżenie („Więcej informacji” → „Uruchom mimo to”).
 
 ## Funkcje
 
@@ -26,6 +26,9 @@ Pliki nie są podpisane cyfrowo, więc Windows SmartScreen może pokazać ostrze
 - Raport po redakcji, propozycja OCR przed redakcją skanów, wzorce REGON i numeru dowodu osobistego.
 - Seryjne wypełnianie formularza z pliku XLSX lub CSV; krok „Podpisz cyfrowo” w Kreatorze działań.
 - Dopisywanie wypełnionych pól i komentarzy do podpisanego pliku bez unieważniania podpisu; kontrola wyglądu stron po optymalizacji; przeniesienie czytelnych stron uszkodzonego pliku do nowego dokumentu; samoczynne odświeżanie indeksu folderu przy wyszukiwaniu.
+- Centrum narzędzi na ekranie startowym, historia wersji dokumentu, zmniejszanie pliku do podanego rozmiaru, wykrywanie pustych i powtórzonych stron, porównanie dwóch wersji obok siebie z raportem PDF.
+- Poprawianie skanów, monitorowane foldery, profile eksportu i wydruku, zapis dokumentu jako MP3 lub WAV.
+- Asystent AI na lokalnym modelu (Ollama): streszczenie, pytania z odnośnikami do stron, dane z faktury, nazwy plików, tłumaczenie zaznaczenia.
 
 Ograniczenia opisuje [docs/OGRANICZENIA.md](docs/OGRANICZENIA.md), wyniki kontroli [docs/RAPORT_KONTROLI.md](docs/RAPORT_KONTROLI.md).
 
@@ -40,6 +43,8 @@ pwsh tools\publish\publish.ps1        # dist\: ZetPDF.exe, voices\ (pobiera gło
 pwsh installer\build-installer.ps1    # installer\Output\ZetPDF-Setup-<wersja>.exe
 pwsh installer\build-portable.ps1     # installer\Output\ZetPDF-<wersja>-portable-win-x64.zip
 ```
+
+Podpis cyfrowy plików programu jest opcjonalny i wymaga własnego certyfikatu do podpisywania kodu oraz Windows SDK. Przed uruchomieniem skryptów ustaw `ZETPDF_SIGN_THUMBPRINT` na odcisk certyfikatu z magazynu Windows. Bez niego skrypty tworzą pliki niepodpisane i wypisują ostrzeżenie.
 
 ## Licencje bibliotek
 

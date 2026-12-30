@@ -23,6 +23,8 @@ internal sealed class FakeSpeechEngine : ISpeechEngine
     };
     public string? CurrentVoice => SelectedVoices.LastOrDefault() ?? Voices.FirstOrDefault()?.Name;
     public void SelectVoice(string name) => SelectedVoices.Add(name);
+    public bool ReportsWords { get; set; } = true;
+    public Task<bool> ReportsWordsAsync() => Task.FromResult(ReportsWords);
     public int Rate { get; set; }
     public int Volume { get; set; } = 100;
     public int Speak(string text) { Spoken.Add(text); return ++Current; }
@@ -158,54 +160,116 @@ public class ReadAloudTests
         view.Dispose();
     });
 
-    [Fact]
-    public void System_speech_synthesizes_polish_text_to_wave_stream_with_word_progress() => Sta.Run(async () =>
+    private static SystemSpeechEngine? TrySapi(Stream? wave)
     {
-        using var wave = new MemoryStream();
-        SystemSpeechEngine engine;
-        try { engine = new SystemSpeechEngine(wave); }
+        try
+        {
+            var engine = wave is null ? SystemSpeechEngine.CreateSilent() : new SystemSpeechEngine(wave);
+            if (engine.Voices.Count > 0) return engine;
+            engine.Dispose();
+            return null;
+        }
         catch (Exception ex) when (ex is PlatformNotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            return; // brak SAPI – nic do sprawdzenia
+            return null; // brak SAPI – nic do sprawdzenia
         }
-        using (engine)
+    }
+
+    private const string SapiText = "Zażółć gęślą jaźń. Strona druga.";
+
+    /// <summary>Każdy głos SAPI z osobna: dźwięk powstaje, synteza kończy się bez błędu, a zdarzenia słów są dokładnie wtedy, gdy silnik je zapowiada.</summary>
+    [Fact]
+    public void Every_system_voice_produces_audio_and_keeps_its_promise_about_word_events() => Sta.Run(async () =>
+    {
+        string[] names;
+        using (var probe = TrySapi(null))
         {
-            if (engine.Voices.Count == 0) return;
-            if (engine.Voices.FirstOrDefault(v => v.Culture.TwoLetterISOLanguageName == "pl") is { } pl) engine.SelectVoice(pl.Name);
+            if (probe is null) return;
+            names = probe.Voices.Select(v => v.Name).ToArray();
+        }
+        // Głosy są niezależne, więc syntezy trwają równocześnie.
+        await Task.WhenAll(names.Select(Check));
+
+        async Task Check(string name)
+        {
+            using var wave = new MemoryStream();
+            using var engine = TrySapi(wave)!;
+            engine.SelectVoice(name);
             var words = new List<(int Pos, int Len)>();
-            bool ended = false;
+            SpeechEndedEventArgs? end = null;
             engine.WordStarted += (_, e) => words.Add((e.Position, e.Length));
-            engine.Ended += (_, e) => ended = !e.Cancelled;
-            const string text = "Zażółć gęślą jaźń. Strona druga.";
-            engine.Speak(text);
-            await Sta.WaitFor(() => ended, 30000, "speech completed");
-            Assert.True(words.Count >= 3, $"words: {words.Count}");
-            Assert.Contains(words, w => text.Substring(w.Pos, w.Len) == "gęślą");
-            Assert.True(wave.Length > 10000, $"wave {wave.Length}");
+            engine.Ended += (_, e) => end = e;
+            bool promised = await engine.ReportsWordsAsync();
+            engine.Speak(SapiText);
+            await Sta.WaitFor(() => end is not null, 60000, "speech completed: " + name);
+            Assert.Null(end!.Error);
+            Assert.False(end.Cancelled);
+            Assert.True(wave.Length > 10000, $"{name}: wave {wave.Length}");
+            Assert.True(promised == words.Count > 0, $"{name}: promised {promised}, words {words.Count}");
+            if (promised) Assert.Contains(words, w => SapiText.Substring(w.Pos, w.Len).StartsWith("gęślą", StringComparison.Ordinal));
         }
     });
 
     [Fact]
-    public void Silent_engine_synthesizes_with_word_progress_without_audio_device() => Sta.Run(async () =>
+    public void Silent_engine_synthesizes_without_audio_device() => Sta.Run(async () =>
     {
-        SystemSpeechEngine engine;
-        try { engine = SystemSpeechEngine.CreateSilent(); }
-        catch (Exception ex) when (ex is PlatformNotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
-        {
-            return; // brak SAPI
-        }
-        using (engine)
-        {
-            if (engine.Voices.Count == 0) return;
-            int words = 0;
-            bool ended = false;
-            engine.WordStarted += (_, _) => words++;
-            engine.Ended += (_, e) => ended = !e.Cancelled;
-            engine.Speak("Zażółć gęślą jaźń.");
-            await Sta.WaitFor(() => ended, 30000, "silent speech completed");
-            Assert.True(words >= 2, $"words: {words}");
-        }
+        using var engine = TrySapi(null);
+        if (engine is null) return;
+        SpeechEndedEventArgs? end = null;
+        engine.Ended += (_, e) => end = e;
+        engine.Speak("Zażółć gęślą jaźń.");
+        await Sta.WaitFor(() => end is not null, 60000, "silent speech completed");
+        Assert.Null(end!.Error);
     });
+
+    [Fact]
+    public void Voice_without_word_events_is_read_and_highlighted_sentence_by_sentence() => Sta.Run(async () =>
+    {
+        var factory = new FakeSpeechFactory();
+        factory.Engine.ReportsWords = false;
+        using var host = new ViewerHost(s => s.AddSingleton<ISpeechEngineFactory>(factory));
+        var (_, view) = await host.OpenAsync(SamplePdfFactory.Text(1, "To jest drugie zdanie. A to trzecie."));
+        var read = host.Services.GetRequiredService<ReadAloudService>();
+        var engine = factory.Engine;
+        await read.ReadAsync(view, 0, continueToEnd: false);
+
+        var whole = SpokenPage.Build(await view.GetPageTextAsync(0));
+        Assert.True(whole.Sentences.Count > 1, "próbka ma jedno zdanie");
+        for (int i = 0; i < whole.Sentences.Count; i++)
+        {
+            var (pos, len) = whole.Sentences[i];
+            Assert.Equal(i + 1, engine.Spoken.Count);
+            Assert.Equal(whole.Text.Substring(pos, len), engine.Spoken[i]);
+            Assert.Equal(whole.RectsFor(pos, len), read.Highlight!.Value.Rects);
+            engine.Finish();
+        }
+        Assert.Equal(ReadAloudState.Stopped, read.State);
+        view.Dispose();
+    });
+
+    /// <summary>Zamknięcie programu w trakcie czytania: usługa znika razem z kontenerem i nie może już o nic go pytać.</summary>
+    [Fact]
+    public void Closing_the_program_while_reading_does_not_fail() => Sta.Run(async () =>
+    {
+        var factory = new FakeSpeechFactory();
+        var host = new ViewerHost(s => s.AddSingleton<ISpeechEngineFactory>(factory));
+        var (_, view) = await host.OpenAsync(SamplePdfFactory.Text(1));
+        var read = host.Services.GetRequiredService<ReadAloudService>();
+        await read.ReadAsync(view, 0, continueToEnd: true);
+        Assert.Equal(ReadAloudState.Speaking, read.State);
+        host.Dispose();
+    });
+
+    [Theory]
+    [InlineData("Ala ma kota. Kot śpi! Naprawdę?", new[] { "Ala ma kota.", "Kot śpi!", "Naprawdę?" })]
+    [InlineData("Zob. art. 5 ust. 2 z 12.05.2024 r. oraz dr. J. Kowalskiego.", new[] { "Zob. art. 5 ust. 2 z 12.05.2024 r. oraz dr. J. Kowalskiego." })]
+    [InlineData("Bez kropki", new[] { "Bez kropki" })]
+    public void Page_text_is_split_into_sentences(string text, string[] expected)
+    {
+        var chars = text.Select((ch, i) => new TextChar(ch, new PdfRect(i, 0, i + 1, 1), 12, false)).ToList();
+        var page = SpokenPage.Build(new PageText(0, text, chars));
+        Assert.Equal(expected, page.Sentences.Select(x => page.Text.Substring(x.Position, x.Length)));
+    }
 
     [Fact]
     public void Test_host_uses_silent_speech_factory()

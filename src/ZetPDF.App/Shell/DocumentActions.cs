@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using ZetPDF.App.Services;
 using ZetPDF.Core.Contracts;
@@ -76,15 +77,32 @@ public sealed class DocumentActions
         if (files is not null) await OpenAsync(files);
     }
 
-    /// <summary>Zapis; dokument bez ścieżki → Zapisz jako. Zwraca false, gdy anulowano lub wystąpił błąd.</summary>
-    public async Task<bool> SaveAsync(IPdfDocumentSession d)
+    /// <summary>Jeden zapis, zamknięcie lub przywrócenie naraz dla dokumentu; kolejne żądanie czeka i sprawdza stan od nowa.</summary>
+    private static readonly ConditionalWeakTable<IPdfDocumentSession, SemaphoreSlim> Gates = new();
+
+    private static async Task<T> ExclusiveAsync<T>(IPdfDocumentSession d, Func<Task<T>> action)
     {
-        if (d.FilePath is null) return await SaveAsAsync(d);
+        var gate = Gates.GetValue(d, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync();
+        try { return await action(); }
+        finally { gate.Release(); }
+    }
+
+    private bool IsOpen(IPdfDocumentSession d) => _documents.Documents.Contains(d);
+
+    /// <summary>Zapis; dokument bez ścieżki → Zapisz jako. Zwraca false, gdy anulowano lub wystąpił błąd.</summary>
+    public Task<bool> SaveAsync(IPdfDocumentSession d) => ExclusiveAsync(d, async () => !IsOpen(d) || await SaveCoreAsync(d));
+
+    public Task<bool> SaveAsAsync(IPdfDocumentSession d) => ExclusiveAsync(d, async () => IsOpen(d) && await SaveAsCoreAsync(d));
+
+    private async Task<bool> SaveCoreAsync(IPdfDocumentSession d)
+    {
+        if (d.FilePath is null) return await SaveAsCoreAsync(d);
         if (await TryAppendAsync(d) is { } appended) return appended;
         switch (await ConfirmOverwriteOwnFileAsync(d))
         {
             case OverwriteDecision.Cancel: return false;
-            case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
+            case OverwriteDecision.SaveCopy: return await SaveAsCoreAsync(d);
         }
         if (!await _ownerGuard.EnsureAsync(d)) return false;
         try
@@ -102,7 +120,7 @@ public sealed class DocumentActions
         }
     }
 
-    public async Task<bool> SaveAsAsync(IPdfDocumentSession d)
+    private async Task<bool> SaveAsCoreAsync(IPdfDocumentSession d)
     {
         var name = d.DisplayName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? d.DisplayName : d.DisplayName + ".pdf";
         var dir = d.FilePath is null ? null : Path.GetDirectoryName(d.FilePath);
@@ -121,7 +139,7 @@ public sealed class DocumentActions
             switch (await ConfirmOverwriteOwnFileAsync(d))
             {
                 case OverwriteDecision.Cancel: return false;
-                case OverwriteDecision.SaveCopy: return await SaveAsAsync(d);
+                case OverwriteDecision.SaveCopy: return await SaveAsCoreAsync(d);
             }
         }
         if (!await _ownerGuard.EnsureAsync(d)) return false;
@@ -157,7 +175,7 @@ public sealed class DocumentActions
             {
                 switch (ds.AskSaveSignedAppend(d.DisplayName, appended.OldContentRemains))
                 {
-                    case DialogService.SignedAppendAnswer.SaveCopy: return await SaveAsAsync(d);
+                    case DialogService.SignedAppendAnswer.SaveCopy: return await SaveAsCoreAsync(d);
                     case DialogService.SignedAppendAnswer.Overwrite: return null;
                     case DialogService.SignedAppendAnswer.Cancel: return false;
                 }
@@ -219,12 +237,13 @@ public sealed class DocumentActions
     }
 
     /// <summary>Pyta o zapis (jeśli trzeba) i zamyka. Zwraca false, gdy użytkownik anulował.</summary>
-    public async Task<bool> CloseAsync(IPdfDocumentSession d)
+    public Task<bool> CloseAsync(IPdfDocumentSession d) => ExclusiveAsync(d, async () =>
     {
+        if (!IsOpen(d)) return true; // zamknięty przez wcześniejsze żądanie
         if (!await ConfirmDiscardOrSaveAsync(d)) return false;
-        _documents.Close(d);
+        _documents.Close(d); // bez await po ostatnim sprawdzeniu zmian: nic nie zdąży się dopisać
         return true;
-    }
+    });
 
     /// <summary>Zamyka wszystkie dokumenty (z pytaniami). Zwraca false, gdy użytkownik przerwał.</summary>
     public async Task<bool> CloseAllAsync()
@@ -239,30 +258,47 @@ public sealed class DocumentActions
     /// <summary>Przed wyjściem z programu: pyta o każdy zmieniony dokument. Zwraca false, gdy anulowano.</summary>
     public async Task<bool> ConfirmExitAsync()
     {
-        foreach (var d in _documents.Documents.Where(x => x.IsModified).ToArray())
+        // Wersje, których zmiany użytkownik świadomie odrzucił. Zapis jednego dokumentu trwa, więc inny mógł się w tym czasie zmienić.
+        var discarded = new Dictionary<IPdfDocumentSession, long>();
+        while (true)
         {
-            _documents.ActiveDocument = d;
-            if (!await ConfirmDiscardOrSaveAsync(d)) return false;
+            foreach (var d in _documents.Documents.ToArray()) await WaitForIdleAsync(d);
+            var next = _documents.Documents.FirstOrDefault(x => x.IsModified && !(discarded.TryGetValue(x, out var v) && v == x.Current.Version));
+            if (next is null) return true;
+            _documents.ActiveDocument = next;
+            if (!await ExclusiveAsync(next, () => ConfirmDiscardOrSaveAsync(next))) return false;
+            if (next.IsModified) discarded[next] = next.Current.Version;
         }
-        return true;
     }
 
+    private async Task WaitForIdleAsync(IPdfDocumentSession d)
+    {
+        if (d is not Core.Documents.PdfDocumentSession session) return;
+        var wait = session.WaitForIdleAsync();
+        if (wait.IsCompletedSuccessfully) return;
+        _shell.SetStatus(_loc.Format("Shell.Status.WaitingForOperation", d.DisplayName));
+        await wait;
+        _shell.SetStatus(null);
+    }
+
+    /// <summary>True, gdy dokument można zamknąć: bez zmian, zapisany albo zmiany odrzucone. Po zapisie sprawdza zmiany jeszcze raz.</summary>
     private async Task<bool> ConfirmDiscardOrSaveAsync(IPdfDocumentSession d)
     {
-        if (!d.IsModified) return true;
-        var answer = _dialogs is DialogService ds ? ds.AskSaveChanges(d.DisplayName) : _dialogs.AskYesNoCancel(_loc.Format("Shell.Close.SavePrompt", d.DisplayName));
-        return answer switch
+        while (true)
         {
-            YesNoCancel.Yes => await SaveAsync(d),
-            YesNoCancel.No => true,
-            _ => false,
-        };
+            await WaitForIdleAsync(d);
+            if (!d.IsModified) return true;
+            var answer = _dialogs is DialogService ds ? ds.AskSaveChanges(d.DisplayName) : _dialogs.AskYesNoCancel(_loc.Format("Shell.Close.SavePrompt", d.DisplayName));
+            if (answer == YesNoCancel.No) return true;
+            if (answer != YesNoCancel.Yes || !await SaveCoreAsync(d)) return false;
+        }
     }
 
-    public async Task RevertAsync(IPdfDocumentSession d)
+    public Task RevertAsync(IPdfDocumentSession d) => ExclusiveAsync(d, async () =>
     {
-        if (d.IsModified && !_dialogs.Confirm(_loc.Format("Shell.Revert.Confirm", d.DisplayName))) return;
+        if (!IsOpen(d) || (d.IsModified && !_dialogs.Confirm(_loc.Format("Shell.Revert.Confirm", d.DisplayName)))) return false;
         try { await _documents.RevertAsync(d); }
         catch (Exception ex) { _dialogs.ShowError(ex, d.FilePath); }
-    }
+        return true;
+    });
 }

@@ -38,16 +38,21 @@ public sealed record RecoveryInfo
 }
 
 /// <summary>
-/// Folder odzyskiwania: para plików na dokument, oba zawsze chronione DPAPI (bieżący użytkownik):
-/// <c>&lt;pid&gt;-&lt;guid&gt;.recovery</c> (bajty PDF) i <c>&lt;pid&gt;-&lt;guid&gt;.info</c> (opis JSON). Podmiana atomowa
-/// (plik tymczasowy + przeniesienie). Klasa jest bezpieczna wątkowo; zapis może trwać w tle.
+/// Folder odzyskiwania: jeden plik na dokument, <c>&lt;pid&gt;-&lt;guid&gt;.recovery</c>, z opisem (JSON) i bajtami PDF, obie części
+/// chronione DPAPI (bieżący użytkownik). Jedna podmiana publikuje treść razem z opisem, więc po awarii nie mogą pochodzić
+/// z różnych wersji. Na czas podmiany poprzednia kompletna kopia zostaje jako <c>.recovery.previous</c>. Czyta też pary
+/// <c>.recovery</c> + <c>.info</c> z wersji do 0.6.0. Klasa jest bezpieczna wątkowo; zapis może trwać w tle.
 /// </summary>
 public sealed class RecoveryStore
 {
     private const string PdfExtension = ".recovery";
+    private const string PreviousExtension = ".recovery.previous";
+    /// <summary>Opis z pary plików starszej wersji programu.</summary>
     private const string InfoExtension = ".info";
     private const string TempExtension = ".tmp";
     private const long MaxInfoBytes = 1024 * 1024;
+
+    private static readonly byte[] Magic = "ZPDFREC2"u8.ToArray();
 
     private static readonly byte[] PdfEntropy = "ZetPDF.Recovery.Pdf.1"u8.ToArray();
     private static readonly byte[] InfoEntropy = "ZetPDF.Recovery.Info.1"u8.ToArray();
@@ -82,43 +87,44 @@ public sealed class RecoveryStore
         if (!IsValidId(info.Id)) throw new ArgumentException("Invalid recovery id.", nameof(info));
         Directory.CreateDirectory(Directory_);
 
-        var unique = Guid.NewGuid().ToString("N");
-        var tempPdf = PathOf(info.Id, $".{unique}.pdf{TempExtension}");
-        var tempInfo = PathOf(info.Id, $".{unique}.info{TempExtension}");
+        var protectedInfo = ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(info, Json), InfoEntropy, DataProtectionScope.CurrentUser);
+        var protectedPdf = ProtectedData.Protect(pdf, PdfEntropy, DataProtectionScope.CurrentUser);
+        ct.ThrowIfCancellationRequested();
+        var temp = PathOf(info.Id, $".{Guid.NewGuid():N}{TempExtension}");
         try
         {
-            WriteDurable(tempPdf, ProtectedData.Protect(pdf, PdfEntropy, DataProtectionScope.CurrentUser));
-            ct.ThrowIfCancellationRequested();
-            var json = JsonSerializer.SerializeToUtf8Bytes(info, Json);
-            WriteDurable(tempInfo, ProtectedData.Protect(json, InfoEntropy, DataProtectionScope.CurrentUser));
+            ProtectedContainer.Write(temp, Magic, protectedInfo, protectedPdf);
             ct.ThrowIfCancellationRequested();
             lock (_gate)
             {
                 if (stillWanted is not null && !stillWanted()) return false;
-                // Najpierw dane: awaria między podmianami zostawia nowsze dane ze starszym opisem albo dane bez opisu (sprzątane).
-                File.Move(tempPdf, PathOf(info.Id, PdfExtension), overwrite: true);
-                File.Move(tempInfo, PathOf(info.Id, InfoExtension), overwrite: true);
+                var target = PathOf(info.Id, PdfExtension);
+                var previous = PathOf(info.Id, PreviousExtension);
+                if (File.Exists(target)) File.Replace(temp, target, previous, ignoreMetadataErrors: true);
+                else File.Move(temp, target);
+                TryDelete(PathOf(info.Id, InfoExtension));
+                TryDelete(previous);
             }
             return true;
         }
         finally
         {
-            TryDelete(tempPdf);
-            TryDelete(tempInfo);
+            TryDelete(temp);
         }
     }
 
-    private static void WriteDurable(string path, byte[] data)
-    {
-        using var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.WriteThrough);
-        fs.Write(data);
-        fs.Flush(flushToDisk: true);
-    }
+    private static byte[]? ReadPart(string file, bool pdf) => ProtectedContainer.Read(file, Magic, pdf);
 
     /// <summary>Odczyt bajtów PDF kopii (bez szyfrowania). Wyjątki: <see cref="IOException"/>, <see cref="CryptographicException"/>.</summary>
     public byte[] ReadPdf(string id)
     {
         if (!IsValidId(id)) throw new ArgumentException("Invalid recovery id.", nameof(id));
+        // Ta sama kolejność co w FindAbandoned: kopia główna, a gdy jest urwana lub nieczytelna – poprzednia kompletna.
+        foreach (var file in new[] { PathOf(id, PdfExtension), PathOf(id, PreviousExtension) })
+        {
+            if (TryReadContainerInfo(file, id) is not null && ReadPart(file, pdf: true) is { } data)
+                return ProtectedData.Unprotect(data, PdfEntropy, DataProtectionScope.CurrentUser);
+        }
         return ProtectedData.Unprotect(File.ReadAllBytes(PathOf(id, PdfExtension)), PdfEntropy, DataProtectionScope.CurrentUser);
     }
 
@@ -130,6 +136,7 @@ public sealed class RecoveryStore
         {
             TryDelete(PathOf(id, InfoExtension));
             TryDelete(PathOf(id, PdfExtension));
+            TryDelete(PathOf(id, PreviousExtension));
         }
     }
 
@@ -151,6 +158,7 @@ public sealed class RecoveryStore
     public IReadOnlyList<RecoveryInfo> FindAbandoned()
     {
         var result = new List<RecoveryInfo>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in EnumerateFiles())
         {
             var name = Path.GetFileName(file);
@@ -164,9 +172,15 @@ public sealed class RecoveryStore
             {
                 if (!IsProcessAlive(pid, null)) TryDelete(file);
             }
-            else if (name.EndsWith(PdfExtension, StringComparison.Ordinal))
+            else if (name.EndsWith(PdfExtension, StringComparison.Ordinal) || name.EndsWith(PreviousExtension, StringComparison.Ordinal))
             {
-                if (!File.Exists(PathOf(id, InfoExtension)) && !IsProcessAlive(pid, null)) TryDelete(file);
+                if (File.Exists(PathOf(id, InfoExtension)) || !seen.Add(id)) continue; // para ze starszej wersji – niżej
+                var info = TryReadContainerInfo(PathOf(id, PdfExtension), id) ?? TryReadContainerInfo(PathOf(id, PreviousExtension), id);
+                if (info is null)
+                {
+                    if (!IsProcessAlive(pid, null)) Delete(id);
+                }
+                else if (!IsProcessAlive(info.ProcessId, info.ProcessStartUtcTicks)) result.Add(info);
             }
             else if (name.EndsWith(InfoExtension, StringComparison.Ordinal))
             {
@@ -186,15 +200,38 @@ public sealed class RecoveryStore
     {
         try
         {
-            if (new FileInfo(file).Length > MaxInfoBytes) return null;
-            var json = ProtectedData.Unprotect(File.ReadAllBytes(file), InfoEntropy, DataProtectionScope.CurrentUser);
+            return new FileInfo(file).Length > MaxInfoBytes ? null : ParseInfo(File.ReadAllBytes(file), id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static RecoveryInfo? TryReadContainerInfo(string file, string id)
+    {
+        try
+        {
+            return ReadPart(file, pdf: false) is { } data ? ParseInfo(data, id) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static RecoveryInfo? ParseInfo(byte[] protectedInfo, string id)
+    {
+        try
+        {
+            var json = ProtectedData.Unprotect(protectedInfo, InfoEntropy, DataProtectionScope.CurrentUser);
             var info = JsonSerializer.Deserialize<RecoveryInfo>(json, Json);
             // Identyfikator z nazwy pliku musi zgadzać się z opisem; ścieżka oryginału – tylko pełna, bez strumieni i urządzeń.
             if (info is null || info.Id != id) return null;
             if (info.OriginalPath is not null && !IsAcceptablePath(info.OriginalPath)) return null;
             return info;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException)
+        catch (Exception ex) when (ex is CryptographicException or JsonException)
         {
             return null;
         }

@@ -163,6 +163,7 @@ public partial class App : Application
         {
             _log?.LogError(ex, "Recovery on startup failed");
         }
+        Services.GetService<IFolderWatchService>()?.Start();
         await OpenFromCommandLineAsync(args);
         var pending = _pendingForwarded;
         _pendingForwarded = null;
@@ -205,6 +206,8 @@ public partial class App : Application
         _channel?.Dispose();
         // Normalne wyjście usuwa kopie odzyskiwania; zamykanie Windows ich nie usuwa (niezapisane zmiany zostają do odzyskania).
         _services?.GetService<AutoSaveService>()?.Stop(deleteFiles: !_sessionEnding);
+        // Zadania w tle kończą pracę, zanim kontener zwolni usługi, z których korzystają (audyt B03).
+        if (_services?.GetService<BackgroundWork>()?.Stop(TimeSpan.FromSeconds(_sessionEnding ? 2 : 10)) == false) _log?.LogWarning("Background work did not finish in time");
         var updates = _sessionEnding ? null : _services?.GetService<UpdateFlow>();
         _services?.Dispose();
         _paths?.CleanupTemp();

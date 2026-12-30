@@ -100,15 +100,15 @@ public sealed class DocumentManager : IDocumentManager
         finally { if (_opening.TryGetValue(full, out var t) && ReferenceEquals(t, task)) _opening.Remove(full); }
     }
 
-    /// <summary>Największy otwierany plik: cały dokument i jego zrzuty są w pamięci (OGRANICZENIA, rozdz. 0).</summary>
-    public const long MaxOpenFileBytes = 1024L * 1024 * 1024;
+    /// <summary>Największy otwierany plik (<see cref="DocumentFile.MaxBytes"/>).</summary>
+    public const long MaxOpenFileBytes = DocumentFile.MaxBytes;
 
     private async Task<IPdfDocumentSession?> OpenNewAsync(string full, string? password, CancellationToken ct)
     {
         var stamp = FileStamp.Of(full);
         if (stamp.Length > MaxOpenFileBytes)
             throw new IOException("File is too large.").WithMessageKey("Core.Error.FileTooLarge", Path.GetFileName(full), stamp.Length / (1024 * 1024), MaxOpenFileBytes / (1024 * 1024));
-        var original = await File.ReadAllBytesAsync(full, ct);
+        var original = await DocumentFile.ReadAllBytesAsync(full, ct);
         var loaded = await LoadAsync(original, Path.GetFileName(full), password, ct);
         if (loaded is null) return null;
 
@@ -171,7 +171,7 @@ public sealed class DocumentManager : IDocumentManager
         if (!Equals(GetEffectiveSaveEncryption(session), snapshot.Encryption) || await TransformsChangeAsync(session, snapshot, ct)) return null;
         try
         {
-            var bytes = await File.ReadAllBytesAsync(path, ct);
+            var bytes = await DocumentFile.ReadAllBytesAsync(path, ct);
             return HasChangedOnDisk(session) ? null : bytes;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
@@ -194,7 +194,7 @@ public sealed class DocumentManager : IDocumentManager
         var edited = snapshot.GetSharedBytes();
         if (await TransformsChangeAsync(s, snapshot, ct)) return null; // np. spłaszczanie przy zapisie zmienia treść stron
         byte[] signed;
-        try { signed = await File.ReadAllBytesAsync(path, ct); }
+        try { signed = await DocumentFile.ReadAllBytesAsync(path, ct); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         var result = await appender.TryAppendAsync(signed, s.SecurityInfo.Password, edited, s.ChangesSinceLoad, ct);
         return result is null ? null : new AppendedDocument(result.Pdf, snapshot, result.OldContentRemains);
@@ -294,7 +294,7 @@ public sealed class DocumentManager : IDocumentManager
         {
             // Stan pliku z chwili sprzed awarii: zmiana na dysku w międzyczasie i podpisy nadal ostrzegają przy zapisie.
             bool signed = info.SourceSigned;
-            try { signed |= File.Exists(path) && ContainsSignature(await File.ReadAllBytesAsync(path, ct)); }
+            try { signed |= File.Exists(path) && ContainsSignature(await DocumentFile.ReadAllBytesAsync(path, ct)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.LogWarning(ex, "Cannot read original of recovered document"); }
             _fileStates.AddOrUpdate(session, new FileState(new FileStamp(info.SourceLength, info.SourceModifiedUtcTicks), signed));
         }
@@ -308,7 +308,7 @@ public sealed class DocumentManager : IDocumentManager
         {
             try
             {
-                var original = await File.ReadAllBytesAsync(path, ct);
+                var original = await DocumentFile.ReadAllBytesAsync(path, ct);
                 var fromFile = await LoadAsync(original, info.DisplayName, null, ct);
                 if (fromFile is { Info.IsEncrypted: true } f)
                     return new Loaded(DocumentSnapshot.FromBytes(pdf, f.Snapshot.Encryption), f.Info, f.Permissions);
@@ -394,7 +394,7 @@ public sealed class DocumentManager : IDocumentManager
     {
         if (session.FilePath is null) throw new InvalidOperationException("Document was never saved.").WithMessageKey("Core.Error.NeverSaved");
         var stamp = FileStamp.Of(session.FilePath);
-        var original = await File.ReadAllBytesAsync(session.FilePath, ct);
+        var original = await DocumentFile.ReadAllBytesAsync(session.FilePath, ct);
         var loaded = await LoadAsync(original, session.DisplayName, session.SecurityInfo.Password, ct);
         if (loaded is null) return;
         _fileStates.AddOrUpdate(session, new FileState(stamp, ContainsSignature(original)));
@@ -524,6 +524,8 @@ public sealed class DocumentManager : IDocumentManager
     {
         var storage = new SnapshotStorageOptions(Path.Combine(_paths.TempDirectory, "snapshots"));
         var session = new PdfDocumentSession(path, name, loaded.Snapshot, loaded.Info, loaded.Permissions, storage, _settings.Current.UndoLevels, startModified);
+        if (_services.GetService(typeof(Services.VersionHistory)) is Services.VersionHistory history)
+            session.KeepVersion = (pdf, reason) => { if (session.FilePath is { } file) history.Record(file, pdf, reason); };
         _documents.Add(session);
         DocumentOpened?.Invoke(this, session);
         ActiveDocument = session;

@@ -22,6 +22,9 @@ public static partial class RibbonCatalog
         new("File.ActionWizard", FeatureModuleId.Security, CommandKind.Button, "\uE945", "", ""),
         new("File.OptimizeReduceSize", FeatureModuleId.Pages, CommandKind.Button, "\uE91B", "", ""),
         new("File.OptimizeAdvanced", FeatureModuleId.Pages, CommandKind.Button, "\uE9F5", "", ""),
+        new("File.CompressToSize", FeatureModuleId.Pages, CommandKind.Button, "\uE73F", "", ""),
+        new("File.VersionHistory", FeatureModuleId.Shell, CommandKind.Button, "\uE81C", "", ""),
+        new("File.WatchedFolders", FeatureModuleId.Security, CommandKind.Button, "\uE8B7", "", ""),
         new("Edit.Undo", FeatureModuleId.Shell, CommandKind.Button, "\uE7A7", "Ctrl+Z", ""),
         new("Edit.Redo", FeatureModuleId.Shell, CommandKind.Button, "\uE7A6", "Ctrl+Shift+Z;Ctrl+Y", ""),
         new("Edit.Copy", FeatureModuleId.Viewer, CommandKind.Button, "\uE8C8", "Ctrl+C", ""),
@@ -214,6 +217,11 @@ public static partial class RibbonCatalog
         new("Convert.ToXlsx", FeatureModuleId.Editing, CommandKind.Button, "\uE9F9", "", ""),
         new("Convert.ToHtml", FeatureModuleId.Editing, CommandKind.Button, "\uE774", "", ""),
         new("Convert.ToPdfA", FeatureModuleId.Editing, CommandKind.Button, "\uE8F1", "", ""),
+        new("Convert.Profiles", FeatureModuleId.Editing, CommandKind.Button, "\uE9D9", "", ""),
+        new("Convert.CleanScan", FeatureModuleId.Editing, CommandKind.Button, "\uE8FE", "", ""),
+        new("Ai.Assistant", FeatureModuleId.Editing, CommandKind.Button, "\uE99A", "", ""),
+        new("Pages.FindBlankDuplicates", FeatureModuleId.Pages, CommandKind.Button, "\uE773", "", ""),
+        new("Read.ExportAudio", FeatureModuleId.Viewer, CommandKind.Button, "\uE8D6", "", ""),
         new("Convert.CheckPdfA", FeatureModuleId.Editing, CommandKind.Button, "\uE9D5", "", ""),
         new("Index.Manage", FeatureModuleId.Editing, CommandKind.Button, "\uE713", "", ""),
         new("Access.AutoTag", FeatureModuleId.Editing, CommandKind.Button, "\uE8EC", "", ""),
@@ -232,12 +240,13 @@ public static partial class RibbonCatalog
             new("Home.Pages", new[] { "Pages.InsertFromFile", "Pages.InsertBlank", "Nav.AddBookmark" }),
             new("Home.Recognize", new[] { "Ocr.QuickRecognize" }),
             new("Home.Sign", new[] { "FillSign.Open" }),
+            new("Home.Ai", new[] { "Ai.Assistant" }),
         }),
         new("Convert", false, new RibbonGroupDescriptor[]
         {
             new("Convert.Create", new[] { "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard", "File.CreateFromScanner", "File.CreateFromWeb" }),
-            new("Convert.Export", new[] { "Convert.ToImages", "Convert.ToText", "Convert.ToDocx", "Convert.ToXlsx", "Convert.ToHtml" }),
-            new("Convert.Ocr", new[] { "Ocr.RecognizeDocument", "Ocr.RecognizeRegion", "Ocr.QuickRecognize", "Ocr.SuspectResults" }),
+            new("Convert.Export", new[] { "Convert.ToImages", "Convert.ToText", "Convert.ToDocx", "Convert.ToXlsx", "Convert.ToHtml", "Convert.Profiles" }),
+            new("Convert.Ocr", new[] { "Ocr.RecognizeDocument", "Ocr.RecognizeRegion", "Ocr.QuickRecognize", "Ocr.SuspectResults", "Convert.CleanScan" }),
             new("Convert.Color", new[] { "Convert.Grayscale" }),
             new("Convert.Standards", new[] { "Convert.ToPdfA", "Convert.CheckPdfA" }),
         }),
@@ -249,7 +258,7 @@ public static partial class RibbonCatalog
         }),
         new("Organize", false, new RibbonGroupDescriptor[]
         {
-            new("Organize.Pages", new[] { "Pages.InsertFromFile", "Pages.InsertBlank", "Pages.Delete", "Pages.Extract", "Pages.Replace", "Pages.Duplicate", "Pages.Move", "Pages.Swap", "Pages.Reverse", "Pages.Interleave" }),
+            new("Organize.Pages", new[] { "Pages.InsertFromFile", "Pages.InsertBlank", "Pages.Delete", "Pages.Extract", "Pages.Replace", "Pages.Duplicate", "Pages.Move", "Pages.Swap", "Pages.Reverse", "Pages.Interleave", "Pages.FindBlankDuplicates" }),
             new("Organize.Transform", new[] { "Pages.Split", "Pages.Merge", "Pages.RotateLeft", "Pages.RotateRight", "Pages.Rotate", "Pages.Crop", "Pages.Resize", "Pages.Flatten" }),
             new("Organize.Marks", new[] { "Stamp.Watermark", "Stamp.Background", "Stamp.HeaderFooter", "Stamp.PageNumbers", "Stamp.Bates", "Pages.PageLabels" }),
         }),
@@ -269,7 +278,7 @@ public static partial class RibbonCatalog
             new("View.Navigation", new[] { "Nav.GoToPage", "Nav.FirstPage", "Nav.PreviousPage", "Nav.NextPage", "Nav.LastPage" }),
             new("View.Find", new[] { "Nav.Find", "Nav.FindNext", "Nav.FindPrevious", "Index.Search", "Index.BuildFolder", "Index.Manage" }),
             new("View.Compare", new[] { "Compare.Start", "View.ParallelView", "View.SyncScroll" }),
-            new("View.Read", new[] { "Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop" }),
+            new("View.Read", new[] { "Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop", "Read.ExportAudio" }),
             new("View.Panels", new[] { "View.TogglePanel", "View.PanelThumbnails", "View.PanelBookmarks", "View.PanelComments", "View.PanelAttachments", "View.PanelSignatures", "View.PanelLayers", "View.ToggleRibbon" }),
         }),
         new("Form", false, new RibbonGroupDescriptor[]
@@ -288,7 +297,7 @@ public static partial class RibbonCatalog
         new("Accessibility", false, new RibbonGroupDescriptor[]
         {
             new("Access.Check", new[] { "Access.FullCheck", "Access.Report", "Access.SetProperties", "Access.AutoTag" }),
-            new("Access.Read", new[] { "Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop" }),
+            new("Access.Read", new[] { "Read.Activate", "Read.CurrentPage", "Read.FromPage", "Read.Pause", "Read.Stop", "Read.ExportAudio" }),
         }),
         new("Help", false, new RibbonGroupDescriptor[]
         {
@@ -315,6 +324,6 @@ public static partial class RibbonCatalog
         ["Stamp.Bates"] = new[] { "Stamp.Bates.Add", "Stamp.Bates.RemoveAll" },
     };
 
-    private static string[] CreateBackstage() => new[] { "File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.Close", "File.CloseAll", "File.Properties", "File.Print", "File.BatchPrint", "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard", "File.OptimizeReduceSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.Settings", "File.Exit" };
+    private static string[] CreateBackstage() => new[] { "File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.VersionHistory", "File.Close", "File.CloseAll", "File.Properties", "File.Print", "File.BatchPrint", "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard", "File.OptimizeReduceSize", "File.CompressToSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.WatchedFolders", "File.Settings", "File.Exit" };
     private static string[] CreateQuickAccess() => new[] { "File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "File.Print" };
 }

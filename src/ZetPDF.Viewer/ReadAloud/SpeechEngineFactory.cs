@@ -33,7 +33,7 @@ internal static class SpeechEngines
         if (voices.Count == 0) log?.LogWarning("Wilga voices not found in {Root}", wilgaRoot);
         else if (!WilgaVoices.RuntimeAvailable()) log?.LogWarning("Wilga voices need Visual C++ Redistributable 14.40 or newer");
         else wilga = new WilgaSpeechEngine(wilgaRoot, voices, rate => silent ? new SilentSink() : new WaveOutSink(rate));
-        try { system = silent ? SystemSpeechEngine.CreateSilent() : new SystemSpeechEngine(); }
+        try { system = silent ? SystemSpeechEngine.CreateSilent(log) : new SystemSpeechEngine(log: log); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             failure = ex;

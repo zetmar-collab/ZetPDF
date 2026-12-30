@@ -125,6 +125,16 @@ internal sealed class UndoRedoHistory : IUndoRedoService
         get { lock (_gate) return Live().Where(s => s.IsInMemory).Distinct().Count(); }
     }
 
+    /// <summary>Pamięć zajęta przez wszystkie zrzuty; fragmenty wspólne liczone raz (diagnostyka/testy).</summary>
+    internal long MemoryBytes
+    {
+        get
+        {
+            var counted = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            lock (_gate) return Live().Distinct().Sum(s => s.MemoryBytes(counted));
+        }
+    }
+
     private IEnumerable<DocumentSnapshot> Live()
     {
         foreach (var e in _undo) { yield return e.Before; yield return e.After; }
@@ -166,10 +176,11 @@ internal sealed class UndoRedoHistory : IUndoRedoService
 
         long used = 0;
         var seen = new HashSet<DocumentSnapshot>(ReferenceEqualityComparer.Instance);
+        var counted = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var s in ordered)
         {
             if (!seen.Add(s) || !s.IsInMemory) continue;
-            used += s.Length;
+            used += s.MemoryBytes(counted);
             if (used <= budget || ReferenceEquals(s, newest) || ReferenceEquals(s, _session.Current)) continue;
             // Zrzuty na dysku zawsze chronione DPAPI (mogą zostać po awarii). Błąd zapisu (pełny dysk)
             // nie może przerwać edycji: zrzut zostaje w pamięci.

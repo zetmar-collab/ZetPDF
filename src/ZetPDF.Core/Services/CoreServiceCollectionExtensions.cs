@@ -17,13 +17,20 @@ public static class CoreServiceCollectionExtensions
     {
         paths ??= new AppPaths();
         services.AddSingleton(paths);
+        var log = new FileLoggerProvider(paths.LogDirectory);
         services.AddLogging(b =>
         {
             b.ClearProviders();
             b.SetMinimumLevel(LogLevel.Information);
-            b.AddProvider(new FileLoggerProvider(paths.LogDirectory));
+            b.AddProvider(log);
         });
-        services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<ISettingsService>(sp =>
+        {
+            var settings = new SettingsService(sp.GetRequiredService<IAppPaths>(), sp.GetService<ILogger<SettingsService>>());
+            log.IncludePaths = settings.Current.LogFullPaths;
+            settings.Changed += (_, _) => log.IncludePaths = settings.Current.LogFullPaths;
+            return settings;
+        });
         services.AddSingleton<RedactionProfileStore>();
         services.AddSingleton<IRecentFilesService, RecentFilesService>();
         services.AddSingleton<IFileService, FileService>();
@@ -37,6 +44,8 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IDocumentManager, DocumentManager>();
         services.AddSingleton<IMetadataService, MetadataService>();
         services.AddSingleton<AutoSaveService>();
+        services.AddSingleton<BackgroundWork>();
+        services.AddSingleton<VersionHistory>();
         services.AddSingleton(_ => new UpdateService());
         return services;
     }

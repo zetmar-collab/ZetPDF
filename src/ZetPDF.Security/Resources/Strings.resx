@@ -394,4 +394,61 @@
   <data name="Security.Sign.TargetOpen" xml:space="preserve"><value>“{0}” is open in another tab. Close that tab or choose a different name.</value></data>
   <data name="Security.Sign.KeepsOldContent" xml:space="preserve"><value>“{0}” is already signed, so your changes will be added at the end of the file. Removed comments and replaced field values can still be recovered from its signed part. Continue?</value></data>
   <data name="Security.Action.Redact.Data" xml:space="preserve"><value>Redaction: some data in the file could not be checked ({0}).</value></data>
+  <data name="Security.Compare.Filter" xml:space="preserve"><value>Show changes</value></data>
+  <data name="Security.Compare.Filter.All" xml:space="preserve"><value>All changes</value></data>
+  <data name="Security.Compare.Filter.Text" xml:space="preserve"><value>Text only</value></data>
+  <data name="Security.Compare.Filter.Graphics" xml:space="preserve"><value>Graphics only</value></data>
+  <data name="Security.Compare.Sync" xml:space="preserve"><value>Scroll together</value></data>
+  <data name="Security.Compare.ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Security.Compare.ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Security.Action.Scans" xml:space="preserve"><value>Tidy up scans</value></data>
+  <data name="Security.Action.Scans.Description" xml:space="preserve"><value>Recognizes text, removes blank pages and reduces the file size.</value></data>
+  <data name="Security.Action.Step.CleanScan" xml:space="preserve"><value>Clean up scan</value></data>
+  <data name="Security.Action.Step.RemoveBlankPages" xml:space="preserve"><value>Remove blank pages</value></data>
+  <data name="Security.Action.CleanScan.NoScans" xml:space="preserve"><value>The file has no scanned pages, so the scan clean-up step changed nothing.</value></data>
+  <data name="Security.Action.CleanScan.NoOcr" xml:space="preserve"><value>Text recognition is not available. The scan was cleaned up without it.</value></data>
+  <data name="Security.Action.RemoveBlankPages.AllBlank" xml:space="preserve"><value>All pages look blank, so none was removed.</value></data>
+  <data name="Security.Action.RemoveBlankPages.Removed" xml:space="preserve"><value>Removed pages: {0}.</value></data>
+  <data name="Security.Param.AutoRotate" xml:space="preserve"><value>Turn pages the right way up</value></data>
+  <data name="Security.Param.RemoveEdges" xml:space="preserve"><value>Remove black edges</value></data>
+  <data name="Security.Param.CleanBackground" xml:space="preserve"><value>Whiten the background</value></data>
+  <data name="Security.Param.Contrast" xml:space="preserve"><value>Contrast (0–100)</value></data>
+  <data name="Security.Param.RecognizeText" xml:space="preserve"><value>Recognize text (OCR)</value></data>
+  <data name="Security.Param.Tolerance" xml:space="preserve"><value>Tolerance</value></data>
+  <data name="Security.Param.RemoveDuplicates" xml:space="preserve"><value>Also remove repeated pages</value></data>
+  <data name="Security.Enum.Low" xml:space="preserve"><value>Low</value></data>
+  <data name="Security.Enum.Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Security.Enum.High" xml:space="preserve"><value>High</value></data>
+  <data name="Security.Watch.Title" xml:space="preserve"><value>Watched folders</value></data>
+  <data name="Security.Watch.Intro" xml:space="preserve"><value>New PDF files in these folders are processed automatically while ZetPDF is open. The originals stay where they are.</value></data>
+  <data name="Security.Watch.Empty" xml:space="preserve"><value>No folder is being watched. Add one to start.</value></data>
+  <data name="Security.Watch.Queue" xml:space="preserve"><value>Queue and results</value></data>
+  <data name="Security.Watch.QueueEmpty" xml:space="preserve"><value>Nothing has been processed since the program was started.</value></data>
+  <data name="Security.Watch.QueueItem" xml:space="preserve"><value>{0}  {1}: {2}</value></data>
+  <data name="Security.Watch.State.Waiting" xml:space="preserve"><value>waiting</value></data>
+  <data name="Security.Watch.State.Processing" xml:space="preserve"><value>processing</value></data>
+  <data name="Security.Watch.State.Done" xml:space="preserve"><value>done</value></data>
+  <data name="Security.Watch.State.Failed" xml:space="preserve"><value>failed</value></data>
+  <data name="Security.Watch.Item" xml:space="preserve"><value>Action: {0}. Results: {1}</value></data>
+  <data name="Security.Watch.EnabledFor" xml:space="preserve"><value>Watch folder {0}</value></data>
+  <data name="Security.Watch.ActionMissing" xml:space="preserve"><value>(action deleted)</value></data>
+  <data name="Security.Watch.Edit" xml:space="preserve"><value>Edit…</value></data>
+  <data name="Security.Watch.AddTitle" xml:space="preserve"><value>Add watched folder</value></data>
+  <data name="Security.Watch.EditTitle" xml:space="preserve"><value>Edit watched folder</value></data>
+  <data name="Security.Watch.Folder" xml:space="preserve"><value>Watched folder</value></data>
+  <data name="Security.Watch.Action" xml:space="preserve"><value>Action</value></data>
+  <data name="Security.Watch.Output" xml:space="preserve"><value>Folder for results</value></data>
+  <data name="Security.Watch.Suffix" xml:space="preserve"><value>Added to file name</value></data>
+  <data name="Security.Watch.IncludeExisting" xml:space="preserve"><value>Also process files that are already in the folder</value></data>
+  <data name="Security.Watch.Hint" xml:space="preserve"><value>Create your own actions in the Action Wizard. Actions that ask for a password or a certificate cannot be used here.</value></data>
+  <data name="Security.Watch.ConfirmRemove" xml:space="preserve"><value>Stop watching this folder?
+{0}
+Files stay where they are.</value></data>
+  <data name="Security.Watch.Error.Folder" xml:space="preserve"><value>Select an existing folder to watch.</value></data>
+  <data name="Security.Watch.Error.Output" xml:space="preserve"><value>Select a folder for results.</value></data>
+  <data name="Security.Watch.Error.Action" xml:space="preserve"><value>Select an action.</value></data>
+  <data name="Security.Watch.Error.Interactive" xml:space="preserve"><value>This action asks for a password or a certificate, so it cannot run by itself.</value></data>
+  <data name="Security.Watch.Error.Duplicate" xml:space="preserve"><value>This folder is already being watched.</value></data>
+  <data name="Security.Watch.Error.Loop" xml:space="preserve"><value>Results would return to the watched folder and be processed again. Select a different folder for results.</value></data>
+  <data name="Security.Watch.Error.Suffix" xml:space="preserve"><value>The text added to the file name contains characters that are not allowed.</value></data>
 </root>

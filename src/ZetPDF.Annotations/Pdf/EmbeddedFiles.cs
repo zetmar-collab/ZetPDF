@@ -13,7 +13,7 @@ internal static class EmbeddedFiles
 
     public static PdfDictionary CreateFileSpec(PdfDocument doc, string path, string displayName, string description)
     {
-        var data = File.ReadAllBytes(path);
+        var data = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
         var info = new FileInfo(path);
         return CreateFileSpec(doc, data, displayName, description, info.LastWriteTime);
     }

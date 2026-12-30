@@ -305,4 +305,40 @@ ukryte warstwy: {4}
   <data name="Pages.Error.InvalidOrder" xml:space="preserve"><value>Nieprawidłowa kolejność stron.</value></data>
   <data name="Pages.Error.NoSources" xml:space="preserve"><value>Nie wybrano plików do scalenia.</value></data>
   <data name="Pages.Optimize.Reverted" xml:space="preserve"><value>Optymalizację wycofano: te strony wyglądałyby inaczej: {0}. Dokument nie został zmieniony.</value></data>
+  <data name="Pages.Compress.Title" xml:space="preserve"><value>Zmniejsz do rozmiaru</value></data>
+  <data name="Pages.Compress.Current" xml:space="preserve"><value>Obecny rozmiar: {0}</value></data>
+  <data name="Pages.Compress.Preset" xml:space="preserve"><value>Do {0} MB</value></data>
+  <data name="Pages.Compress.Custom" xml:space="preserve"><value>Własny:</value></data>
+  <data name="Pages.Compress.Unit" xml:space="preserve"><value>MB</value></data>
+  <data name="Pages.Compress.Hint" xml:space="preserve"><value>Program wybierze najlepszą jakość obrazów, która się zmieści. Zobaczysz wynik, zanim dokument się zmieni.</value></data>
+  <data name="Pages.Compress.Calculate" xml:space="preserve"><value>Pokaż wynik</value></data>
+  <data name="Pages.Compress.Preview" xml:space="preserve"><value>Podgląd jakości</value></data>
+  <data name="Pages.Compress.Summary" xml:space="preserve"><value>Przed: {0}, po: {1}. Jakość obrazów {2}%, rozdzielczość do {3} DPI (0 = bez zmian).</value></data>
+  <data name="Pages.Compress.NotReached" xml:space="preserve"><value>Nie da się osiągnąć wybranego rozmiaru. To najmniejszy plik, który nadal wygląda jak oryginał.</value></data>
+  <data name="Pages.Compress.Loss" xml:space="preserve"><value>Duża utrata jakości: drobny druk i szczegóły obrazów mogą być nieczytelne. Sprawdź strony poniżej, zanim zastosujesz zmianę.</value></data>
+  <data name="Pages.Compress.Before" xml:space="preserve"><value>Przed</value></data>
+  <data name="Pages.Compress.After" xml:space="preserve"><value>Po</value></data>
+  <data name="Pages.Compress.Page" xml:space="preserve"><value>Strona {0} z {1}</value></data>
+  <data name="Pages.Compress.PreviousPage" xml:space="preserve"><value>Poprzednia strona</value></data>
+  <data name="Pages.Compress.NextPage" xml:space="preserve"><value>Następna strona</value></data>
+  <data name="Pages.Compress.NoPreview" xml:space="preserve"><value>Nie udało się pokazać podglądu.</value></data>
+  <data name="Pages.Compress.Apply" xml:space="preserve"><value>Zastosuj</value></data>
+  <data name="Pages.Compress.AlreadyFits" xml:space="preserve"><value>Dokument już mieści się w wybranym rozmiarze ({0}).</value></data>
+  <data name="Pages.Compress.CannotReduce" xml:space="preserve"><value>Tego dokumentu nie da się zmniejszyć bez pogorszenia wyglądu stron.</value></data>
+  <data name="Pages.Error.DocumentChanged" xml:space="preserve"><value>Dokument w międzyczasie się zmienił. Uruchom polecenie ponownie.</value></data>
+  <data name="Pages.Scan.Title" xml:space="preserve"><value>Puste i powtórzone strony</value></data>
+  <data name="Pages.Scan.Blank" xml:space="preserve"><value>Szukaj pustych stron</value></data>
+  <data name="Pages.Scan.Duplicates" xml:space="preserve"><value>Szukaj powtórzonych stron</value></data>
+  <data name="Pages.Scan.Tolerance" xml:space="preserve"><value>Tolerancja:</value></data>
+  <data name="Pages.Scan.Tolerance.Low" xml:space="preserve"><value>Mała: idealnie puste lub identyczne</value></data>
+  <data name="Pages.Scan.Tolerance.Medium" xml:space="preserve"><value>Średnia: pomijaj pyłki na skanach</value></data>
+  <data name="Pages.Scan.Tolerance.High" xml:space="preserve"><value>Duża: także słabe ślady i ponowne skany</value></data>
+  <data name="Pages.Scan.Hint" xml:space="preserve"><value>Nic nie zostanie usunięte bez Twojej zgody.</value></data>
+  <data name="Pages.Scan.Search" xml:space="preserve"><value>Szukaj</value></data>
+  <data name="Pages.Scan.NothingSelected" xml:space="preserve"><value>Zaznacz co najmniej jedną pozycję.</value></data>
+  <data name="Pages.Scan.Review" xml:space="preserve"><value>Sprawdź znalezione strony. Usunięte zostaną tylko zaznaczone.</value></data>
+  <data name="Pages.Scan.BlankItem" xml:space="preserve"><value>Strona {0}: pusta</value></data>
+  <data name="Pages.Scan.DuplicateItem" xml:space="preserve"><value>Strona {0}: taka sama jak strona {1}</value></data>
+  <data name="Pages.Scan.Delete" xml:space="preserve"><value>Usuń zaznaczone</value></data>
+  <data name="Pages.Scan.None" xml:space="preserve"><value>Nie znaleziono pustych ani powtórzonych stron.</value></data>
 </root>

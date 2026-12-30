@@ -539,4 +539,145 @@ Recognize the text on these pages now?</value></data>
   <data name="Edit.Object.CenterPage" xml:space="preserve"><value>Center on Page (Horizontally and Vertically)</value></data>
   <data name="Edit.Object.CenterHorizontal" xml:space="preserve"><value>Center Horizontally</value></data>
   <data name="Edit.Object.CenterVertical" xml:space="preserve"><value>Center Vertically</value></data>
+  <data name="Edit.Convert.DpiTooHigh" xml:space="preserve"><value>This resolution is too high for the selected pages. The maximum is {0} DPI.</value></data>
+  <data name="Edit.Convert.DpiInfo" xml:space="preserve"><value>Maximum for the selected pages: {0} DPI. Largest page: {1} × {2} px, about {3} MB of memory.</value></data>
+  <data name="Edit.Convert.DpiMax" xml:space="preserve"><value>Maximum for the selected pages: {0} DPI.</value></data>
+  <data name="Edit.CleanScan.Title" xml:space="preserve"><value>Clean up scan</value></data>
+  <data name="Edit.CleanScan.Rotate" xml:space="preserve"><value>Turn pages the right way up</value></data>
+  <data name="Edit.CleanScan.Deskew" xml:space="preserve"><value>Straighten crooked pages</value></data>
+  <data name="Edit.CleanScan.Edges" xml:space="preserve"><value>Remove black edges</value></data>
+  <data name="Edit.CleanScan.Background" xml:space="preserve"><value>Whiten the background</value></data>
+  <data name="Edit.CleanScan.Contrast" xml:space="preserve"><value>Contrast</value></data>
+  <data name="Edit.CleanScan.Dpi" xml:space="preserve"><value>Resolution</value></data>
+  <data name="Edit.CleanScan.Quality" xml:space="preserve"><value>Image quality</value></data>
+  <data name="Edit.CleanScan.Ocr" xml:space="preserve"><value>Recognize text (OCR) when done</value></data>
+  <data name="Edit.CleanScan.Languages" xml:space="preserve"><value>Text language</value></data>
+  <data name="Edit.CleanScan.Pages" xml:space="preserve"><value>Pages</value></data>
+  <data name="Edit.CleanScan.Hint" xml:space="preserve"><value>Only scanned pages are changed. Pages with regular text stay as they are.</value></data>
+  <data name="Edit.CleanScan.PreviousPage" xml:space="preserve"><value>Previous</value></data>
+  <data name="Edit.CleanScan.NextPage" xml:space="preserve"><value>Next</value></data>
+  <data name="Edit.CleanScan.Page" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Edit.CleanScan.Before" xml:space="preserve"><value>Before</value></data>
+  <data name="Edit.CleanScan.After" xml:space="preserve"><value>After</value></data>
+  <data name="Edit.CleanScan.Preparing" xml:space="preserve"><value>Preparing preview…</value></data>
+  <data name="Edit.CleanScan.PreviewFailed" xml:space="preserve"><value>The preview could not be prepared.</value></data>
+  <data name="Edit.CleanScan.NotScan" xml:space="preserve"><value>This page is not a scan, so it will not change.</value></data>
+  <data name="Edit.CleanScan.Run" xml:space="preserve"><value>Clean up</value></data>
+  <data name="Edit.CleanScan.Progress" xml:space="preserve"><value>Cleaning up scan…</value></data>
+  <data name="Edit.CleanScan.NoScans" xml:space="preserve"><value>None of the selected pages is a scan. Nothing was changed.</value></data>
+  <data name="Edit.CleanScan.Done" xml:space="preserve"><value>Pages cleaned up: {0}, left unchanged: {1}</value></data>
+  <data name="Edit.Undo.CleanScan" xml:space="preserve"><value>Clean up scan</value></data>
+  <data name="Edit.Profile.Title" xml:space="preserve"><value>Export with Profile</value></data>
+  <data name="Edit.Profile.Email" xml:space="preserve"><value>For e-mail (up to 5 MB)</value></data>
+  <data name="Edit.Profile.HighQualityPrint" xml:space="preserve"><value>High-quality print</value></data>
+  <data name="Edit.Profile.Archive" xml:space="preserve"><value>PDF/A archive</value></data>
+  <data name="Edit.Profile.Web" xml:space="preserve"><value>Images for the web</value></data>
+  <data name="Edit.Profile.Gray" xml:space="preserve"><value>Black-and-white document</value></data>
+  <data name="Edit.Profile.Kind" xml:space="preserve"><value>Result</value></data>
+  <data name="Edit.Profile.Kind.Pdf" xml:space="preserve"><value>PDF copy</value></data>
+  <data name="Edit.Profile.Kind.PdfA" xml:space="preserve"><value>PDF/A copy</value></data>
+  <data name="Edit.Profile.Kind.Images" xml:space="preserve"><value>Page images</value></data>
+  <data name="Edit.Profile.Kind.Print" xml:space="preserve"><value>Printout</value></data>
+  <data name="Edit.Profile.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Edit.Profile.Target" xml:space="preserve"><value>Largest file size in MB (0 = no limit)</value></data>
+  <data name="Edit.Profile.Dpi" xml:space="preserve"><value>Image resolution (DPI)</value></data>
+  <data name="Edit.Profile.Copies" xml:space="preserve"><value>Copies</value></data>
+  <data name="Edit.Profile.PagesPerSheet" xml:space="preserve"><value>Pages per sheet</value></data>
+  <data name="Edit.Profile.HighQuality" xml:space="preserve"><value>High quality (up to 600 DPI)</value></data>
+  <data name="Edit.Profile.ActualSize" xml:space="preserve"><value>Actual size</value></data>
+  <data name="Edit.Profile.Annotations" xml:space="preserve"><value>Print comments</value></data>
+  <data name="Edit.Profile.Grayscale" xml:space="preserve"><value>Shades of gray</value></data>
+  <data name="Edit.Profile.Hint.Pdf" xml:space="preserve"><value>A copy is created and the open document does not change. With a size limit set, ZetPDF chooses the resolution and quality. Resolution 0 leaves images as they are.</value></data>
+  <data name="Edit.Profile.Hint.PdfA" xml:space="preserve"><value>A copy for long-term storage. Attachments, scripts, some comments and signatures may be removed from it.</value></data>
+  <data name="Edit.Profile.Hint.Images" xml:space="preserve"><value>Each page is saved as an image in the selected folder.</value></data>
+  <data name="Edit.Profile.Hint.Print" xml:space="preserve"><value>The document goes straight to the default printer, without the print window.</value></data>
+  <data name="Edit.Profile.ReadOnly" xml:space="preserve"><value>Built-in profile. To change its settings, create your own profile based on it.</value></data>
+  <data name="Edit.Profile.New" xml:space="preserve"><value>Create own profile</value></data>
+  <data name="Edit.Profile.Save" xml:space="preserve"><value>Save changes</value></data>
+  <data name="Edit.Profile.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Edit.Profile.Run" xml:space="preserve"><value>Export</value></data>
+  <data name="Edit.Profile.CopyName" xml:space="preserve"><value>{0} (copy)</value></data>
+  <data name="Edit.Profile.CopySuffix" xml:space="preserve"><value>_copy</value></data>
+  <data name="Edit.Profile.ConfirmDelete" xml:space="preserve"><value>Delete the profile “{0}”?</value></data>
+  <data name="Edit.Profile.Printing" xml:space="preserve"><value>Printing</value></data>
+  <data name="Edit.Profile.Unprotected" xml:space="preserve"><value>This document is password-protected. The copy will not have a password or any restrictions. Create it?</value></data>
+  <data name="Edit.Profile.TargetMissed" xml:space="preserve"><value>The copy was saved, but it is larger than the limit in the profile. It could not be made smaller.</value></data>
+  <data name="Edit.Profile.QualityLoss" xml:space="preserve"><value>The copy fits the limit, but its images have low quality. Check that they are readable.</value></data>
+  <data name="Edit.Profile.PdfAFailed" xml:space="preserve"><value>The PDF/A copy could not be created. Use Convert to PDF/A to see the reason.</value></data>
+  <data name="Edit.Profile.PdfALoss" xml:space="preserve"><value>The PDF/A copy was saved. Some content was removed or replaced with an image, because PDF/A does not allow it.</value></data>
+  <data name="Edit.Profile.Error.Name" xml:space="preserve"><value>Enter a profile name.</value></data>
+  <data name="Edit.Profile.Error.Dpi" xml:space="preserve"><value>Enter a resolution from 36 to 1200 DPI. For a PDF copy, 0 leaves images as they are.</value></data>
+  <data name="Edit.Profile.Error.Quality" xml:space="preserve"><value>Enter a JPEG quality from 1 to 100.</value></data>
+  <data name="Edit.Profile.Error.Target" xml:space="preserve"><value>Enter a size from 0 to 2000 MB.</value></data>
+  <data name="Edit.Profile.Error.Copies" xml:space="preserve"><value>Enter a number of copies from 1 to 999.</value></data>
+  <data name="Edit.Ai.Title" xml:space="preserve"><value>AI Assistant</value></data>
+  <data name="Edit.Ai.Intro" xml:space="preserve"><value>Works with a model running in Ollama on this computer. Documents are not sent to the internet.</value></data>
+  <data name="Edit.Ai.RemoteWarning" xml:space="preserve"><value>Warning: the address leads outside this computer. The text of your documents will be sent there.</value></data>
+  <data name="Edit.Ai.Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="Edit.Ai.Address" xml:space="preserve"><value>Ollama address</value></data>
+  <data name="Edit.Ai.AllowRemote" xml:space="preserve"><value>Allow a server outside this computer</value></data>
+  <data name="Edit.Ai.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Edit.Ai.LoadModels" xml:space="preserve"><value>Load list</value></data>
+  <data name="Edit.Ai.Models" xml:space="preserve"><value>Models available: {0}.</value></data>
+  <data name="Edit.Ai.NoModels" xml:space="preserve"><value>Ollama is running, but it has no models. Download one, for example with the command: ollama pull gemma3</value></data>
+  <data name="Edit.Ai.Summarize" xml:space="preserve"><value>Summarize</value></data>
+  <data name="Edit.Ai.Invoice" xml:space="preserve"><value>Invoice data</value></data>
+  <data name="Edit.Ai.Names" xml:space="preserve"><value>Suggest file name</value></data>
+  <data name="Edit.Ai.Translate" xml:space="preserve"><value>Translate selection</value></data>
+  <data name="Edit.Ai.Language" xml:space="preserve"><value>Translate into</value></data>
+  <data name="Edit.Ai.Language.pl" xml:space="preserve"><value>Polish</value></data>
+  <data name="Edit.Ai.Language.en" xml:space="preserve"><value>English</value></data>
+  <data name="Edit.Ai.Language.de" xml:space="preserve"><value>German</value></data>
+  <data name="Edit.Ai.Language.fr" xml:space="preserve"><value>French</value></data>
+  <data name="Edit.Ai.Language.es" xml:space="preserve"><value>Spanish</value></data>
+  <data name="Edit.Ai.Language.it" xml:space="preserve"><value>Italian</value></data>
+  <data name="Edit.Ai.Language.uk" xml:space="preserve"><value>Ukrainian</value></data>
+  <data name="Edit.Ai.Language.cs" xml:space="preserve"><value>Czech</value></data>
+  <data name="Edit.Ai.Question" xml:space="preserve"><value>Question about the document</value></data>
+  <data name="Edit.Ai.Ask" xml:space="preserve"><value>Ask</value></data>
+  <data name="Edit.Ai.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Edit.Ai.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Edit.Ai.Answer" xml:space="preserve"><value>Answer</value></data>
+  <data name="Edit.Ai.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Edit.Ai.Part" xml:space="preserve"><value>Reading part {0} of {1}…</value></data>
+  <data name="Edit.Ai.Stopped" xml:space="preserve"><value>Stopped.</value></data>
+  <data name="Edit.Ai.Done" xml:space="preserve"><value>Done. Check the answer on the pages listed.</value></data>
+  <data name="Edit.Ai.DoneNoPages" xml:space="preserve"><value>Done. The model did not name any page, so check this answer carefully.</value></data>
+  <data name="Edit.Ai.Page" xml:space="preserve"><value>p. {0}</value></data>
+  <data name="Edit.Ai.GoToPage" xml:space="preserve"><value>Go to page {0}</value></data>
+  <data name="Edit.Ai.DocumentClosed" xml:space="preserve"><value>This document has been closed.</value></data>
+  <data name="Edit.Ai.EmptyQuestion" xml:space="preserve"><value>Type a question.</value></data>
+  <data name="Edit.Ai.Disclaimer" xml:space="preserve"><value>The model can be wrong. Check important information in the document.</value></data>
+  <data name="Edit.Ai.Unverified" xml:space="preserve"><value>(not found in the text, check it)</value></data>
+  <data name="Edit.Ai.InvoiceDone" xml:space="preserve"><value>Done. All values appear in the document text.</value></data>
+  <data name="Edit.Ai.InvoiceCheck" xml:space="preserve"><value>Done. Some values were not found in the document text. Check them.</value></data>
+  <data name="Edit.Ai.InvoiceEmpty" xml:space="preserve"><value>The model found no invoice data in this document.</value></data>
+  <data name="Edit.Ai.Invoice.number" xml:space="preserve"><value>Invoice number</value></data>
+  <data name="Edit.Ai.Invoice.issue_date" xml:space="preserve"><value>Issue date</value></data>
+  <data name="Edit.Ai.Invoice.sale_date" xml:space="preserve"><value>Sale date</value></data>
+  <data name="Edit.Ai.Invoice.due_date" xml:space="preserve"><value>Payment due</value></data>
+  <data name="Edit.Ai.Invoice.seller" xml:space="preserve"><value>Seller</value></data>
+  <data name="Edit.Ai.Invoice.seller_tax_id" xml:space="preserve"><value>Seller tax ID</value></data>
+  <data name="Edit.Ai.Invoice.buyer" xml:space="preserve"><value>Buyer</value></data>
+  <data name="Edit.Ai.Invoice.buyer_tax_id" xml:space="preserve"><value>Buyer tax ID</value></data>
+  <data name="Edit.Ai.Invoice.net" xml:space="preserve"><value>Net amount</value></data>
+  <data name="Edit.Ai.Invoice.vat" xml:space="preserve"><value>VAT</value></data>
+  <data name="Edit.Ai.Invoice.gross" xml:space="preserve"><value>Gross amount</value></data>
+  <data name="Edit.Ai.Invoice.currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Edit.Ai.Invoice.bank_account" xml:space="preserve"><value>Bank account</value></data>
+  <data name="Edit.Ai.NamesDone" xml:space="preserve"><value>Click a name to copy it.</value></data>
+  <data name="Edit.Ai.CopyName" xml:space="preserve"><value>Copy the name: {0}</value></data>
+  <data name="Edit.Ai.TranslateDone" xml:space="preserve"><value>Translation ready.</value></data>
+  <data name="Edit.Ai.Copied" xml:space="preserve"><value>Copied.</value></data>
+  <data name="Edit.Ai.Error.Address" xml:space="preserve"><value>The Ollama address is not valid. Example: http://localhost:11434</value></data>
+  <data name="Edit.Ai.Error.Remote" xml:space="preserve"><value>This address leads outside this computer, so nothing was sent. To use it, allow it in Connection.</value></data>
+  <data name="Edit.Ai.Error.Connection" xml:space="preserve"><value>Cannot connect to Ollama. Install it from ollama.com or start it, then try again.</value></data>
+  <data name="Edit.Ai.Error.Server" xml:space="preserve"><value>Ollama reported an error: {0}</value></data>
+  <data name="Edit.Ai.Error.Response" xml:space="preserve"><value>The server at this address does not reply like Ollama. Check the address.</value></data>
+  <data name="Edit.Ai.Error.Interrupted" xml:space="preserve"><value>Ollama stopped replying before the end. Try again or choose a smaller model.</value></data>
+  <data name="Edit.Ai.Error.Format" xml:space="preserve"><value>The model replied in an unexpected format. Try again or choose another model.</value></data>
+  <data name="Edit.Ai.Error.NoModel" xml:space="preserve"><value>Select a model first.</value></data>
+  <data name="Edit.Ai.Error.NoDocument" xml:space="preserve"><value>Open a document first.</value></data>
+  <data name="Edit.Ai.Error.NoText" xml:space="preserve"><value>This document has no text. If it is a scan, recognize its text (OCR) first.</value></data>
+  <data name="Edit.Ai.Error.NoSelection" xml:space="preserve"><value>Select text in the document first.</value></data>
 </root>

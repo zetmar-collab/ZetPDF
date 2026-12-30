@@ -88,36 +88,10 @@ public sealed class FileService : IFileService
 
     public FileService(IAppPaths paths) => _paths = paths;
 
-    public async Task WriteAllBytesSafeAsync(string path, byte[] data, bool keepBackup = false, CancellationToken ct = default)
+    public Task WriteAllBytesSafeAsync(string path, byte[] data, bool keepBackup = false, CancellationToken ct = default)
     {
-        var full = Path.GetFullPath(path);
-        var dir = Path.GetDirectoryName(full) ?? throw new ArgumentException("Invalid path.", nameof(path)).WithMessageKey("Core.Error.InvalidPath", path);
-        Directory.CreateDirectory(dir);
-        var temp = Path.Combine(dir, $".{Path.GetFileName(full)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.WriteThrough | FileOptions.Asynchronous))
-            {
-                await fs.WriteAsync(data, ct);
-                await fs.FlushAsync(ct);
-            }
-            if (File.Exists(full))
-            {
-                // Bez keepBackup nie ruszamy cudzego pliku <nazwa>.bak – File.Replace nadpisałby go.
-                File.Replace(temp, full, keepBackup ? full + ".bak" : null, ignoreMetadataErrors: true);
-            }
-            else
-            {
-                File.Move(temp, full);
-            }
-        }
-        finally
-        {
-            if (File.Exists(temp))
-            {
-                try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
-        }
+        if (Path.GetDirectoryName(Path.GetFullPath(path)) is null) throw new ArgumentException("Invalid path.", nameof(path)).WithMessageKey("Core.Error.InvalidPath", path);
+        return SafeFile.WriteAsync(path, data, keepBackup, ct);
     }
 
     public string GetTempFilePath(string extension = ".tmp")

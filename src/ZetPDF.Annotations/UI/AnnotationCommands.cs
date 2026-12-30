@@ -237,7 +237,7 @@ internal sealed partial class AnnotationCommands
             {
                 var path = f;
                 items.Add(new MenuItemDescriptor("Annot.Stamp.File." + Path.GetFileName(f), null, Path.GetFileNameWithoutExtension(f),
-                    new RelayCmd(_ => { try { _imageStamp = File.ReadAllBytes(path); Activate(_tools[CommandIds.Comment.Stamp]); } catch (IOException ex) { Dialogs?.ShowError(ex); } })));
+                    new RelayCmd(_ => { try { _imageStamp = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path); Activate(_tools[CommandIds.Comment.Stamp]); } catch (IOException ex) { Dialogs?.ShowError(ex); } })));
             }
         _registry.SetMenuItems(CommandIds.Comment.Stamp, items);
     }
@@ -269,7 +269,7 @@ internal sealed partial class AnnotationCommands
         if (files is not { Count: > 0 }) return;
         try
         {
-            var data = File.ReadAllBytes(files[0]);
+            var data = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(files[0]);
             AppearanceBuilder.ImageSize(data); // weryfikacja formatu
             if (_ctx.Paths is { } paths)
             {
@@ -293,7 +293,7 @@ internal sealed partial class AnnotationCommands
             new FileFilter(_loc["Annot.Filter.Comments"], "*.xfdf", "*.fdf", "*.xml"), FileFilter.All(_loc),
         });
         if (files is not { Count: > 0 }) return;
-        var data = await File.ReadAllBytesAsync(files[0]);
+        var data = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(files[0]);
         await _ctx.RunAsync(s, "Annot.Undo.Import", (pdf, ct) => _ctx.Annotations.ImportCommentsAsync(pdf, new MemoryStream(data), ct));
     }
 
@@ -313,7 +313,7 @@ internal sealed partial class AnnotationCommands
     private async Task WriteFile(string path, byte[] data)
     {
         if (_ctx.Services.GetService(typeof(IFileService)) is IFileService fs) await fs.WriteAllBytesSafeAsync(path, data);
-        else await File.WriteAllBytesAsync(path, data);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, data);
     }
 
     private void SetCommentsVisible(bool visible)
@@ -406,7 +406,7 @@ internal sealed partial class AnnotationCommands
     {
         var files = Dialogs?.OpenFiles(_loc["Cmd.Form.ImportData"], new[] { new FileFilter(_loc["Annot.Filter.FormData"], "*.fdf", "*.xfdf", "*.xml", "*.csv") });
         if (files is not { Count: > 0 }) return;
-        var data = await File.ReadAllBytesAsync(files[0]);
+        var data = await ZetPDF.Core.Documents.DocumentFile.ReadAllBytesAsync(files[0]);
         var fmt = FormService.FormatFromPath(files[0]);
         var policy = _ctx.ScriptPolicyFor(s);
         var report = new Forms.Scripting.ScriptReport();
@@ -427,7 +427,7 @@ internal sealed partial class AnnotationCommands
         // Każdy nowy plik powstaje przez pełny zapis, a ten unieważnia podpis.
         if (fields.Any(f => f.IsSigned) && !dialogs.Confirm(_loc["Annot.Batch.Signed"], title)) return;
         if (dialogs.OpenFiles(_loc["Annot.Batch.ChooseData"], new[] { new FileFilter(_loc["Annot.Batch.Filter"], "*.xlsx", "*.xlsm", "*.csv", "*.txt") }) is not { Count: > 0 } files) return;
-        var data = await File.ReadAllBytesAsync(files[0]);
+        var data = await Forms.SheetReader.ReadFileAsync(files[0]);
         var table = await Task.Run(() => Forms.SheetReader.Read(data, _loc.CurrentCulture));
         var matched = Forms.FormBatch.MatchedColumns(table, fields);
         if (matched.Count == 0)
@@ -507,7 +507,7 @@ internal sealed partial class AnnotationCommands
         if (!CanAnnotate()) return;
         path ??= _ctx.Settings.LastSignature is { } last && File.Exists(last) ? last : Store?.List().FirstOrDefault();
         if (path is null) { NewSignature(); return; }
-        try { _signature = File.ReadAllBytes(path); }
+        try { _signature = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path); }
         catch (IOException ex) { Dialogs?.ShowError(ex); return; }
         _ctx.Settings.LastSignature = path;
         _ctx.SaveSettings();

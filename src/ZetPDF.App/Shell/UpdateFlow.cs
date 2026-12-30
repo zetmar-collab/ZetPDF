@@ -142,7 +142,7 @@ internal sealed class UpdateFlow
         _pending = null;
         try
         {
-            using var locked = UpdateService.OpenVerified(p.Path, p.Info);
+            using var locked = _service.OpenInstaller(p.Path, p.Info);
             Launch(p.Path);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { _log.LogError(ex, "Starting the installer failed"); }

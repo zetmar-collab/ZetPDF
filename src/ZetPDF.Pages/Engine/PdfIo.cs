@@ -260,24 +260,8 @@ internal static class PdfIo
 
     // ------------------------------------------------------------------ pliki
 
-    /// <summary>Zapis przez plik tymczasowy w tym samym folderze, potem podmiana (File.Replace) lub przeniesienie.</summary>
-    public static void WriteFileSafe(string path, byte[] data)
-    {
-        var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
-        Directory.CreateDirectory(dir);
-        var tmp = Path.Combine(dir, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp");
-        File.WriteAllBytes(tmp, data);
-        try
-        {
-            if (File.Exists(path)) File.Replace(tmp, path, null);
-            else File.Move(tmp, path);
-        }
-        catch
-        {
-            try { File.Delete(tmp); } catch (IOException) { }
-            throw;
-        }
-    }
+    /// <summary>Zapis przez wspólną usługę <see cref="Core.Services.SafeFile"/>.</summary>
+    public static void WriteFileSafe(string path, byte[] data) => Core.Services.SafeFile.Write(path, data);
 
     /// <summary>Ścieżka nieistniejącego pliku (dodaje " (2)", " (3)"… przy kolizji).</summary>
     public static string UniquePath(string path, ISet<string>? taken = null)

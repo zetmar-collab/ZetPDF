@@ -46,6 +46,14 @@ public sealed record RedactStepOptions
     public bool OcrPagesWithoutText { get; init; } = true;
 }
 
+/// <summary>Krok „Usuń puste strony”. Dokument złożony z samych pustych stron zostaje bez zmian, z ostrzeżeniem w raporcie.</summary>
+public sealed record RemoveBlankPagesStepOptions
+{
+    public PageScanTolerance Tolerance { get; init; } = PageScanTolerance.Medium;
+    /// <summary>Usuń też strony wyglądające jak wcześniejsze.</summary>
+    public bool RemoveDuplicates { get; init; }
+}
+
 /// <summary>Krok „Podpisz cyfrowo” (zawsze ostatni). Certyfikat, hasło i powód okno zbiera przy uruchomieniu; nic z tego nie trafia do pliku działania.</summary>
 public sealed record SignStepOptions;
 
@@ -63,6 +71,8 @@ public static class ActionStepTypes
     public const string Metadata = "Metadata";
     public const string PdfA = "PdfA";
     public const string Redact = "Redact";
+    public const string CleanScan = "CleanScan";
+    public const string RemoveBlankPages = "RemoveBlankPages";
     public const string Sign = "Sign";
 
     /// <summary>Typ → klasa opcji.</summary>
@@ -79,6 +89,8 @@ public static class ActionStepTypes
         [Metadata] = typeof(MetadataStepOptions),
         [PdfA] = typeof(PdfAStepOptions),
         [Redact] = typeof(RedactStepOptions),
+        [CleanScan] = typeof(ScanCleanupOptions),
+        [RemoveBlankPages] = typeof(RemoveBlankPagesStepOptions),
         [Sign] = typeof(SignStepOptions),
     };
 }

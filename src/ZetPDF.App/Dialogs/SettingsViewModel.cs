@@ -63,6 +63,7 @@ public sealed class SettingsViewModel : ObservableObject
         _autoSaveMinutes = s.AutoSaveMinutes.ToString(CultureInfo.CurrentCulture);
         _restoreSession = s.RestoreSession;
         _checkForUpdates = s.CheckForUpdates;
+        _logFullPaths = s.LogFullPaths;
         _loc.CultureChanged += OnCultureChanged;
     }
 
@@ -111,6 +112,8 @@ public sealed class SettingsViewModel : ObservableObject
     public string MaxRecentFiles { get => _maxRecent; set => SetAndValidate(ref _maxRecent, value); }
     public bool AutoSaveEnabled { get => _autoSaveEnabled; set => SetAndValidate(ref _autoSaveEnabled, value); }
     public string AutoSaveMinutes { get => _autoSaveMinutes; set => SetAndValidate(ref _autoSaveMinutes, value); }
+    private bool _logFullPaths;
+    public bool LogFullPaths { get => _logFullPaths; set => SetProperty(ref _logFullPaths, value); }
     private bool _checkForUpdates;
     public bool CheckForUpdates { get => _checkForUpdates; set => SetProperty(ref _checkForUpdates, value); }
     public bool RestoreSession { get => _restoreSession; set => SetProperty(ref _restoreSession, value); }
@@ -196,6 +199,7 @@ public sealed class SettingsViewModel : ObservableObject
             s.AutoSaveMinutes = autoSaveMinutes;
             s.RestoreSession = RestoreSession;
             s.CheckForUpdates = CheckForUpdates;
+            s.LogFullPaths = LogFullPaths;
             if (!RestoreSession) s.LastSession.Clear();
             if (s.RecentFiles.Count > recent) s.RecentFiles.RemoveRange(recent, s.RecentFiles.Count - recent);
         });

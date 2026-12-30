@@ -179,9 +179,11 @@ internal static class FormDataIO
     /// CSV wg RFC 4180. Separator: z pierwszej linii „sep=X” (Excel; linia pomijana) albo wykrywany z nagłówka
     /// (przecinek, średnik lub tabulator – liczone poza cudzysłowami).
     /// </summary>
-    public static List<List<string>> ParseCsv(string text)
+    /// <param name="maxRows">Limit sprawdzany w trakcie odczytu: plik z milionem wierszy przerywa się od razu, a nie po wczytaniu do pamięci.</param>
+    public static List<List<string>> ParseCsv(string text, int maxRows = int.MaxValue, int maxColumns = int.MaxValue)
     {
         char sep = ',';
+        int start = 0;
         int firstLineEnd = text.IndexOfAny(new[] { '\r', '\n' });
         var header = firstLineEnd < 0 ? text : text[..firstLineEnd];
         if (header.Length == 5 && header.StartsWith("sep=", StringComparison.OrdinalIgnoreCase))
@@ -190,7 +192,7 @@ internal static class FormDataIO
             int skip = firstLineEnd < 0 ? text.Length : firstLineEnd;
             if (skip < text.Length && text[skip] == '\r') skip++;
             if (skip < text.Length && text[skip] == '\n') skip++;
-            text = text[skip..];
+            start = skip;
         }
         else
         {
@@ -208,7 +210,20 @@ internal static class FormDataIO
         var row = new List<string>();
         var cell = new StringBuilder();
         bool quoted = false;
-        for (int i = 0; i < text.Length; i++)
+        void EndCell()
+        {
+            if (row.Count >= maxColumns) throw new InvalidDataException("Too many columns.").WithMessageKey("Annot.Batch.Error.TooManyColumns", maxColumns);
+            row.Add(cell.ToString());
+            cell.Clear();
+        }
+        void EndRow()
+        {
+            EndCell();
+            if (rows.Count >= maxRows) throw new InvalidDataException("Too many rows.").WithMessageKey("Annot.Batch.Error.TooManyRows", maxRows - 1);
+            rows.Add(row);
+            row = new List<string>();
+        }
+        for (int i = start; i < text.Length; i++)
         {
             char c = text[i];
             if (quoted)
@@ -222,16 +237,15 @@ internal static class FormDataIO
                 continue;
             }
             if (c == '"') quoted = true;
-            else if (c == sep) { row.Add(cell.ToString()); cell.Clear(); }
+            else if (c == sep) EndCell();
             else if (c is '\r' or '\n')
             {
                 if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
-                row.Add(cell.ToString()); cell.Clear();
-                rows.Add(row); row = new List<string>();
+                EndRow();
             }
             else cell.Append(c);
         }
-        if (cell.Length > 0 || row.Count > 0) { row.Add(cell.ToString()); rows.Add(row); }
+        if (cell.Length > 0 || row.Count > 0) EndRow();
         return rows;
     }
 }

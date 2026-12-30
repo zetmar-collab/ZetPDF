@@ -83,6 +83,13 @@ internal static class ImageCodec
         _ => new PngBitmapEncoder(),
     };
 
+    public static byte[] Encode(BitmapEncoder encoder)
+    {
+        using var ms = new MemoryStream();
+        encoder.Save(ms);
+        return ms.ToArray();
+    }
+
     /// <summary>Klatka do zapisu: dla formatów bez alfy (JPEG, BMP) – konwersja do Bgr24 (tło białe z renderu).</summary>
     public static BitmapFrame Frame(RenderedBitmap b, double dpi, ImageFormat format)
     {

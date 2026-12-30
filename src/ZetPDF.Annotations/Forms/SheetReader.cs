@@ -17,17 +17,33 @@ internal sealed record SheetTable(IReadOnlyList<string> Headers, IReadOnlyList<I
 internal static class SheetReader
 {
     private const int MaxRows = 20_000, MaxColumns = 1_000;
-    private const long MaxPartBytes = 200L * 1024 * 1024;
+    private const long MaxPartBytes = MaxFileBytes;
+
+    /// <summary>Największy plik CSV/XLSX; sprawdzany przed wczytaniem (<see cref="ReadFileAsync"/>) i dla danych z pamięci.</summary>
+    public const long MaxFileBytes = 200L * 1024 * 1024;
+
+    /// <summary>Wczytuje plik z dysku, sprawdzając rozmiar przed odczytem.</summary>
+    public static async Task<byte[]> ReadFileAsync(string path, CancellationToken ct = default)
+    {
+        CheckSize(new FileInfo(path).Length);
+        return await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
+    }
+
+    private static void CheckSize(long bytes)
+    {
+        if (bytes > MaxFileBytes) throw new InvalidDataException("File too large.").WithMessageKey("Annot.Batch.Error.TooLarge", bytes / (1024 * 1024), MaxFileBytes / (1024 * 1024));
+    }
 
     public static SheetTable Read(byte[] data, CultureInfo culture)
     {
+        CheckSize(data.LongLength);
         List<List<string>> rows;
         if (data.AsSpan().StartsWith("PK"u8))
         {
             try { rows = new Workbook(data, culture).Rows(); }
             catch (Exception ex) when (ex is XmlException or FormatException or OverflowException || (ex is InvalidDataException && ex.Data.Count == 0)) { throw Invalid(ex); }
         }
-        else rows = FormDataIO.ParseCsv(Decode(data)).Select(r => r.Select(CsvText.Restore).ToList()).ToList();
+        else rows = FormDataIO.ParseCsv(Decode(data), MaxRows + 1, MaxColumns).Select(r => r.Select(CsvText.Restore).ToList()).ToList();
 
         rows.RemoveAll(r => r.All(string.IsNullOrWhiteSpace));
         if (rows.Count < 2) throw Invalid();

@@ -62,6 +62,124 @@ public class ConversionTests
         Assert.InRange(decoder.Frames[0].PixelWidth, 329, 332);
     }
 
+    private static readonly byte[] Old = { 1, 2, 3 };
+
+    private async Task<(string Dir, IReadOnlyList<string> Files, List<string> Asked)> ExportOver(int existing, Func<int, FileConflictDecision>? answer, bool multiTiff = false)
+    {
+        var dir = TestPaths.NewDirectory();
+        if (multiTiff) File.WriteAllBytes(Path.Combine(dir, "a.tif"), Old);
+        else for (int i = 1; i <= existing; i++) File.WriteAllBytes(Path.Combine(dir, $"a_{i}.png"), Old);
+        var asked = new List<string>();
+        var options = new ImageExportOptions
+        {
+            Format = multiTiff ? ImageFormat.Tiff : ImageFormat.Png, MultiPageTiff = multiTiff, Dpi = 40,
+            OnConflict = answer is null ? null : p => { asked.Add(Path.GetFileName(p)); return answer(asked.Count); },
+        };
+        var files = await _svc.PdfToImagesAsync(SamplePdfFactory.Text(3), options, dir, "a");
+        return (dir, files, asked);
+    }
+
+    [Fact]
+    public async Task Image_export_asks_about_every_existing_file_and_does_what_was_chosen()
+    {
+        var (dir, files, asked) = await ExportOver(3, n => new(n switch { 1 => FileConflictAction.Replace, 2 => FileConflictAction.Skip, _ => FileConflictAction.KeepBoth }, false));
+        Assert.Equal(new[] { "a_1.png", "a_2.png", "a_3.png" }, asked);
+        Assert.Equal(new[] { "a_1.png", "a_3 (2).png" }, files.Select(Path.GetFileName));
+        Assert.NotEqual(Old, File.ReadAllBytes(Path.Combine(dir, "a_1.png")));
+        Assert.Equal(Old, File.ReadAllBytes(Path.Combine(dir, "a_2.png")));
+        Assert.Equal(Old, File.ReadAllBytes(Path.Combine(dir, "a_3.png")));
+    }
+
+    [Fact]
+    public async Task Image_export_apply_to_all_asks_once()
+    {
+        var (_, files, asked) = await ExportOver(3, _ => new(FileConflictAction.Replace, true));
+        Assert.Single(asked);
+        Assert.Equal(3, files.Count);
+    }
+
+    [Fact]
+    public async Task Image_export_without_anyone_to_ask_never_overwrites()
+    {
+        var (dir, files, _) = await ExportOver(1, null);
+        Assert.Equal("a_1 (2).png", Path.GetFileName(files[0]));
+        Assert.Equal(Old, File.ReadAllBytes(Path.Combine(dir, "a_1.png")));
+        var tiff = await ExportOver(1, null, multiTiff: true);
+        Assert.Equal("a (2).tif", Path.GetFileName(Assert.Single(tiff.Files)));
+        Assert.Equal(Old, File.ReadAllBytes(Path.Combine(tiff.Dir, "a.tif")));
+    }
+
+    [Fact]
+    public async Task Cancelled_image_export_leaves_existing_files_and_no_temporary_files()
+    {
+        var dir = TestPaths.NewDirectory();
+        File.WriteAllBytes(Path.Combine(dir, "a_2.png"), Old);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _svc.PdfToImagesAsync(SamplePdfFactory.Text(3),
+            new ImageExportOptions { Dpi = 40, OnConflict = _ => new(FileConflictAction.Cancel, false) }, dir, "a"));
+        Assert.Equal(new[] { "a_1.png", "a_2.png" }, Directory.GetFiles(dir).Select(Path.GetFileName).Order());
+        Assert.Equal(Old, File.ReadAllBytes(Path.Combine(dir, "a_2.png")));
+    }
+
+    [Fact]
+    public void Maximum_dpi_follows_page_size()
+    {
+        int a4 = RenderLimits.MaxDpiFor(new[] { PdfSize.A4 }), a3 = RenderLimits.MaxDpiFor(new[] { PdfSize.A3 });
+        Assert.InRange(a4, 1100, 1115);
+        Assert.InRange(a3, 780, 790);
+        Assert.Equal(a3, RenderLimits.MaxDpiFor(new[] { PdfSize.A4, PdfSize.A3 }));
+        Assert.Equal(1200, RenderLimits.MaxDpiFor(new[] { PdfSize.A5 }));
+        Assert.True(RenderLimits.Pixels(PdfSize.A3, a3) <= RenderLimits.MaxBitmapPixels);
+        Assert.True(RenderLimits.Pixels(PdfSize.A3, a3 + 1) > RenderLimits.MaxBitmapPixels);
+    }
+
+    [Theory]
+    [InlineData(PdfSharp.PageSize.A4)]
+    [InlineData(PdfSharp.PageSize.A3)]
+    public async Task Export_above_the_page_limit_is_refused_before_any_file_is_written(PdfSharp.PageSize size)
+    {
+        var pdf = PdfSharpEdit.Modify(SamplePdfFactory.Text(1), d => d.AddPage().Size = size);
+        var dir = TestPaths.NewDirectory();
+        var ex = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _svc.PdfToImagesAsync(pdf, new ImageExportOptions { Dpi = 1200 }, dir, "a"));
+        Assert.True(ZetPDF.Core.Localization.LocalizedError.TryGetMessageKey(ex, out var key, out _));
+        Assert.Equal("Edit.Convert.DpiTooHigh", key);
+        Assert.Empty(Directory.GetFiles(dir));
+    }
+
+    [Fact]
+    public async Task Highest_offered_dpi_for_A4_really_works()
+    {
+        var pdf = PdfSharpEdit.Modify(SamplePdfFactory.Text(1), d => d.Pages[0].Size = PdfSharp.PageSize.A4);
+        int dpi = RenderLimits.MaxDpiFor(new[] { PdfSize.A4 });
+        var file = Assert.Single(await _svc.PdfToImagesAsync(pdf, new ImageExportOptions { Dpi = dpi, Format = ImageFormat.Jpeg, PageRange = "1" }, TestPaths.NewDirectory(), "a"));
+        Assert.True(new FileInfo(file).Length > 1000);
+    }
+
+    [Fact]
+    public async Task Multipage_tiff_is_written_page_by_page_with_correct_content()
+    {
+        var pdf = SamplePdfFactory.Text(12);
+        var dir = TestPaths.NewDirectory();
+        var file = Assert.Single(await _svc.PdfToImagesAsync(pdf, new ImageExportOptions { Format = ImageFormat.Tiff, MultiPageTiff = true, Dpi = 110 }, dir, "t"));
+        using var stream = File.OpenRead(file);
+        var frames = System.Windows.Media.Imaging.BitmapDecoder.Create(stream, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
+        Assert.Equal(12, frames.Count);
+        using var doc = await TestEnv.Renderer.OpenAsync(pdf);
+        foreach (int i in new[] { 0, 5, 11 })
+        {
+            var expected = Imaging.ImageCodec.Frame(await doc.RenderPageAsync(i, new RenderRequest(110 / 72.0)), 110, ImageFormat.Tiff);
+            Assert.Equal(110, frames[i].DpiX, 0.5);
+            Assert.Equal(Pixels(expected), Pixels(frames[i]));
+        }
+
+        static byte[] Pixels(System.Windows.Media.Imaging.BitmapSource s)
+        {
+            var bgr = new System.Windows.Media.Imaging.FormatConvertedBitmap(s, System.Windows.Media.PixelFormats.Bgr24, null, 0);
+            var data = new byte[bgr.PixelWidth * 3 * bgr.PixelHeight];
+            bgr.CopyPixels(data, bgr.PixelWidth * 3, 0);
+            return data;
+        }
+    }
+
     private static string ImageCodecExt(ImageFormat f) => f switch { ImageFormat.Jpeg => ".jpg", ImageFormat.Tiff => ".tif", ImageFormat.Bmp => ".bmp", _ => ".png" };
 
     [Fact]

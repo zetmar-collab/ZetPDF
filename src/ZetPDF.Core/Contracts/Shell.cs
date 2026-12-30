@@ -129,6 +129,11 @@ public enum MessageSeverity { Info, Warning, Error }
 
 public enum YesNoCancel { Yes, No, Cancel }
 
+/// <summary>Co zrobić, gdy plik wynikowy już istnieje.</summary>
+public enum FileConflictAction { Replace, Skip, KeepBoth, Cancel }
+
+public sealed record FileConflictDecision(FileConflictAction Action, bool ApplyToAll);
+
 /// <summary>Filtr pliku: Description (przetłumaczony) i wzorce, np. ("PDF", "*.pdf").</summary>
 public sealed record FileFilter(string Description, params string[] Patterns)
 {
@@ -152,6 +157,9 @@ public interface IDialogService
     /// <summary>Pytanie z domyślną odpowiedzią Nie (Enter nie zatwierdza ryzyka).</summary>
     bool ConfirmDanger(string text, string? title = null) => Confirm(text, title);
     YesNoCancel AskYesNoCancel(string text, string? title = null);
+
+    /// <summary>Plik o tej nazwie już istnieje: zastąp, pomiń, zachowaj oba albo anuluj; z opcją „zastosuj do wszystkich”.</summary>
+    FileConflictDecision AskFileConflict(string path) => new(FileConflictAction.KeepBoth, true);
 
     /// <summary>Okno hasła. isRetry = poprzednie było złe. Zwraca null przy anulowaniu.</summary>
     string? AskPassword(string documentName, bool isRetry);
@@ -269,6 +277,8 @@ public sealed class AppSettings
     /// <summary>Pliki otwarte przy ostatnim zamknięciu (tylko gdy <see cref="RestoreSession"/>).</summary>
     public List<SessionEntry> LastSession { get; set; } = new();
 
+    /// <summary>Tryb diagnostyczny: dziennik zawiera pełne ścieżki plików. Domyślnie tylko identyfikatory dokumentów.</summary>
+    public bool LogFullPaths { get; set; }
     /// <summary>Raz dziennie po starcie zapytaj GitHub o nowszą wersję programu.</summary>
     public bool CheckForUpdates { get; set; } = true;
     public DateTime? LastUpdateCheckUtc { get; set; }

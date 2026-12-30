@@ -24,6 +24,8 @@ internal sealed class StatusBarView : UserControl
     private readonly IViewerService _viewer;
     private readonly ILocalizationService _loc;
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(8, 0, 8, 0) };
+    private readonly TextBlock _autoSaveText = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), Visibility = Visibility.Collapsed };
+    private readonly Core.Services.AutoSaveService? _autoSave;
     private readonly TextBox _page = new() { Width = 46, MinHeight = 22, Padding = new Thickness(2, 0, 2, 0), HorizontalContentAlignment = HorizontalAlignment.Center, FontSize = 12 };
     private readonly TextBlock _pageCount = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0), MinWidth = 36 };
     private readonly Slider _zoomSlider = new() { Width = 110, Minimum = 0, Maximum = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0), SmallChange = 0.02, LargeChange = 0.1, Focusable = false };
@@ -34,7 +36,7 @@ internal sealed class StatusBarView : UserControl
     private IDocumentView? _view;
     private bool _updating;
 
-    public StatusBarView(IViewerService viewer, ILocalizationService loc, ICommandRegistry registry, Services.ShellService events)
+    public StatusBarView(IViewerService viewer, ILocalizationService loc, ICommandRegistry registry, Services.ShellService events, Core.Services.AutoSaveService? autoSave = null)
     {
         _viewer = viewer;
         _loc = loc;
@@ -44,6 +46,9 @@ internal sealed class StatusBarView : UserControl
         _pageCount.SetResourceReference(TextBlock.ForegroundProperty, ThemeKeys.StatusBarText);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        _autoSave = autoSave;
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_autoSaveText, "Shell.Status.AutoSave");
+        right.Children.Add(_autoSaveText);
         right.Children.Add(NavButton(registry, CommandIds.Nav.FirstPage, v => v.GoToPage(0)));
         right.Children.Add(NavButton(registry, CommandIds.Nav.PreviousPage, v => v.GoToPage(Math.Max(0, v.CurrentPageIndex - 1))));
         right.Children.Add(_page);
@@ -99,12 +104,28 @@ internal sealed class StatusBarView : UserControl
         {
             BuildZoomItems();
             Update();
+            UpdateAutoSave();
         };
+        if (_autoSave is not null) _autoSave.StatusChanged += (_, _) => UpdateAutoSave();
+        UpdateAutoSave();
         events.StatusRequested += (_, text) => SetStatus(text);
         _statusTimer.Tick += (_, _) => SetStatus(null);
         BuildZoomItems();
         SetStatus(null);
         Attach(_viewer.ActiveView);
+    }
+
+    /// <summary>Godzina ostatniej udanej kopii bezpieczeństwa albo ostrzeżenie, że kopia się nie zapisała.</summary>
+    private void UpdateAutoSave()
+    {
+        if (_autoSave is null || (_autoSave.LastSuccess is null && !_autoSave.LastFailed)) return;
+        var last = _autoSave.LastSuccess is { } t ? t.ToString("t", _loc.CurrentCulture) : _loc["Shell.Status.AutoSave.Never"];
+        bool failed = _autoSave.LastFailed;
+        _autoSaveText.Text = failed ? _loc["Shell.Status.AutoSave.Failed"] : _loc.Format("Shell.Status.AutoSave", last);
+        _autoSaveText.ToolTip = _loc.Format(failed ? "Shell.Status.AutoSave.FailedTip" : "Shell.Status.AutoSave.Tip", last);
+        _autoSaveText.FontWeight = failed ? FontWeights.SemiBold : FontWeights.Normal;
+        _autoSaveText.SetResourceReference(TextBlock.ForegroundProperty, failed ? ThemeKeys.StatusWarning : ThemeKeys.StatusBarText);
+        _autoSaveText.Visibility = Visibility.Visible;
     }
 
     public void SetStatus(string? text)

@@ -98,7 +98,7 @@ public static class ThirdPartyLibraries
         }
     }
 
-    /// <summary>Wersja aplikacji do wyświetlenia ("0.6.0-test").</summary>
+    /// <summary>Wersja aplikacji do wyświetlenia ("0.7.0-test").</summary>
     public static string AppVersion =>
-        typeof(ThirdPartyLibraries).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.6.0-test";
+        typeof(ThirdPartyLibraries).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.7.0-test";
 }

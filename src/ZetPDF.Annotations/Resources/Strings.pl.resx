@@ -345,4 +345,6 @@ Zapisać ten plik?</value></data>
   <data name="Annot.Batch.Error.NoMatch" xml:space="preserve"><value>Żaden nagłówek kolumny nie pasuje do pola formularza. Nazwij kolumny tak jak pola, na przykład: {0}.</value></data>
   <data name="Annot.Batch.Error.NoTable" xml:space="preserve"><value>Pliku nie da się odczytać jako tabeli z wierszem nagłówków i co najmniej jednym wierszem danych.</value></data>
   <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>Tabela ma za dużo wierszy. Limit to {0}.</value></data>
+  <data name="Annot.Batch.Error.TooManyColumns" xml:space="preserve"><value>Plik ma za dużo kolumn. Limit to {0}.</value></data>
+  <data name="Annot.Batch.Error.TooLarge" xml:space="preserve"><value>Plik jest za duży: {0} MB. Limit to {1} MB.</value></data>
 </root>

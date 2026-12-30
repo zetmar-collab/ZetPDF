@@ -120,7 +120,7 @@ internal sealed class AccessibilityController
         var text = AccessibilityService.BuildReport(report, L, session.FilePath is { } f ? Path.GetFileName(f) : session.DisplayName, html);
         var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray();
         if (_ctx.Files is { } files) await files.WriteAllBytesSafeAsync(path, bytes);
-        else await File.WriteAllBytesAsync(path, bytes);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, bytes);
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
     }
 

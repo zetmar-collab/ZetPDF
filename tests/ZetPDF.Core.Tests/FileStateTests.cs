@@ -41,6 +41,26 @@ public class FileStateTests : IDisposable
         }
     }
 
+    /// <summary>Zamknięcie i ponowne otwarcie pokazuje treść innego programu, a zapis zmian jej nie cofa.</summary>
+    [Fact]
+    public async Task Reopened_after_change_by_another_program_shows_and_saves_the_new_content()
+    {
+        var (sp, manager, first, path) = await OpenAsync(SamplePdfFactory.Text(1));
+        using (sp)
+        {
+            await File.WriteAllBytesAsync(path, SamplePdfFactory.Text(3));
+            manager.Close(first);
+
+            var second = (await manager.OpenAsync(path))!;
+            Assert.NotSame(first, second);
+            Assert.Equal(3, PdfSharpEdit.Read(second.Current.GetSharedBytes(), d => d.PageCount));
+            Assert.False(manager.HasChangedOnDisk(second));
+            await second.ExecuteAsync(AddPage());
+            await manager.SaveAsync(second);
+            Assert.Equal(4, PdfSharpEdit.Read(await File.ReadAllBytesAsync(path), d => d.PageCount));
+        }
+    }
+
     [Fact]
     public async Task Missing_file_and_new_document_do_not_count_as_changed()
     {

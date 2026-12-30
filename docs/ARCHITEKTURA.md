@@ -181,6 +181,8 @@ Każdy projekt ma jedną klasę `*Module : IFeatureModule` (`RenderingModule`, `
 | Annotations.cs | `IAnnotationService`, `IFormService`, `IAttachmentService` | Annotations | Security (pole podpisu: `IFormService.GetFieldsAsync`, `CreateFieldAsync(Signature)`), Editing (redakcja – adnotacje Redact przez własny kod) |
 | Editing.cs | `ITextEditService`, `IObjectEditService`, `ILinkService`, `IConversionService`, `IRedactionService` | Editing | App (Utwórz), Security (Kreator) |
 | Ocr.cs | `IOcrService` | Ocr | Editing (UI OCR), Security (Kreator) |
+| ScanCleanup.cs | `IScanCleanupService` | Editing | Security (Kreator, monitorowane foldery) |
+| FolderWatch.cs | `IFolderWatchService` | Security | App (start po otwarciu okna) |
 | Security.cs | `ISecurityService`, `ISignatureService`, `ICompareService`, `IActionWizard` | Security | Core (Analyze/Encrypt przy otwieraniu/zapisie), Annotations |
 
 Konwencje kontraktów: indeksy stron 0-based; tekstowe zakresy stron („1-3,5”) przez `Core.Utilities.PageRange`; opcje = rekordy z `init` i wartościami domyślnymi (serializowalne `System.Text.Json` – Kreator zapisuje je w JSON); kolory treści `PdfColor`; wynik zmian = `byte[]`.
@@ -205,7 +207,7 @@ Konwencje kontraktów: indeksy stron 0-based; tekstowe zakresy stron („1-3,5�
 ## 12. Ustawienia, ścieżki, dziennik
 
 - `ISettingsService` (Core): `%APPDATA%\ZetPDF\settings.json` – `{"General": AppSettings, "Modules": {...}}`; zapis atomowy. Pola ogólne w `AppSettings` (język, motyw, tożsamość autora, powiększenie/układ, klawisze jednoliterowe, TSA, folder tymczasowy, poziomy Cofnij, ostatnie pliki, okno, QAT, próg OCR). Moduły: `GetModuleSettings<T>("Annotations")`.
-- `IAppPaths`: AppData (`signatures`, `stamps`, `actions`, `digital-ids`), LocalAppData (`logs`, `ocr`), Temp (`%TEMP%\ZetPDF\<pid>`, czyszczony przy wyjściu). `ZETPDF_HOME` przekierowuje wszystko (testy).
+- `IAppPaths`: AppData (`signatures`, `stamps`, `actions`, `digital-ids`), LocalAppData (`logs`, `ocr`, `versions` – historia wersji), Temp (`%TEMP%\ZetPDF\<pid>`, czyszczony przy wyjściu). `ZETPDF_HOME` przekierowuje wszystko (testy).
 - Dziennik: `%LOCALAPPDATA%\ZetPDF\logs\zetpdf-yyyyMMdd.log` (`ILogger<T>` z DI; retencja 14 dni). Żadnej telemetrii. Sieć bez polecenia użytkownika: tylko sprawdzanie wersji (`UpdateService`, D-47).
 
 ## 13. Konwencje kodu i nazw

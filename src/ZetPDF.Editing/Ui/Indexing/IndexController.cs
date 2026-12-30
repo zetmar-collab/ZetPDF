@@ -45,10 +45,11 @@ internal sealed class IndexController
         {
             async Task Run()
             {
-                try { await Index.RefreshAsync(folder); }
+                try { await Index.RefreshAsync(folder, ct: _ctx.Background.Token); }
+                catch (OperationCanceledException) { } // zamykanie programu
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException) { } // zostaje dotychczasowy indeks
             }
-            _refreshes[folder] = refresh = (Run(), Environment.TickCount64);
+            _refreshes[folder] = refresh = (_ctx.Background.Track(Run()), Environment.TickCount64);
         }
         await Task.WhenAny(refresh.Task, Task.Delay(RefreshWait, ct));
         ct.ThrowIfCancellationRequested();
@@ -67,7 +68,7 @@ internal sealed class IndexController
         registry.Register(CommandIds.Index.BuildFolder, new AsyncCommand(() => BuildFolderAsync(), _ctx));
         registry.Register(CommandIds.Index.Search, new AsyncCommand(() => { ShowSearch(); return Task.CompletedTask; }, _ctx));
         registry.Register(CommandIds.Index.Manage, new AsyncCommand(() => { ManageIndexes(); return Task.CompletedTask; }, _ctx));
-        _ = Task.Run(Index.ProtectLegacyFiles);
+        _ = _ctx.Background.Run(_ => { Index.ProtectLegacyFiles(); return Task.CompletedTask; });
     }
 
     // ------------------------------------------------------------------ budowanie
@@ -85,7 +86,11 @@ internal sealed class IndexController
     private async Task<FolderIndex?> BuildCoreAsync(string folder, bool recursive)
     {
         IndexBuildResult? result = null;
-        if (!await _ctx.RunAsync("Edit.Index.Progress", async (pr, ct) => result = await Index.BuildAsync(folder, recursive, pr, ct)) || result is null)
+        if (!await _ctx.RunAsync("Edit.Index.Progress", async (pr, ct) =>
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _ctx.Background.Token);
+            result = await Index.BuildAsync(folder, recursive, pr, linked.Token);
+        }) || result is null)
         {
             _ctx.Status(L["Edit.Index.Cancelled"]);
             return null;
@@ -264,7 +269,7 @@ internal sealed class IndexController
         var csv = FullTextIndex.ToCsv(hits, headers, L.CurrentCulture.TextInfo.ListSeparator);
         var bytes = new System.Text.UTF8Encoding(true).GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
-        return _ctx.Files is { } files ? files.WriteAllBytesSafeAsync(path, bytes) : File.WriteAllBytesAsync(path, bytes);
+        return _ctx.Files is { } files ? files.WriteAllBytesSafeAsync(path, bytes) : ZetPDF.Core.Services.SafeFile.WriteAsync(path, bytes);
     }
 
     public void ShowError(Exception ex) => _ctx.Dialogs?.ShowError(ex);
@@ -288,9 +293,9 @@ internal sealed class IndexController
 
         public async void Execute(object? parameter)
         {
-            if (_busy) return;
+            if (_busy || _ctx.Background.IsStopping) return;
             _busy = true;
-            try { await _run(); }
+            try { await _ctx.Background.Track(_run()); }
             catch (OperationCanceledException) { }
             catch (Exception ex) { _ctx.Dialogs?.ShowError(ex); }
             finally { _busy = false; CommandManager.InvalidateRequerySuggested(); }

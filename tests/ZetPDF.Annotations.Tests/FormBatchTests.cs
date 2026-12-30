@@ -13,6 +13,40 @@ public class FormBatchTests
     private static readonly CultureInfo Pl = CultureInfo.GetCultureInfo("pl-PL");
 
     [Fact]
+    public void Huge_csv_is_rejected_while_reading_and_names_the_limit()
+    {
+        var csv = new StringBuilder("imie;nazwisko\r\n");
+        for (int i = 0; i < 2_000_000; i++) csv.Append("Jan;Kowalski\r\n");
+        var data = Encoding.UTF8.GetBytes(csv.ToString());
+        csv.Clear();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var ex = Assert.Throws<InvalidDataException>(() => SheetReader.Read(data, Pl));
+        long used = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(ZetPDF.Core.Localization.LocalizedError.TryGetMessageKey(ex, out var key, out _));
+        Assert.Equal("Annot.Batch.Error.TooManyRows", key);
+        Assert.True(used < data.Length * 3L, $"allocated {used / 1e6:0} MB for {data.Length / 1e6:0} MB file");
+    }
+
+    [Fact]
+    public void Csv_with_too_many_columns_is_rejected()
+    {
+        var ex = Assert.Throws<InvalidDataException>(() => SheetReader.Read(Encoding.UTF8.GetBytes(new string(';', 5000) + "\r\n1;2\r\n"), Pl));
+        Assert.True(ZetPDF.Core.Localization.LocalizedError.TryGetMessageKey(ex, out var key, out _));
+        Assert.Equal("Annot.Batch.Error.TooManyColumns", key);
+    }
+
+    [Fact]
+    public async Task Oversized_data_file_is_refused_before_it_is_read()
+    {
+        var path = Path.Combine(ZetPDF.TestData.TestPaths.NewDirectory(), "duzy.csv");
+        using (var f = File.Create(path)) f.SetLength(SheetReader.MaxFileBytes + 1);
+        var ex = await Assert.ThrowsAsync<InvalidDataException>(() => SheetReader.ReadFileAsync(path));
+        File.Delete(path);
+        Assert.True(ZetPDF.Core.Localization.LocalizedError.TryGetMessageKey(ex, out var key, out _));
+        Assert.Equal("Annot.Batch.Error.TooLarge", key);
+    }
+
+    [Fact]
     public void Reads_csv_in_utf8_and_windows_1250()
     {
         const string csv = "imie;miasto\r\n\"Łęcka; Żaneta\";Gdańsk\r\n;\r\nJan;Łódź\r\n";

@@ -261,6 +261,12 @@ public interface IOptimizerService
 {
     Task<OptimizeResult> OptimizeAsync(byte[] pdf, OptimizeOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
 
+    /// <summary>
+    /// Zmniejsza dokument do <paramref name="targetBytes"/>, wybierając najlepszą jakość obrazów, która się mieści. Gdy celu nie da się
+    /// osiągnąć, zwraca najmniejszy uzyskany plik z <see cref="CompressToSizeResult.TargetReached"/> = false.
+    /// </summary>
+    Task<CompressToSizeResult> CompressToSizeAsync(byte[] pdf, long targetBytes, IProgress<OperationProgress>? progress = null, CancellationToken ct = default) => throw new NotSupportedException();
+
     /// <summary>Skala szarości (obrazy + kolory w strumieniach treści; rasterize=true – przez rasteryzację z utratą tekstu wektorowego, z ostrzeżeniem w UI).</summary>
     Task<byte[]> ConvertToGrayscaleAsync(byte[] pdf, bool rasterize, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
 }
@@ -283,6 +289,32 @@ public sealed record OptimizeResult(byte[] Pdf, long SizeBefore, long SizeAfter,
     /// <summary>Strony (od 0), które po optymalizacji wyglądały inaczej. Niepusta lista = zmiany wycofano, <see cref="Pdf"/> to oryginał.</summary>
     public IReadOnlyList<int> DamagedPages { get; init; } = Array.Empty<int>();
 }
+
+/// <param name="ExcessiveLoss">Obrazy zmniejszono tak bardzo, że drobny druk i szczegóły mogą być nieczytelne.</param>
+public sealed record CompressToSizeResult(byte[] Pdf, long SizeBefore, long SizeAfter, bool TargetReached, int JpegQuality, int MaxImageDpi, bool ExcessiveLoss);
+
+// ------------------------------------------------------------------ puste i powtórzone strony
+
+/// <summary>Wyszukiwanie stron pustych i powtórzonych (niczego nie usuwa).</summary>
+public interface IPageInspector
+{
+    Task<PageScanResult> FindAsync(byte[] pdf, PageScanOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
+}
+
+/// <summary>Low = tylko idealnie puste i identyczne; Medium = pyłki na skanie i różnice kompresji; High = słabe ślady, sam numer strony, ta sama kartka zeskanowana dwa razy.</summary>
+public enum PageScanTolerance { Low, Medium, High }
+
+public sealed record PageScanOptions
+{
+    public bool FindBlank { get; init; } = true;
+    public bool FindDuplicates { get; init; } = true;
+    public PageScanTolerance Tolerance { get; init; } = PageScanTolerance.Medium;
+}
+
+/// <summary>Strona <paramref name="Page"/> wygląda jak wcześniejsza <paramref name="SameAs"/> (numery od 0).</summary>
+public readonly record struct DuplicatePage(int Page, int SameAs);
+
+public sealed record PageScanResult(IReadOnlyList<int> Blank, IReadOnlyList<DuplicatePage> Duplicates);
 
 public interface ISanitizeService
 {

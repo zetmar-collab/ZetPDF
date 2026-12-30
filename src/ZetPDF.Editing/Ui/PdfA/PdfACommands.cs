@@ -48,7 +48,7 @@ internal sealed class PdfACommands
         var text = PdfAChecker.BuildReport(report, L, session.FilePath is { } f ? Path.GetFileName(f) : session.DisplayName, html);
         var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray();
         if (_ctx.Files is { } files) await files.WriteAllBytesSafeAsync(path, bytes);
-        else await File.WriteAllBytesAsync(path, bytes);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, bytes);
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
     }
 
@@ -76,7 +76,7 @@ internal sealed class PdfACommands
             return;
         }
         if (_ctx.Files is { } files) await files.WriteAllBytesSafeAsync(path, result.Pdf);
-        else await File.WriteAllBytesAsync(path, result.Pdf);
+        else await ZetPDF.Core.Services.SafeFile.WriteAsync(path, result.Pdf);
         _ctx.Dialogs?.ShowMessage(L.Format("Edit.PdfA.Convert.Done", path), L["Edit.PdfA.Convert.Title"]);
         _ctx.Status(L.Format("Edit.Convert.Saved", path));
     }

@@ -83,7 +83,7 @@
                 <Grid x:Name="DocumentHost" Background="{DynamicResource Brush.Viewer.Background}">
                     <!-- Ekran startowy (brak dokumentu) -->
                     <ScrollViewer x:Name="EmptyState" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Padding="32,28" CornerRadius="10" MaxWidth="560"
+                        <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Padding="32,28" CornerRadius="10" MaxWidth="640"
                                 Background="{DynamicResource Brush.Surface.Raised}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -109,6 +109,9 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
+                                <TextBlock Text="{loc:Loc Shell.Tools.Header}" Style="{StaticResource Shell.Text.Heading}" Margin="0,0,0,4" />
+                                <TextBlock Text="{loc:Loc Shell.Tools.Hint}" Style="{StaticResource Shell.Text.Secondary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <ContentControl x:Name="StartToolsHost" Focusable="False" IsTabStop="False" Margin="0,0,0,16" />
                                 <ContentControl x:Name="StartRecentHost" Focusable="False" IsTabStop="False" />
                             </StackPanel>
                         </Border>

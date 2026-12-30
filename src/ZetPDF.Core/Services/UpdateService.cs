@@ -14,7 +14,7 @@ public sealed record UpdateInfo(string Version, string Notes, Uri InstallerUrl, 
 /// <summary>
 /// Aktualizacje z publicznych wydań projektu na GitHub (docs/DECYZJE.md D-47). Zapytanie nie zawiera danych użytkownika ani dokumentów.
 /// Tylko https i tylko hosty GitHub, także po przekierowaniu; pobrany plik musi mieć rozmiar i skrót podane w opisie wydania.
-/// Skrót chroni przed uszkodzeniem i podmianą pliku po drodze, nie przed przejęciem konta wydawcy (instalator nie ma podpisu cyfrowego).
+/// Skrót chroni przed uszkodzeniem i podmianą pliku po drodze; przed przejęciem konta wydawcy chroni dopiero podpis cyfrowy (<see cref="CheckPublisher"/>).
 /// </summary>
 public sealed class UpdateService : IDisposable
 {
@@ -26,13 +26,16 @@ public sealed class UpdateService : IDisposable
     private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(20), StallTimeout = TimeSpan.FromSeconds(60);
 
     private readonly HttpClient _http;
+    /// <summary>Wydawca z podpisu działającego programu; null, gdy ta wersja nie jest podpisana.</summary>
+    private readonly string? _requiredPublisher;
 
-    public UpdateService() : this(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(10) })
+    public UpdateService() : this(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(10) }, OwnPublisher())
     {
     }
 
-    internal UpdateService(HttpMessageHandler handler)
+    internal UpdateService(HttpMessageHandler handler, string? requiredPublisher = null)
     {
+        _requiredPublisher = requiredPublisher;
         _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; // limity czasu osobno dla listy i dla przerw w pobieraniu
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZetPDF"); // GitHub wymaga nagłówka; bez wersji i danych komputera
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
@@ -98,7 +101,7 @@ public sealed class UpdateService : IDisposable
             await using (var body = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false))
             await using (var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
                 await CopyAsync(body, file, info.Size, progress, limit, StallTimeout).ConfigureAwait(false);
-            using (OpenVerified(path, info)) { }
+            using (OpenInstaller(path, info)) { }
             return path;
         }
         catch (Exception ex)
@@ -107,6 +110,36 @@ public sealed class UpdateService : IDisposable
             if (ex is OperationCanceledException && !ct.IsCancellationRequested) throw new HttpRequestException("The download stopped responding.");
             throw;
         }
+    }
+
+    private static string? OwnPublisher() =>
+        Environment.ProcessPath is { } exe && Path.GetFileName(exe).Equals("ZetPDF.exe", StringComparison.OrdinalIgnoreCase) ? Authenticode.Read(exe).Publisher : null;
+
+    /// <summary>Jak <see cref="OpenVerified"/>, a dodatkowo sprawdza wydawcę instalatora.</summary>
+    public FileStream OpenInstaller(string path, UpdateInfo info)
+    {
+        var file = OpenVerified(path, info);
+        try
+        {
+            CheckPublisher(Authenticode.Read(path), _requiredPublisher);
+            return file;
+        }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Uszkodzony lub niezaufany podpis zawsze odrzuca plik. Podpisany program przyjmuje tylko instalator z ważnym podpisem tego samego
+    /// wydawcy, więc przejęcie samego konta GitHub nie wystarczy. Niepodpisana wersja może sprawdzić tylko skrót.
+    /// </summary>
+    internal static void CheckPublisher(CodeSignature installer, string? required)
+    {
+        if (installer.Status == CodeSignatureStatus.Invalid) throw new InvalidDataException("The installer signature is not valid.");
+        if (required is not null && (installer.Status != CodeSignatureStatus.Valid || installer.Publisher != required))
+            throw new InvalidDataException("The installer is not signed by the publisher of this program.");
     }
 
     /// <summary>Otwiera plik z blokadą zapisu, dopiero gdy zgadza się rozmiar i skrót. Trzymaj otwarty do uruchomienia instalatora.</summary>

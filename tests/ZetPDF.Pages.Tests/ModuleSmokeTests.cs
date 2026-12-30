@@ -34,7 +34,7 @@ public class ModuleSmokeTests
         module.Initialize(sp);
         var registry = sp.GetRequiredService<ICommandRegistry>();
         var ours = RibbonCatalog.Commands.Where(c => c.Module == FeatureModuleId.Pages).Select(c => c.Id).ToList();
-        Assert.Equal(40, ours.Count);
+        Assert.Equal(42, ours.Count);
         Assert.All(ours, id => Assert.NotNull(registry.GetHandler(id)));
     }
 

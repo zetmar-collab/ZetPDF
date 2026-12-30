@@ -81,6 +81,7 @@ public sealed class PrintService : IPrintService
         ticket.CopyCount = Math.Max(1, options.Copies);
         ticket.Collation = options.Collate ? Collation.Collated : Collation.Uncollated;
         if (options.Grayscale) ticket.OutputColor = OutputColor.Grayscale;
+        if (options.HighQuality && queue.GetPrintCapabilities(ticket).OutputQualityCapability.Contains(OutputQuality.High)) ticket.OutputQuality = OutputQuality.High;
         if (options.Booklet)
         {
             // Arkusz poziomy, odwracany wzdłuż krótszej krawędzi. Bez dupleksu w sterowniku ustawienie zostaje jak było; okno druku o tym mówi.
@@ -150,6 +151,10 @@ public sealed class PrintService : IPrintService
     internal static RenderFlags FlagsFor(PrintOptions options) =>
         RenderFlags.Printing | (options.PrintAnnotations ? RenderFlags.Annotations | RenderFlags.FormFields : RenderFlags.None) | (options.Grayscale ? RenderFlags.Grayscale : RenderFlags.None);
 
+    /// <summary>Największa rozdzielczość renderu strony na arkuszu; przy wysokiej jakości ogranicza ją też pamięć dużych arkuszy.</summary>
+    internal static double MaxDpi(CellPlacement p, PrintOptions options) =>
+        options.HighQuality ? Math.Min(600, RenderLimits.MaxDpiFor(new[] { new PdfSize(p.Destination.Width * 72 / 96, p.Destination.Height * 72 / 96) })) : 300;
+
     /// <summary>Render stron arkusza (PDFium) – bitmapy zamrożone, więc można ich użyć na dowolnym wątku.</summary>
     internal static async Task<IReadOnlyList<(CellPlacement Placement, BitmapSource Bitmap)>> RenderBitmapsAsync(IRenderDocument doc, IReadOnlyList<CellPlacement> placements, double dpi, PrintOptions options, CancellationToken ct)
     {
@@ -158,7 +163,7 @@ public sealed class PrintService : IPrintService
         {
             ct.ThrowIfCancellationRequested();
             var size = ToSize(doc.Pages[p.PageIndex].DisplaySize);
-            double scale = PrintLayout.PixelScale(p, size, dpi);
+            double scale = PrintLayout.PixelScale(p, size, dpi, MaxDpi(p, options));
             var bmp = await doc.RenderPageAsync(p.PageIndex, new RenderRequest(scale, p.Rotate90 ? 90 : 0, null, FlagsFor(options)), ct).ConfigureAwait(false);
             list.Add((p, Ui.ToBitmapSource(bmp)));
         }

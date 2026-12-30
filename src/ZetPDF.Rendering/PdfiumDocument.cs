@@ -20,7 +20,7 @@ namespace ZetPDF.Rendering;
 internal sealed class PdfiumDocument : IRenderDocument
 {
     /// <summary>Limit pikseli jednej bitmapy (ochrona przed brakiem pamięci przy ogromnym powiększeniu – użyj Clip).</summary>
-    public const long MaxBitmapPixels = 120_000_000;
+    public const long MaxBitmapPixels = RenderLimits.MaxBitmapPixels;
 
     private readonly PdfiumThread _thread;
     /// <summary>Strony, których PDFium nie umie wczytać: mają obraz zastępczy, bez tekstu i łączy.</summary>

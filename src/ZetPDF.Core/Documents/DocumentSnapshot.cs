@@ -55,13 +55,21 @@ public sealed class DocumentSnapshot
 
     internal bool IsInMemory => _data.IsInMemory;
     internal bool SharesDataWith(DocumentSnapshot other) => ReferenceEquals(_data, other._data);
+    /// <summary>Zamienia bajty na fragmenty współdzielone z innymi zrzutami (dla zrzutu, który przestaje być bieżący).</summary>
+    internal void ShareUnchanged(ChunkPool pool) => _data.Share(pool);
+    /// <summary>Zajęta pamięć z pominięciem tablic już policzonych w <paramref name="counted"/>.</summary>
+    internal long MemoryBytes(HashSet<object> counted) => _data.MemoryBytes(counted);
     internal void SpillToDisk(string directory, bool protect) => _data.Spill(directory, protect);
     internal void Release() => _data.Release();
 
     private sealed class SnapshotData
     {
         private readonly object _gate = new();
+        /// <summary>Mniejszych danych nie opłaca się dzielić.</summary>
+        private const int MinShared = 512 * 1024;
+
         private byte[]? _memory;
+        private ChunkedBytes? _chunks;
         private string? _file;
         private bool _protected;
 
@@ -73,13 +81,14 @@ public sealed class DocumentSnapshot
 
         public long Length { get; }
 
-        public bool IsInMemory { get { lock (_gate) return _memory is not null; } }
+        public bool IsInMemory { get { lock (_gate) return _memory is not null || _chunks is not null; } }
 
         public byte[] Read()
         {
             lock (_gate)
             {
                 if (_memory is not null) return (byte[])_memory.Clone();
+                if (_chunks is not null) return _chunks.ToArray();
                 if (_file is null) throw new ObjectDisposedException(nameof(DocumentSnapshot), "Snapshot data was released.");
                 var bytes = File.ReadAllBytes(_file);
                 return _protected ? ProtectedData.Unprotect(bytes, null, DataProtectionScope.CurrentUser) : bytes;
@@ -91,18 +100,49 @@ public sealed class DocumentSnapshot
             lock (_gate)
             {
                 if (_memory is not null) return _memory;
+                if (_chunks is not null)
+                {
+                    // Zrzut znów bieżący (Cofnij): całość wraca do jednej tablicy, żeby kolejne odczyty jej nie składały.
+                    _memory = _chunks.ToArray();
+                    _chunks = null;
+                    return _memory;
+                }
             }
             return Read();
+        }
+
+        public void Share(ChunkPool pool)
+        {
+            byte[]? data;
+            lock (_gate) data = _memory;
+            if (data is null || data.Length < MinShared) return;
+            var chunks = ChunkedBytes.Create(data, pool);
+            lock (_gate)
+            {
+                if (!ReferenceEquals(_memory, data)) return;
+                _chunks = chunks;
+                _memory = null;
+            }
+        }
+
+        public long MemoryBytes(HashSet<object> counted)
+        {
+            lock (_gate)
+            {
+                if (_memory is not null) return counted.Add(_memory) ? _memory.LongLength : 0;
+                return _chunks?.Chunks.Sum(c => counted.Add(c) ? (long)c.Length : 0) ?? 0;
+            }
         }
 
         public void Spill(string directory, bool protect)
         {
             lock (_gate)
             {
-                if (_memory is null) return;
+                if (_memory is null && _chunks is null) return;
+                var data = _memory ?? _chunks!.ToArray();
                 Directory.CreateDirectory(directory);
                 var path = Path.Combine(directory, $"snap-{Guid.NewGuid():N}.bin");
-                var payload = protect ? ProtectedData.Protect(_memory, null, DataProtectionScope.CurrentUser) : _memory;
+                var payload = protect ? ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser) : data;
                 try { File.WriteAllBytes(path, payload); }
                 catch
                 {
@@ -112,6 +152,7 @@ public sealed class DocumentSnapshot
                 _file = path;
                 _protected = protect;
                 _memory = null;
+                _chunks = null;
             }
         }
 

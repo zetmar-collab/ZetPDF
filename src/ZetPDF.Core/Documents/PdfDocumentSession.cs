@@ -14,6 +14,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     private readonly SemaphoreSlim _editLock = new(1, 1);
     private readonly SynchronizationContext? _ui;
     private readonly UndoRedoHistory _history;
+    private readonly ChunkPool _chunks = new();
     private DocumentSnapshot _current;
     private long _savedVersion;
     // Zamknięcie może przyjść w trakcie polecenia (okno postępu pojawia się z opóźnieniem, komentarze idą bez niego):
@@ -54,6 +55,9 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     /// <summary>Rodzaje zmian względem pliku na dysku (Cofnij ich nie odejmuje). Dla kopii odzyskanej i nowego dokumentu nieznane = wszystkie.</summary>
     internal DocumentChangeKind ChangesSinceLoad { get; private set; }
 
+    /// <summary>Dostaje stan sprzed pierwszej zmiany po otwarciu lub zapisie i sprzed ważnych operacji (historia wersji). Wołane poza wątkiem UI.</summary>
+    internal Action<byte[], string>? KeepVersion { get; set; }
+
     public event EventHandler<DocumentChangedEventArgs>? Changed;
     public event EventHandler? StateChanged;
 
@@ -72,7 +76,15 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
             if (_disposed) return false;
             var input = _current;
             var context = new DocumentEditContext(this, input, progress);
-            result = await Task.Run(() => command.ExecuteAsync(context, ct), ct);
+            result = await Task.Run(async () =>
+            {
+                var output = await command.ExecuteAsync(context, ct).ConfigureAwait(false);
+                if (output is not null && !_disposed && KeepVersion is { } keep && (!IsModified || Services.VersionHistory.IsImportant(output.Kind)))
+                    keep(input.GetSharedBytes(), command.DescriptionKey);
+                // Poprzednia wersja trafia do historii: niezmienione dane (obrazy, czcionki) dzieli z wcześniejszymi wersjami.
+                if (output is not null && !_disposed && !output.Output.SharesDataWith(input)) input.ShareUnchanged(_chunks);
+                return output;
+            }, ct);
             if (result is null || _disposed) return false; // dokument zamknięty w trakcie – wynik odrzucony
             ct.ThrowIfCancellationRequested();
             wasModified = IsModified;
@@ -184,6 +196,14 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
 
     /// <summary>Czy trwa polecenie lub krok historii (blokada edycji zajęta).</summary>
     internal bool IsBusy => _editLock.CurrentCount == 0;
+
+    /// <summary>Czeka na zakończenie trwającej operacji edycji (lub Cofnij/Ponów). Po powrocie bieżący stan zawiera jej wynik.</summary>
+    public async Task WaitForIdleAsync(CancellationToken ct = default)
+    {
+        if (_disposed || !IsBusy) return;
+        await _editLock.WaitAsync(ct);
+        ReleaseEditLock();
+    }
 
     /// <summary>
     /// Zamknięcie. Gdy trwa polecenie, zrzuty zwalnia ono samo po zakończeniu (jego wynik jest odrzucany), więc ani

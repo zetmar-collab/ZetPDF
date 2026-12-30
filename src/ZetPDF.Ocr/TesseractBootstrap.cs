@@ -52,8 +52,6 @@ public sealed class TesseractBootstrap
             ?? throw new InvalidOperationException($"Missing embedded resource {resource}.");
         if (File.Exists(target) && new FileInfo(target).Length == stream.Length) return;
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        var tmp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        using (var fs = File.Create(tmp)) stream.CopyTo(fs);
-        File.Move(tmp, target, overwrite: true);
+        ZetPDF.Core.Services.SafeFile.Write(target, stream.CopyTo);
     }
 }

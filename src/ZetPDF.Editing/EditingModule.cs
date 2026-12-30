@@ -31,6 +31,10 @@ public sealed class EditingModule : IFeatureModule
         services.AddSingleton<IRedactionService>(sp => new RedactionService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<ILocalizationService>()));
         services.AddSingleton<IRedactionVerifier>(sp => new Redaction.RedactionVerifier(sp.GetRequiredService<IPdfRenderer>()));
         services.AddSingleton<IPdfAService>(sp => new PdfA.PdfAService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<ILocalizationService>()));
+        services.AddSingleton<IScanCleanupService>(sp => new Scanning.ScanCleanupService(sp.GetRequiredService<IPdfRenderer>(), sp.GetService<IOcrService>()));
+        services.AddSingleton(sp => new Profiles.ExportProfileService(sp.GetRequiredService<ISettingsService>(), sp));
+        services.AddSingleton(_ => new Ai.OllamaClient());
+        services.AddSingleton(sp => new Ai.AiService(sp.GetRequiredService<Ai.OllamaClient>()));
         services.AddSingleton<Scanning.IScannerBackend, Scanning.WiaScannerBackend>();
         services.AddSingleton<Conversion.IWebPdfPrinter>(sp => new Conversion.EdgePdfPrinter(sp.GetRequiredService<IAppPaths>().TempDirectory));
         services.AddSingleton<AccessibilityService>();
@@ -48,6 +52,8 @@ public sealed class EditingModule : IFeatureModule
             new EditingCommands(ctx, registry).RegisterAll();
             new Ui.PdfA.PdfACommands(ctx).Register(registry);
         }
+        // asystent na lokalnym modelu; panel łączy się z nim dopiero po kliknięciu
+        services.GetService<IPanelRegistry>()?.Register(new PanelDescriptor(Ui.Ai.AiPanel.PanelId, "Edit.Ai.Title", "\uE99A", 80, sp => new Ui.Ai.AiPanel(ctx, sp.GetRequiredService<Ai.AiService>())));
         // etap 3: ułatwienia dostępu
         AccessibilityCommands.Register(ctx, registry, services.GetService<IPanelRegistry>());
         // etap 3: indeks pełnotekstowy i wyszukiwanie zaawansowane

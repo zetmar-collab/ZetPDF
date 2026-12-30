@@ -73,4 +73,5 @@
   <data name="Core.Error.ProbeIncomplete" xml:space="preserve"><value>Nie udało się w pełni sprawdzić pliku w wyznaczonym czasie, więc został pominięty.</value></data>
   <data name="Core.Probe.Incomplete.Title" xml:space="preserve"><value>Plik niesprawdzony do końca</value></data>
   <data name="Core.Probe.Incomplete" xml:space="preserve"><value>Nie udało się w pełni sprawdzić pliku w wyznaczonym czasie. Otworzyć mimo to? Plik pochodzący z niepewnego źródła może zamknąć program; niezapisane zmiany zabezpiecza autozapis.</value></data>
+  <data name="Core.Error.DiskFull" xml:space="preserve"><value>Za mało wolnego miejsca na dysku, żeby zapisać plik. {0}</value></data>
 </root>

@@ -475,12 +475,14 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Manual.1.Body" xml:space="preserve"><value>Otwórz plik: Ctrl+O albo przeciągnij PDF na okno programu. Każdy dokument ma własną kartę.
 Zapisz: Ctrl+S. Zapisz jako, Przywróć i Zamknij znajdziesz w menu Plik.
 Cofnij: Ctrl+Z. Ponów: Ctrl+Y.
+Ekran startowy: Narzędzia. Kliknij narzędzie i wskaż plik, nie musisz go wcześniej otwierać.
+Plik &gt; Historia wersji: podgląd i przywracanie stanu dokumentu sprzed ważnych zmian.
 Nie pamiętasz, gdzie jest polecenie? Naciśnij Alt+Q i wpisz jego nazwę.</value></data>
   <data name="Shell.Manual.2.Title" xml:space="preserve"><value>Przeglądanie i wyszukiwanie</value></data>
   <data name="Shell.Manual.2.Body" xml:space="preserve"><value>Powiększanie: Ctrl i plus, Ctrl i minus albo karta Początek &gt; Powiększenie (Dopasuj stronę, Dopasuj szerokość).
 Strony: Ctrl+G przechodzi do strony o podanym numerze. Panel boczny (F4) pokazuje miniatury i zakładki.
 Szukanie w dokumencie: Ctrl+F, następne wystąpienie F3.
-Czytanie na głos: karta Widok &gt; Czytanie na głos.
+Czytanie na głos: karta Widok &gt; Czytanie na głos. Zapisz jako audio tworzy pliki MP3 lub WAV do słuchania.
 Drukowanie: Ctrl+P.</value></data>
   <data name="Shell.Manual.3.Title" xml:space="preserve"><value>Edycja tekstu i obiektów</value></data>
   <data name="Shell.Manual.3.Body" xml:space="preserve"><value>Karta Edytuj &gt; Edytuj tekst: kliknij blok tekstu i popraw go.
@@ -499,12 +501,84 @@ Karta Formularz: wypełnianie i tworzenie pól, import i eksport danych.
 Wypełnij i podpisz (karta Początek lub Ochrona): szybkie wpisanie tekstu i podpisu odręcznego.</value></data>
   <data name="Shell.Manual.6.Title" xml:space="preserve"><value>Konwersja i OCR</value></data>
   <data name="Shell.Manual.6.Body" xml:space="preserve"><value>Karta Konwertuj: tworzenie PDF z plików, schowka, skanera lub strony WWW oraz eksport do obrazów, TXT, Worda, Excela i HTML.
+Eksport z profilem: gotowe i własne zestawy ustawień eksportu oraz wydruku.
+Plik &gt; Zmniejsz do rozmiaru: podajesz limit w MB, a program dobiera jakość obrazów.
+Popraw skan: prostowanie, obrót, usuwanie cieni i ciemnych krawędzi, także z OCR.
 Rozpoznaj tekst (OCR) sprawia, że w skanach można szukać i zaznaczać tekst (język polski i angielski).</value></data>
   <data name="Shell.Manual.7.Title" xml:space="preserve"><value>Ochrona i podpisy</value></data>
   <data name="Shell.Manual.7.Body" xml:space="preserve"><value>Karta Ochrona: hasło i szyfrowanie, podpis cyfrowy i jego weryfikacja.
 Redakcja: najpierw zaznacz tekst lub obszar, potem wybierz Zastosuj redakcje. Treść jest usuwana trwale, więc pracuj na kopii pliku.</value></data>
-  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Ustawienia i pomoc</value></data>
-  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>Menu Plik &gt; Ustawienia: język, motyw jasny lub ciemny, klawisze jednoliterowe, aktualizacje.
+  <data name="Shell.Manual.9.Title" xml:space="preserve"><value>Ustawienia i pomoc</value></data>
+  <data name="Shell.Manual.9.Body" xml:space="preserve"><value>Menu Plik &gt; Ustawienia: język, motyw jasny lub ciemny, klawisze jednoliterowe, aktualizacje.
 F1 otwiera spis skrótów klawiaturowych. Spis pokazuje aktualne skróty i ma pole filtrowania.
 Karta Pomoc: ta instrukcja, licencje, folder dziennika, sprawdzanie aktualizacji i informacje o programie.</value></data>
+  <data name="Shell.Status.WaitingForOperation" xml:space="preserve"><value>Czekam na zakończenie operacji w dokumencie „{0}”…</value></data>
+  <data name="Shell.Conflict.Title" xml:space="preserve"><value>Plik już istnieje</value></data>
+  <data name="Shell.Conflict.Text" xml:space="preserve"><value>Plik „{0}” już istnieje w folderze:
+{1}
+
+Co z nim zrobić?</value></data>
+  <data name="Shell.Conflict.KeepBoth" xml:space="preserve"><value>Zachowaj oba (nowy plik dostanie numer w nazwie)</value></data>
+  <data name="Shell.Conflict.Replace" xml:space="preserve"><value>Zastąp istniejący plik</value></data>
+  <data name="Shell.Conflict.Skip" xml:space="preserve"><value>Pomiń ten plik</value></data>
+  <data name="Shell.Conflict.Cancel" xml:space="preserve"><value>Anuluj eksport</value></data>
+  <data name="Shell.Conflict.All" xml:space="preserve"><value>Zastosuj do wszystkich</value></data>
+  <data name="Shell.Settings.LogFullPaths" xml:space="preserve"><value>Tryb diagnostyczny: zapisuj w dzienniku pełne ścieżki plików</value></data>
+  <data name="Shell.Settings.LogFullPaths.Hint" xml:space="preserve"><value>Zwykle dziennik zawiera tylko losowe identyfikatory dokumentów. Włącz to tylko na czas szukania przyczyny problemu.</value></data>
+  <data name="Shell.Status.AutoSave" xml:space="preserve"><value>Kopia: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Tip" xml:space="preserve"><value>Ostatnia udana automatyczna kopia niezapisanych zmian: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Failed" xml:space="preserve"><value>Kopia się nie udała</value></data>
+  <data name="Shell.Status.AutoSave.FailedTip" xml:space="preserve"><value>Nie udało się zapisać ostatniej automatycznej kopii. Zapisz dokument samodzielnie. Ostatnia udana kopia: {0}</value></data>
+  <data name="Shell.Status.AutoSave.Never" xml:space="preserve"><value>brak</value></data>
+  <data name="Cmd.File.CompressToSize" xml:space="preserve"><value>Zmniejsz do rozmiaru</value></data>
+  <data name="Cmd.File.VersionHistory" xml:space="preserve"><value>Historia wersji</value></data>
+  <data name="Cmd.File.WatchedFolders" xml:space="preserve"><value>Monitorowane foldery</value></data>
+  <data name="Cmd.Convert.Profiles" xml:space="preserve"><value>Eksport z profilem</value></data>
+  <data name="Cmd.Convert.CleanScan" xml:space="preserve"><value>Popraw skan</value></data>
+  <data name="Cmd.Ai.Assistant" xml:space="preserve"><value>Asystent AI</value></data>
+  <data name="Cmd.Pages.FindBlankDuplicates" xml:space="preserve"><value>Puste i powtórzone</value></data>
+  <data name="Cmd.Read.ExportAudio" xml:space="preserve"><value>Zapisz jako audio</value></data>
+  <data name="Ribbon.Group.Home.Ai" xml:space="preserve"><value>Asystent</value></data>
+  <data name="Shell.Tools.Header" xml:space="preserve"><value>Szybkie narzędzia</value></data>
+  <data name="Shell.Tools.Hint" xml:space="preserve"><value>Kliknij narzędzie albo upuść na nie plik. Najczęściej używane możesz przypiąć.</value></data>
+  <data name="Shell.Tools.Tip" xml:space="preserve"><value>Kliknij, aby wybrać PDF, albo upuść tu plik PDF</value></data>
+  <data name="Shell.Tools.TipImages" xml:space="preserve"><value>Kliknij, aby wybrać obrazy, albo upuść tu obrazy</value></data>
+  <data name="Shell.Tools.Pin" xml:space="preserve"><value>Przypnij</value></data>
+  <data name="Shell.Tools.Unpin" xml:space="preserve"><value>Odepnij</value></data>
+  <data name="Shell.Tools.NotAvailable" xml:space="preserve"><value>To narzędzie nie jest dostępne dla otwartego dokumentu.</value></data>
+  <data name="Shell.Tools.Merge" xml:space="preserve"><value>Połącz</value></data>
+  <data name="Shell.Tools.Split" xml:space="preserve"><value>Podziel</value></data>
+  <data name="Shell.Tools.Compress" xml:space="preserve"><value>Kompresuj</value></data>
+  <data name="Shell.Tools.ToWord" xml:space="preserve"><value>PDF do Worda</value></data>
+  <data name="Shell.Tools.ToJpg" xml:space="preserve"><value>PDF do JPG</value></data>
+  <data name="Shell.Tools.FromImages" xml:space="preserve"><value>Obrazy → PDF</value></data>
+  <data name="Shell.Tools.Ocr" xml:space="preserve"><value>Rozpoznaj tekst (OCR)</value></data>
+  <data name="Shell.Tools.Sign" xml:space="preserve"><value>Podpisz</value></data>
+  <data name="Shell.Tools.Protect" xml:space="preserve"><value>Zabezpiecz</value></data>
+  <data name="Shell.Tools.Rotate" xml:space="preserve"><value>Obróć</value></data>
+  <data name="Shell.Tools.DeletePages" xml:space="preserve"><value>Usuń strony</value></data>
+  <data name="Shell.Tools.Edit" xml:space="preserve"><value>Edytuj</value></data>
+  <data name="Shell.Undo.RestoreVersion" xml:space="preserve"><value>Przywrócenie wersji</value></data>
+  <data name="Shell.Versions.Title" xml:space="preserve"><value>Historia wersji: {0}</value></data>
+  <data name="Shell.Versions.Intro" xml:space="preserve"><value>Program zachowuje stan sprzed pierwszej zmiany i sprzed ważnych operacji. Wersje zostają na tym komputerze i odczyta je tylko Twoje konto Windows. Zawierają też treść, którą później usunięto lub zredagowano.</value></data>
+  <data name="Shell.Versions.Before" xml:space="preserve"><value>Przed: {0}</value></data>
+  <data name="Shell.Versions.UnknownOperation" xml:space="preserve"><value>zmiana dokumentu</value></data>
+  <data name="Shell.Versions.Empty" xml:space="preserve"><value>Nie ma jeszcze wersji tego dokumentu.</value></data>
+  <data name="Shell.Versions.NoPreview" xml:space="preserve"><value>Nie da się pokazać tej wersji.</value></data>
+  <data name="Shell.Versions.Restore" xml:space="preserve"><value>Przywróć</value></data>
+  <data name="Shell.Versions.SaveCopy" xml:space="preserve"><value>Zapisz jako kopię</value></data>
+  <data name="Shell.Versions.DeleteAll" xml:space="preserve"><value>Usuń wszystkie wersje</value></data>
+  <data name="Shell.Versions.DeleteConfirm" xml:space="preserve"><value>Usunąć wszystkie wersje tego dokumentu? Tego nie da się cofnąć. Sam dokument się nie zmieni.</value></data>
+  <data name="Shell.Versions.Enabled" xml:space="preserve"><value>Zachowuj wersje</value></data>
+  <data name="Shell.Versions.Limit" xml:space="preserve"><value>Limit miejsca (MB):</value></data>
+  <data name="Shell.Versions.Used" xml:space="preserve"><value>Zajęte: {0}</value></data>
+  <data name="Shell.Versions.Page" xml:space="preserve"><value>Strona {0} z {1}</value></data>
+  <data name="Shell.Versions.PreviousPage" xml:space="preserve"><value>Poprzednia</value></data>
+  <data name="Shell.Versions.NextPage" xml:space="preserve"><value>Następna</value></data>
+  <data name="Shell.Manual.8.Title" xml:space="preserve"><value>Automatyzacja i asystent AI</value></data>
+  <data name="Shell.Manual.8.Body" xml:space="preserve"><value>Plik &gt; Kreator działań: te same kroki dla wielu plików naraz.
+Plik &gt; Monitorowane foldery: nowe pliki PDF w folderze przechodzą przez wybrane działanie. Działa to, gdy ZetPDF jest otwarty.
+Karta Początek &gt; Asystent AI: streszczenie, pytania o dokument, dane z faktury, nazwa pliku i tłumaczenie zaznaczenia.
+Asystent wymaga bezpłatnego programu Ollama i pobranego modelu. Dokumenty zostają na tym komputerze, chyba że zezwolisz na inny serwer.
+Model może się mylić. Przyciski stron pod odpowiedzią prowadzą do źródła.</value></data>
 </root>

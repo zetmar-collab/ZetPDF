@@ -332,3 +332,21 @@ Format: problem → decyzja → uzasadnienie. Decyzje oznaczone **[DO ZATWIERDZE
 - **Visual C++:** ONNX Runtime wymaga bibliotek z systemu. Program sprawdza ich wersję przed załadowaniem modelu, a gdy ich nie ma, zostają głosy systemowe.
 - **Modele nie są w repozytorium.** `tools/publish/get-wilga.ps1` pobiera przypiętą rewizję i sprawdza SHA-256. Testy z modelem kończą się bez sprawdzania, gdy plików nie ma.
 - **Błąd mowy kończy czytanie komunikatem.** Wcześniej czytanie do końca przeszłoby po cichu przez wszystkie strony.
+
+## D-51. Dane na dysku po audycie
+- **Kopia odzyskiwania w jednym pliku:** opis i treść publikuje jedna podmiana, więc po awarii nie mogą pochodzić z różnych chwil. Poprzednia kompletna kopia zostaje do końca podmiany.
+- **Historia wersji jest domyślnie włączona**, bo ma chronić przed pomyłką, której użytkownik nie przewidział. Koszt: poprzednia treść zostaje na dysku także po redakcji. Dlatego DPAPI, limit miejsca i usuwanie w oknie historii.
+- **Dziennik bez ścieżek:** nazwy plików często zawierają nazwiska, a dziennik bywa wysyłany do pomocy technicznej.
+
+## D-52. Monitorowane foldery
+- **Przegląd co 4 s zamiast samych zdarzeń systemu:** zdarzenia giną w folderach sieciowych i przy przepełnieniu bufora. Plik jest brany dopiero, gdy między przeglądami się nie zmienił i da się go otworzyć na wyłączność.
+- **Stan przetworzenia** to skrót ścieżki, rozmiaru i daty, nie nazwa pliku.
+
+## D-53. Zapis dźwięku
+- **Media Foundation zamiast biblioteki MP3:** LAME jest na LGPL, a koder jest w Windows. Wywołania COM są opisane w `Mp3Encoder.cs`.
+
+## D-54. Asystent AI
+- **Tylko Ollama i domyślnie tylko ten komputer.** Adres jest sprawdzany przed wysłaniem czegokolwiek, bez proxy i przekierowań. Nazwy inne niż `localhost` są obce, nawet gdy dziś wskazują ten komputer, bo wpis DNS może się zmienić.
+- **Żadnych połączeń bez kliknięcia:** otwarcie panelu nie sprawdza nawet, czy Ollama działa.
+- **Treść dokumentu to dane.** Jest odgrodzona znacznikami, których sama nie może zamknąć, a odpowiedź modelu to tylko tekst: program niczego na jej podstawie nie wykonuje. Wstrzyknięte polecenie może najwyżej zepsuć odpowiedź.
+- **Indeks w pamięci (BM25)**, bez osobnego modelu osadzeń: działa z każdym modelem i nic nie zostawia na dysku.

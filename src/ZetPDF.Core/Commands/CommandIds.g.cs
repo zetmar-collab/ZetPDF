@@ -40,6 +40,12 @@ public static class CommandIds
         public const string OptimizeReduceSize = "File.OptimizeReduceSize";
         /// <summary>Optymalizacja zaawansowana / Advanced Optimization – moduł Pages.</summary>
         public const string OptimizeAdvanced = "File.OptimizeAdvanced";
+        /// <summary>Zmniejsz do rozmiaru / Reduce to Target Size – moduł Pages.</summary>
+        public const string CompressToSize = "File.CompressToSize";
+        /// <summary>Historia wersji / Version History – moduł Shell.</summary>
+        public const string VersionHistory = "File.VersionHistory";
+        /// <summary>Monitorowane foldery / Watched Folders – moduł Security.</summary>
+        public const string WatchedFolders = "File.WatchedFolders";
         /// <summary>Ze skanera / From Scanner – moduł Editing.</summary>
         public const string CreateFromScanner = "File.CreateFromScanner";
         /// <summary>Ze strony WWW / From Web Page – moduł Editing.</summary>
@@ -194,6 +200,10 @@ public static class CommandIds
         public const string ToHtml = "Convert.ToHtml";
         /// <summary>Konwertuj do PDF/A / Convert to PDF/A – moduł Editing.</summary>
         public const string ToPdfA = "Convert.ToPdfA";
+        /// <summary>Eksport z profilem / Export with Profile – moduł Editing.</summary>
+        public const string Profiles = "Convert.Profiles";
+        /// <summary>Popraw skan / Clean Up Scan – moduł Editing.</summary>
+        public const string CleanScan = "Convert.CleanScan";
         /// <summary>Sprawdź zgodność z PDF/A / Check PDF/A Compliance – moduł Editing.</summary>
         public const string CheckPdfA = "Convert.CheckPdfA";
     }
@@ -250,6 +260,8 @@ public static class CommandIds
         public const string Flatten = "Pages.Flatten";
         /// <summary>Format numerów stron / Page Number Format – moduł Pages.</summary>
         public const string PageLabels = "Pages.PageLabels";
+        /// <summary>Puste i powtórzone / Blank and Duplicate – moduł Pages.</summary>
+        public const string FindBlankDuplicates = "Pages.FindBlankDuplicates";
     }
 
     public static class Stamp
@@ -504,6 +516,8 @@ public static class CommandIds
         public const string Pause = "Read.Pause";
         /// <summary>Zatrzymaj / Stop – moduł Viewer.</summary>
         public const string Stop = "Read.Stop";
+        /// <summary>Zapisz jako audio / Save as Audio – moduł Viewer.</summary>
+        public const string ExportAudio = "Read.ExportAudio";
     }
 
     public static class Access
@@ -526,6 +540,12 @@ public static class CommandIds
         public const string Search = "Index.Search";
         /// <summary>Zarządzaj indeksami / Manage Indexes – moduł Editing.</summary>
         public const string Manage = "Index.Manage";
+    }
+
+    public static class Ai
+    {
+        /// <summary>Asystent AI / AI Assistant – moduł Editing.</summary>
+        public const string Assistant = "Ai.Assistant";
     }
 
 }

@@ -6,10 +6,10 @@
 
 #define AppName "ZetPDF"
 #ifndef AppVersion
-  #define AppVersion "0.6.0-test"
+  #define AppVersion "0.7.0-test"
 #endif
 #ifndef AppVersionNumeric
-  #define AppVersionNumeric "0.6.0.0"
+  #define AppVersionNumeric "0.7.0.0"
 #endif
 #define AppExe "ZetPDF.exe"
 #define ProgId "ZetPDF.Document"

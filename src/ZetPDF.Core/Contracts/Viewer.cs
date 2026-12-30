@@ -192,7 +192,9 @@ public sealed record PrintOptions(
     bool PrintAnnotations = true,
     bool Grayscale = false,
     /// <summary>Broszura: 2 strony na stronie arkusza w kolejności składki, druk dwustronny; pomija <see cref="PagesPerSheet"/>.</summary>
-    bool Booklet = false);
+    bool Booklet = false,
+    /// <summary>Render do 600 DPI (zwykle 300) i wysoka jakość w sterowniku drukarki, jeśli ją udostępnia.</summary>
+    bool HighQuality = false);
 
 /// <summary>Drukowanie. Implementacja: ZetPDF.Viewer (renderer-viewer).</summary>
 public interface IPrintService

@@ -1,10 +1,10 @@
-ZetPDF 0.6.0-test
+ZetPDF 0.7.0-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.6.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.7.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
@@ -19,6 +19,13 @@ Uruchamianie
       ZetPDF.exe "zaszyfrowany.pdf" -pwdHASŁO        (hasło dla wszystkich podanych plików)
   - Język (polski/angielski) i motyw (jasny/ciemny/jak w systemie): Plik > Ustawienia (Ctrl+K), działa od razu.
   - Windows może przy pierwszym uruchomieniu pokazać ostrzeżenie SmartScreen (plik nie jest podpisany cyfrowo).
+
+Nowe w 0.7.0
+  - Ekran startowy z narzędziami, historia wersji (Plik), zmniejszanie do podanego rozmiaru, puste i powtórzone strony.
+  - Porównanie dokumentów obok siebie z raportem PDF, poprawianie skanów, profile eksportu i wydruku.
+  - Monitorowane foldery (działają przy otwartym programie) i zapis dokumentu jako MP3 lub WAV. Nagrania głosami
+    Wilga wolno wykorzystywać tylko niekomercyjnie (CC BY-NC 4.0).
+  - Asystent AI (Początek > Asystent AI). Wymaga osobno zainstalowanego programu Ollama z modelem.
 
 Nowe w 0.6.0
   - Edytuj obiekt: prawy przycisk myszy > wyśrodkowanie na stronie (w pionie i poziomie albo w jednym kierunku).
@@ -65,6 +72,10 @@ Prywatność
     3) podpisy długoterminowe: opcja w oknie podpisu (domyślnie wyłączona) oraz przyciski w panelu Podpisy pobierają dane
        unieważnień (OCSP, CRL) spod adresów zapisanych w certyfikacie podpisu lub wpisanych przez Ciebie. Program przed
        połączeniem pokazuje adresy. Te serwery zobaczą Twój adres IP i to, jaki certyfikat jest sprawdzany.
+    4) asystent AI: tekst dokumentu trafia do programu Ollama na tym komputerze, a do innego serwera tylko wtedy,
+       gdy sam wpiszesz jego adres i zaznaczysz zgodę.
+  - Historia wersji trzyma wcześniejsze stany dokumentów w %LOCALAPPDATA%\ZetPDF\versions\, także sprzed redakcji.
+    Odczyta je tylko to konto Windows. Usuniesz je w Plik > Historia wersji.
   - Łącza w dokumentach otwierają się w przeglądarce dopiero po potwierdzeniu.
 
 Znane ograniczenia
@@ -79,13 +90,13 @@ Licencje
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
   - Głosy Wilga: © lion-ai, CC BY-NC 4.0, tylko użytek niekomercyjny. Treść: voices\wilga\LICENSE.txt i NOTICE.txt.
 
-Wersja: 0.6.0-test (wersja do testów, nie do produkcji).
+Wersja: 0.7.0-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.6.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.7.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
@@ -100,6 +111,13 @@ How to run
       ZetPDF.exe "encrypted.pdf" -pwdPASSWORD        (password used for all given files)
   - Language (Polish/English) and theme (light/dark/system): File > Settings (Ctrl+K), applied immediately.
   - Windows SmartScreen may warn on first start (the file is not code-signed).
+
+New in 0.7.0
+  - Start screen with tools, version history (File), reducing to a target size, blank and duplicate pages.
+  - Side-by-side comparison with a PDF report, scan clean-up, export and print profiles.
+  - Watched folders (they work while the program is open) and saving a document as MP3 or WAV. Recordings made with
+    the Wilga voices are for non-commercial use only (CC BY-NC 4.0).
+  - AI Assistant (Home > AI Assistant). Needs the Ollama program with a model, installed separately.
 
 New in 0.6.0
   - Edit Object: right-click > center on page (both directions or one).
@@ -145,6 +163,10 @@ Privacy
     addresses before connecting. These servers will see your IP address and which certificate is being checked.
   - The time stamp goes to the address you enter in Settings, only when
     you tick that option while signing (only a SHA-256 hash is sent).
+    4) AI Assistant: document text goes to the Ollama program on this computer, and to another server only if you
+       enter its address and give consent.
+  - Version history keeps earlier document states in %LOCALAPPDATA%\ZetPDF\versions\, also from before redaction.
+    Only this Windows account can read them. Remove them in File > Version History.
   - Links in documents open in the browser only after confirmation.
 
 Known limitations
@@ -158,4 +180,4 @@ Licenses
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
   - Wilga voices: © lion-ai, CC BY-NC 4.0, non-commercial use only. See voices\wilga\LICENSE.txt and NOTICE.txt.
 
-Version: 0.6.0-test (test build, not for production use).
+Version: 0.7.0-test (test build, not for production use).
