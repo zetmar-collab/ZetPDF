@@ -43,6 +43,20 @@ public class NewFieldTypeTests
     }
 
     [Fact]
+    public async Task Password_default_value_is_never_written_to_the_file()
+    {
+        var pdf = await Create(SamplePdfFactory.Text(1), Spec(FormFieldKind.Text, "haslo") with { Password = true, DefaultValue = "bardzo-tajne" });
+        Assert.Equal(string.Empty, (await _forms.GetFieldsAsync(pdf)).Single().DefaultValue);
+        Assert.Equal(string.Empty, (await _forms.GetFieldsAsync(pdf)).Single().Value);
+
+        var plain = await Create(SamplePdfFactory.Text(1), Spec(FormFieldKind.Text, "pole") with { DefaultValue = "jawne" });
+        var changed = await _forms.UpdateFieldAsync(plain, "pole", (await _forms.DescribeAsync(plain, "pole")) with { Password = true });
+        var info = (await _forms.GetFieldsAsync(changed)).Single();
+        Assert.Equal(string.Empty, info.DefaultValue);
+        Assert.Equal(string.Empty, info.Value);
+    }
+
+    [Fact]
     public async Task Multi_select_list_keeps_all_choices_and_exports_them()
     {
         var pdf = await Create(SamplePdfFactory.Text(1), Spec(FormFieldKind.ListBox, "owoce") with { Options = new[] { "jabłko", "gruszka", "śliwka" }, MultiSelect = true });

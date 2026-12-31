@@ -44,13 +44,36 @@ public sealed class OllamaClient : IDisposable
     /// <summary>„localhost” i adresy pętli zwrotnej. Inne nazwy są obce, nawet jeśli dziś wskazują ten komputer: wpis DNS może się zmienić.</summary>
     public static bool IsLocal(Uri uri) => uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || (IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip));
 
-    /// <summary>Modele, które Ollama na tym komputerze przekazuje dalej (chmura): treść dokumentu opuściłaby komputer.</summary>
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _cloud = new(StringComparer.OrdinalIgnoreCase);
+    private static bool IsCloud(string name, JsonObject? entry = null) =>
+        name.EndsWith(":cloud", StringComparison.OrdinalIgnoreCase) || name.EndsWith("-cloud", StringComparison.OrdinalIgnoreCase)
+        || entry?["remote_host"] is not null || entry?["remote_model"] is not null;
 
-    private bool IsCloud(string model) =>
-        model.EndsWith(":cloud", StringComparison.OrdinalIgnoreCase) || model.EndsWith("-cloud", StringComparison.OrdinalIgnoreCase) || _cloud.ContainsKey(model);
+    private static string Tagged(string model) => model.Contains(':') ? model : model + ":latest";
 
-    public async Task<IReadOnlyList<string>> GetModelsAsync(AiSettings settings, CancellationToken ct = default)
+    /// <summary>
+    /// Bez zgody na wyjście poza komputer treść dostaje tylko model, który serwer właśnie teraz pokazuje jako lokalny.
+    /// Wyniku nie pamiętamy: model o tej samej nazwie można podmienić (np. „ollama cp”) przy otwartym programie.
+    /// </summary>
+    private async Task RequireLocalModelAsync(AiSettings settings, CancellationToken ct)
+    {
+        if (settings.AllowRemote) return;
+        if (!IsCloud(settings.Model))
+        {
+            var entry = (await ListAsync(settings, ct).ConfigureAwait(false))
+                .FirstOrDefault(m => (string?)m["name"] is { } n && Tagged(n).Equals(Tagged(settings.Model), StringComparison.OrdinalIgnoreCase));
+            if (entry is null) throw new InvalidOperationException("Model is not on the server list.").WithMessageKey("Edit.Ai.Error.NoModel");
+            if (!IsCloud(settings.Model, entry)) return;
+        }
+        throw new InvalidOperationException("Cloud model is not allowed.").WithMessageKey("Edit.Ai.Error.Cloud");
+    }
+
+    public async Task<IReadOnlyList<string>> GetModelsAsync(AiSettings settings, CancellationToken ct = default) =>
+        (await ListAsync(settings, ct).ConfigureAwait(false))
+            .Select(m => (Name: (string?)m["name"], Entry: m))
+            .Where(m => m.Name is { Length: > 0 } && (settings.AllowRemote || !IsCloud(m.Name, m.Entry)))
+            .Select(m => m.Name!).Order(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private async Task<List<JsonObject>> ListAsync(AiSettings settings, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Endpoint(settings, "tags"));
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -59,10 +82,7 @@ public sealed class OllamaClient : IDisposable
         try
         {
             var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false));
-            var models = (json?["models"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
-            foreach (var m in models)
-                if ((m["remote_host"] is not null || m["remote_model"] is not null) && (string?)m["name"] is { } cloud) _cloud[cloud] = true;
-            return models.Select(m => (string?)m["name"]).OfType<string>().Where(n => n.Length > 0 && (settings.AllowRemote || !IsCloud(n))).Order(StringComparer.OrdinalIgnoreCase).ToList();
+            return (json?["models"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { throw new InvalidDataException("Unexpected Ollama response.", ex).WithMessageKey("Edit.Ai.Error.Response"); }
     }
@@ -72,7 +92,7 @@ public sealed class OllamaClient : IDisposable
     public async Task<string> ChatAsync(AiSettings settings, string system, string user, JsonNode? format = null, Action<string>? onText = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(settings.Model)) throw new InvalidOperationException("No model selected.").WithMessageKey("Edit.Ai.Error.NoModel");
-        if (!settings.AllowRemote && IsCloud(settings.Model)) throw new InvalidOperationException("Cloud model is not allowed.").WithMessageKey("Edit.Ai.Error.Cloud");
+        await RequireLocalModelAsync(settings, ct).ConfigureAwait(false);
         var body = new JsonObject
         {
             ["model"] = settings.Model,

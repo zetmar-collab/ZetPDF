@@ -242,7 +242,8 @@ internal static class FormEngine
                 if (spec.Multiline && spec.Kind == FormFieldKind.Text) ff |= FieldNode.FfMultiline;
                 if (spec.Kind == FormFieldKind.Text) ff |= TextFlags(f, spec);
                 if (spec.Kind == FormFieldKind.Date) privf.Elements["/DateFormat"] = Str(string.IsNullOrWhiteSpace(spec.DateFormat) ? "yyyy-MM-dd" : spec.DateFormat!);
-                if (spec.DefaultValue.Length > 0) { f.Elements["/DV"] = Str(spec.DefaultValue); f.Elements["/V"] = Str(spec.DefaultValue); }
+                // pole hasła: także wartość domyślna nie może trafić do pliku
+                if (spec.DefaultValue.Length > 0 && (ff & FieldNode.FfPassword) == 0) { f.Elements["/DV"] = Str(spec.DefaultValue); f.Elements["/V"] = Str(spec.DefaultValue); }
                 f.Elements["/MK"] = Mk(doc, null);
                 break;
             case FormFieldKind.CheckBox:
@@ -404,7 +405,7 @@ internal static class FormEngine
         }
         if (kind is FormFieldKind.Text or FormFieldKind.Date or FormFieldKind.ComboBox or FormFieldKind.ListBox)
         {
-            if (spec.DefaultValue.Length > 0) d.Elements["/DV"] = Str(spec.DefaultValue); else d.Elements.Remove("/DV");
+            if (spec.DefaultValue.Length > 0 && (kind != FormFieldKind.Text || (ff & FieldNode.FfPassword) == 0)) d.Elements["/DV"] = Str(spec.DefaultValue); else d.Elements.Remove("/DV");
         }
         if (kind is FormFieldKind.ComboBox or FormFieldKind.ListBox) d.Elements["/Opt"] = OptArray(doc, spec.Options, f.Options.Select(o => (o.Export, o.Display)).ToList());
         if (kind != FormFieldKind.RadioButton)

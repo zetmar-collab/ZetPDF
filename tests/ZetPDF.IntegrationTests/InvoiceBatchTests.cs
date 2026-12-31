@@ -17,6 +17,8 @@ public class InvoiceBatchTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            if (request.RequestUri!.AbsolutePath == "/api/tags")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"models\":[{\"name\":\"m\"}]}") });
             // „gross” jest w dokumencie, „seller” model zmyślił, a numer wygląda jak formuła
             var reply = new JsonObject { ["gross"] = "Strona", ["seller"] = "=HYPERLINK(\"x\")" }.ToJsonString();
             var line = new JsonObject { ["message"] = new JsonObject { ["content"] = reply }, ["done"] = true }.ToJsonString();
