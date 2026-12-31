@@ -91,6 +91,31 @@ public class CompareTests
         Assert.InRange(rect.Top, 841.89 - 410, 841.89 - 380);
     }
 
+    private static byte[] Scans(params int[] widths) => Pdf((g, p) => g.DrawRectangle(XBrushes.Black, 50, 100 + 60 * p, widths[p], 40), widths.Select(_ => Array.Empty<string>()).ToArray());
+
+    [Fact]
+    public async Task Pages_without_text_are_compared_even_when_page_counts_differ()
+    {
+        var svc = new CompareService { Renderer = new PdfiumRenderer() };
+        var r = await svc.CompareAsync(Scans(100, 100), "a", Scans(100, 300, 100), "b", new CompareOptions { CompareGraphics = true });
+        Assert.Contains((0, 0), r.PageMap);
+        Assert.Contains((1, 1), r.PageMap);
+        Assert.Contains(r.Changes, c => c.PageA == 1 && c.PageB == 1);
+        Assert.Contains(r.Changes, c => c.Kind == CompareChangeKind.Inserted && c.PageA == -1 && c.PageB == 2);
+    }
+
+    [Fact]
+    public async Task Pages_that_cannot_be_compared_graphically_are_listed()
+    {
+        var a = Scans(100);
+        var turned = PdfSharpEdit.OpenForModify(Scans(300));
+        turned.Pages[0].Rotate = 90;
+        var svc = new CompareService { Renderer = new PdfiumRenderer() };
+        var r = await svc.CompareAsync(a, "a", PdfSharpEdit.Save(turned), "b", new CompareOptions { CompareGraphics = true });
+        Assert.Equal((0, 0), Assert.Single(r.NotCompared));
+        Assert.Contains(SecurityModule.Strings.GetString("Security.Compare.Report.NotCompared", new CultureInfo("pl"))!.Split('{')[0], CompareService.BuildText(r, new CultureInfo("pl")));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -146,4 +171,42 @@ public class CompareTests
         Assert.Contains("&lt;script&gt;", html);
         Assert.Contains("&lt;img src=x onerror=alert(1)&gt;.pdf", html);
     }
+    [Fact]
+    public async Task Manual_page_pairs_override_the_automatic_matching()
+    {
+        var a = Pdf(new[] { "Umowa strona pierwsza." }, new[] { "Zalacznik z cennikiem." });
+        var b = Pdf(new[] { "Zalacznik z cennikiem." }, new[] { "Umowa strona pierwsza." });
+        var svc = new CompareService();
+        Assert.NotEmpty((await svc.CompareAsync(a, "a", b, "b", new CompareOptions())).Changes);
+        var r = await svc.CompareAsync(a, "a", b, "b", new CompareOptions { PagePairs = new[] { (0, 1), (1, 0) } });
+        Assert.Empty(r.Changes);
+        Assert.Equal(new[] { (0, 1), (1, 0) }, r.PageMap);
+    }
+
+    [Fact]
+    public async Task Report_says_which_pages_were_compared_how_and_which_were_not()
+    {
+        var svc = new CompareService { Renderer = new PdfiumRenderer() };
+        var r = await svc.CompareAsync(Scans(100), "a", Scans(100, 300), "b", new CompareOptions { CompareGraphics = true });
+        Assert.Equal(new[] { new PageCoverage(0, 0, false, GraphicsCoverage.Compared), new PageCoverage(-1, 1, false, GraphicsCoverage.NoPair) }, r.Coverage);
+        var text = CompareService.BuildText(r, System.Globalization.CultureInfo.GetCultureInfo("pl"));
+        Assert.Contains("Tylko grafika (brak tekstu): 1/1", text);
+        Assert.Contains("Bez odpowiednika: –/2", text);
+
+        var plain = await new CompareService().CompareAsync(Scans(100), "a", Scans(100), "b", new CompareOptions());
+        Assert.Contains("Nie porównano (brak tekstu i porównania grafiki): 1/1", CompareService.BuildText(plain, System.Globalization.CultureInfo.GetCultureInfo("pl")));
+    }
+
+    [Theory]
+    [InlineData("3=4, 1=2", true, 2)]
+    [InlineData("", true, 0)]
+    [InlineData("1=2, 1=3", false, 0)]
+    [InlineData("9=1", false, 0)]
+    [InlineData("jeden=2", false, 0)]
+    public void Page_pairs_are_parsed_and_validated(string text, bool ok, int count)
+    {
+        Assert.Equal(ok, CompareService.TryParsePairs(text, 5, 5, out var pairs));
+        Assert.Equal(count, pairs.Count);
+    }
+
 }

@@ -51,7 +51,8 @@ internal sealed class CompareWindow : Window
         public PageView? Find(int page) => page < 0 ? null : Views.FirstOrDefault(v => v.Page == page);
     }
 
-    public CompareWindow(ILocalizationService loc, CompareResult result, IRenderDocument? docA, IRenderDocument? docB, Action report)
+    public CompareWindow(ILocalizationService loc, CompareResult result, IRenderDocument? docA, IRenderDocument? docB, Action report,
+        Action<IReadOnlyList<(int PageA, int PageB)>>? rematch = null, string pairs = "")
     {
         _loc = loc;
         _result = result;
@@ -85,8 +86,12 @@ internal sealed class CompareWindow : Window
         var zoomRow = Ui.Row(_sync, ZoomButton("−", "Security.Compare.ZoomOut", 1 / 1.25), ZoomButton("+", "Security.Compare.ZoomIn", 1.25));
         zoomRow.Margin = new Thickness(8, 0, 8, 6);
 
+        var tools = new List<FrameworkElement> { toolbar, _summary };
+        if (rematch is not null) tools.Add(PairsPanel(rematch, pairs));
+        tools.Add(_filter);
+        tools.Add(zoomRow);
         var left = new DockPanel { Width = 330 };
-        foreach (var e in new FrameworkElement[] { toolbar, _summary, _filter, zoomRow })
+        foreach (var e in tools)
         {
             DockPanel.SetDock(e, Dock.Top);
             left.Children.Add(e);
@@ -140,6 +145,25 @@ internal sealed class CompareWindow : Window
         return b;
     }
 
+    private FrameworkElement PairsPanel(Action<IReadOnlyList<(int PageA, int PageB)>> rematch, string current)
+    {
+        var box = new TextBox { Text = current, MinWidth = 170 };
+        System.Windows.Automation.AutomationProperties.SetName(box, _loc["Security.Compare.Pairs.Label"]);
+        var error = Ui.Plain(string.Empty, secondary: true);
+        var apply = Ui.Button(_loc, "Security.Compare.Pairs.Apply", (_, _) =>
+        {
+            if (CompareService.TryParsePairs(box.Text, _result.PageCountA, _result.PageCountB, out var parsed)) rematch(parsed);
+            else error.Text = _loc["Security.Compare.Pairs.Error"];
+        });
+        var label = Ui.Plain(string.Empty);
+        label.Loc(TextBlock.TextProperty, _loc, "Security.Compare.Pairs.Label");
+        var panel = new StackPanel { Margin = new Thickness(8, 0, 8, 6) };
+        panel.Children.Add(label);
+        panel.Children.Add(Ui.Row(box, apply));
+        panel.Children.Add(error);
+        return panel;
+    }
+
     private static bool IsGraphic(CompareChange c) => c.TextA.Length == 0 && c.TextB.Length == 0;
 
     private bool Passes(CompareChange c) => (_filter.SelectedItem as ComboBoxItem)?.Tag switch
@@ -173,6 +197,8 @@ internal sealed class CompareWindow : Window
         _summary.Text = r.Changes.Count == 0 ? _loc["Security.Compare.NoChanges"]
             : _loc.Format("Security.Compare.Report.Summary", r.Changes.Count, r.Changes.Count(x => x.Kind == CompareChangeKind.Inserted),
                 r.Changes.Count(x => x.Kind == CompareChangeKind.Deleted), r.Changes.Count(x => x.Kind == CompareChangeKind.Changed));
+        if (r.NotCompared.Count > 0) _summary.Text += Environment.NewLine + CompareService.NotComparedText(r, _loc.CurrentCulture);
+        foreach (var line in CompareService.CompletenessLines(r, _loc.CurrentCulture)) _summary.Text += Environment.NewLine + line;
     }
 
     private FrameworkElement BuildChangeItem(CompareChange c)

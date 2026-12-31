@@ -284,7 +284,7 @@ Usunąć go z listy ostatnich plików?</value></data>
   <data name="Shell.Status.Zoom" xml:space="preserve"><value>Powiększenie</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Wersja {0}</value></data>
   <data name="Shell.About.Description" xml:space="preserve"><value>ZetPDF – edytor dokumentów PDF dla Windows: przeglądanie, komentowanie, edycja, organizacja stron, formularze, OCR, ochrona i podpisy. Wersja testowa.</value></data>
-  <data name="Shell.About.Privacy" xml:space="preserve"><value>Prywatność: ZetPDF nie zbiera ani nie wysyła żadnych danych – brak telemetrii i kont. Sam łączy się z siecią tylko po to, by raz dziennie zapytać GitHub o nową wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia (znacznik czasu, dane certyfikatów, strona WWW do PDF) działają tylko na Twoje polecenie.</value></data>
+  <data name="Shell.About.Privacy" xml:space="preserve"><value>Prywatność: ZetPDF nie zbiera ani nie wysyła żadnych danych – brak telemetrii i kont. Sam łączy się z siecią tylko po to, by raz dziennie zapytać GitHub o nową wersję (można to wyłączyć w Ustawieniach). Pozostałe połączenia (znacznik czasu, dane certyfikatów, strona WWW do PDF, pobranie języka OCR) działają tylko na Twoje polecenie.</value></data>
   <data name="Shell.About.Environment" xml:space="preserve"><value>Środowisko: {0}, {1}, {2}</value></data>
   <data name="Shell.About.Libraries" xml:space="preserve"><value>Biblioteki open source</value></data>
   <data name="Shell.About.Column.Name" xml:space="preserve"><value>Biblioteka</value></data>
@@ -583,4 +583,26 @@ Asystent wymaga bezpłatnego programu Ollama i pobranego modelu. Dokumenty zosta
 Model może się mylić. Przyciski stron pod odpowiedzią prowadzą do źródła.</value></data>
   <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>Kopia nie będzie miała hasła ani ograniczeń, nawet jeśli dokument je miał. Zapisać ją?</value></data>
   <data name="Shell.Versions.RestoreUnknown" xml:space="preserve"><value>Ta wersja może pochodzić z dokumentu z hasłem lub ograniczeniami. Po przywróceniu będzie chroniona tylko tak jak otwarty teraz dokument. Przywrócić ją?</value></data>
+  <data name="Shell.Settings.Invalid" xml:space="preserve"><value>Części ustawień nie udało się odczytać i przyjęto wartości domyślne: {0}. Poprzedni plik zapisano jako settings.json.invalid.</value></data>
+  <data name="Cmd.Edit.History" xml:space="preserve"><value>Historia zmian</value></data>
+  <data name="Shell.History.Title" xml:space="preserve"><value>Historia zmian – {0}</value></data>
+  <data name="Shell.History.Intro" xml:space="preserve"><value>Wybierz stan, do którego chcesz wrócić. Nowsze zmiany można przywrócić, dopóki nie wykonasz kolejnej operacji.</value></data>
+  <data name="Shell.History.Now" xml:space="preserve"><value>{0} (teraz)</value></data>
+  <data name="Shell.History.Start" xml:space="preserve"><value>Początek historii</value></data>
+  <data name="Shell.History.Go" xml:space="preserve"><value>Przejdź</value></data>
+  <data name="Shell.History.After" xml:space="preserve"><value>Po: {0}</value></data>
+  <data name="Shell.Cli.Usage" xml:space="preserve"><value>Użycie: ZetPDF.exe --run-action &quot;nazwa lub id&quot; --out folder [--suffix tekst] [--overwrite] [--report plik.txt] pliki-lub-foldery</value></data>
+  <data name="Shell.Cli.UnknownAction" xml:space="preserve"><value>Nie ma działania „{0}”. Dostępne:</value></data>
+  <data name="Shell.Cli.Interactive" xml:space="preserve"><value>To działanie wymaga hasła albo certyfikatu, więc można je uruchomić tylko w programie.</value></data>
+  <data name="Shell.Cli.NoFiles" xml:space="preserve"><value>Brak plików PDF do przetworzenia.</value></data>
+  <data name="Shell.Cli.Failed" xml:space="preserve"><value>BŁĄD</value></data>
+  <data name="Shell.Cli.Summary" xml:space="preserve"><value>Udane: {0}, nieudane: {1}.</value></data>
+  <data name="Shell.Watch.Notify.Title" xml:space="preserve"><value>Monitorowane foldery</value></data>
+  <data name="Shell.Watch.Notify.Text" xml:space="preserve"><value>Przetworzone pliki: {0}, nieudane: {1}.</value></data>
+  <data name="Shell.Ocr.Languages" xml:space="preserve"><value>Języki rozpoznawania tekstu (OCR)…</value></data>
+  <data name="Shell.Ocr.Intro" xml:space="preserve"><value>Polski i angielski są w programie. Pozostałe języki są pobierane z oficjalnego repozytorium Tesseract (GitHub) dopiero po kliknięciu „Pobierz”.</value></data>
+  <data name="Shell.Ocr.Download" xml:space="preserve"><value>Pobierz</value></data>
+  <data name="Shell.Ocr.Close" xml:space="preserve"><value>Zamknij</value></data>
+  <data name="Shell.Ocr.Installed" xml:space="preserve"><value>zainstalowany</value></data>
+  <data name="Shell.Ocr.Downloading" xml:space="preserve"><value>Pobieranie: {0}</value></data>
 </root>

@@ -247,20 +247,52 @@ internal sealed class RotateDialog : PagesDialog
 {
     private readonly RangePicker _range;
     private readonly ComboBox _dir;
+    private readonly TextBox _angle = Box("15", 70);
+    private readonly CheckBox _fit;
+    private const int Custom = 0;
 
-    public RotateDialog(ILocalizationService loc, IDialogService dialogs, DocContext ctx) : base(loc, dialogs, "Pages.Rotate.Title")
+    public RotateDialog(ILocalizationService loc, IDialogService dialogs, DocContext ctx, System.Windows.Media.ImageSource? preview = null) : base(loc, dialogs, "Pages.Rotate.Title")
     {
-        _dir = Combo(new[] { (90, "Pages.Rotate.Right"), (-90, "Pages.Rotate.Left"), (180, "Pages.Rotate.Half") }, 90);
+        _dir = Combo(new[] { (90, "Pages.Rotate.Right"), (-90, "Pages.Rotate.Left"), (180, "Pages.Rotate.Half"), (Custom, "Pages.Rotate.Custom") }, 90);
         Body.Children.Add(Row("Pages.Rotate.Direction", _dir));
+        var slider = new Slider { Minimum = -180, Maximum = 180, Value = 15, Width = 200, TickFrequency = 1, IsSnapToTickEnabled = false };
+        System.Windows.Automation.AutomationProperties.SetName(slider, loc["Pages.Rotate.Angle"]);
+        _fit = Check("Pages.Rotate.Fit", true);
+        var turn = new System.Windows.Media.RotateTransform();
+        var image = new Image { Source = preview, Height = 200, Margin = new System.Windows.Thickness(30), RenderTransformOrigin = new System.Windows.Point(0.5, 0.5), RenderTransform = turn };
+        var custom = new StackPanel();
+        custom.Children.Add(Row("Pages.Rotate.Angle", Horizontal(slider, _angle, Label("Pages.Unit.Degrees"))));
+        custom.Children.Add(_fit);
+        custom.Children.Add(Hint("Pages.Rotate.CustomHint"));
+        if (preview is not null) custom.Children.Add(new Border { Child = image, ClipToBounds = true });
+        Body.Children.Add(custom);
+        void Show()
+        {
+            custom.Visibility = Degrees == Custom ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            turn.Angle = TryNumber(_angle, out var a, -360, 360) ? a : 0;
+        }
+        _dir.SelectionChanged += (_, _) => Show();
+        slider.ValueChanged += (_, _) => { if (slider.IsKeyboardFocusWithin || slider.IsMouseCaptureWithin) _angle.Text = Math.Round(slider.Value, 1).ToString(System.Globalization.CultureInfo.CurrentCulture); };
+        _angle.TextChanged += (_, _) => { if (TryNumber(_angle, out var a, -180, 180)) slider.Value = a; Show(); };
+        Show();
         _range = new RangePicker(this, ctx, allowSubset: true, preferSelection: false);
         Body.Children.Add(_range.Element);
     }
 
     public IReadOnlyList<int> Pages { get; private set; } = Array.Empty<int>();
     public int Degrees => ComboValue<int>(_dir);
+    /// <summary>Kąt obrotu treści, gdy wybrano „inny kąt”; inaczej null.</summary>
+    public double? FreeAngle { get; private set; }
+    public bool FitToPage => _fit.IsChecked == true;
 
     protected override bool Accept()
     {
+        FreeAngle = null;
+        if (Degrees == Custom)
+        {
+            if (!TryNumber(_angle, out var angle, -360, 360)) return Error("Pages.Error.InvalidNumber");
+            FreeAngle = angle;
+        }
         if (!_range.TryGet(out var p)) return Error("Pages.Error.InvalidRange");
         Pages = p;
         return true;

@@ -9,7 +9,7 @@ public partial class SettingsWindow : Window
 {
     private readonly SettingsViewModel _vm;
 
-    public SettingsWindow(SettingsViewModel vm, IDialogService dialogs, ILocalizationService loc, IAppPaths paths, Action showShortcuts)
+    public SettingsWindow(SettingsViewModel vm, IDialogService dialogs, ILocalizationService loc, IAppPaths paths, Action showShortcuts, IOcrLanguages? languages = null)
     {
         InitializeComponent();
         _vm = vm;
@@ -39,6 +39,8 @@ public partial class SettingsWindow : Window
         };
         OpenLogButton.Click += (_, _) => OpenFolder(paths.LogDirectory);
         ShortcutsButton.Click += (_, _) => showShortcuts();
+        OcrLanguagesButton.IsEnabled = languages is not null;
+        OcrLanguagesButton.Click += (_, _) => new OcrLanguagesWindow(languages!, dialogs, loc) { Owner = this }.ShowDialog();
         Closed += (_, _) =>
         {
             // Anuluj / krzyżyk: przywróć język i motyw z ostatniego zapisu (OK/Zastosuj przesuwa punkt odniesienia).

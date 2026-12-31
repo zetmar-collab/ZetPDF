@@ -25,6 +25,18 @@ public sealed class TextEditService : ITextEditService
     public Task<IReadOnlyList<PdfTextBlock>> GetTextBlocksAsync(byte[] pdf, int pageIndex, CancellationToken ct = default) =>
         Task.Run<IReadOnlyList<PdfTextBlock>>(() => Lines(pdf, pageIndex).Select(ToBlock).ToList(), ct);
 
+    public Task<IReadOnlyList<PdfTextBlock>> GetTextParagraphsAsync(byte[] pdf, int pageIndex, CancellationToken ct = default) =>
+        Task.Run<IReadOnlyList<PdfTextBlock>>(() => Paragraphs.Build(Lines(pdf, pageIndex)).Select(x => x.ToBlock(BlockId(x.Lines[0]))).ToList(), ct);
+
+    /// <summary>Linie wskazane przez Id bloku: jedna linia albo cały akapit.</summary>
+    private static IReadOnlyList<TextLine> Find(byte[] pdf, int pageIndex, string blockId)
+    {
+        var lines = Lines(pdf, pageIndex);
+        if (blockId.StartsWith(TextParagraph.Prefix, StringComparison.Ordinal))
+            return Paragraphs.Build(lines).FirstOrDefault(x => TextParagraph.Prefix + BlockId(x.Lines[0]) == blockId)?.Lines ?? (IReadOnlyList<TextLine>)Array.Empty<TextLine>();
+        return lines.Where(l => BlockId(l) == blockId).Take(1).ToList();
+    }
+
     internal static List<TextLine> Lines(byte[] pdf, int pageIndex)
     {
         using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
@@ -50,8 +62,8 @@ public sealed class TextEditService : ITextEditService
 
     public Task<bool> CanRemoveTextBlockAsync(byte[] pdf, int pageIndex, string blockId, CancellationToken ct = default) => Task.Run(() =>
     {
-        var line = Lines(pdf, pageIndex).FirstOrDefault(l => BlockId(l) == blockId);
-        return line is not null && PdfSharpEdit.Read(pdf, doc => TryRemove(doc.Pages[pageIndex], new[] { line.Bounds }, out _));
+        var lines = Find(pdf, pageIndex, blockId);
+        return lines.Count > 0 && PdfSharpEdit.Read(pdf, doc => TryRemove(doc.Pages[pageIndex], lines.Select(l => l.Bounds).ToList(), out _));
     }, ct);
 
     public Task<byte[]> ReplaceTextBlockAsync(byte[] pdf, int pageIndex, string blockId, string newText, TextStyle style, CancellationToken ct = default)
@@ -59,13 +71,14 @@ public sealed class TextEditService : ITextEditService
         ArgumentNullException.ThrowIfNull(style);
         return Task.Run(() =>
         {
-            var line = Lines(pdf, pageIndex).FirstOrDefault(l => BlockId(l) == blockId)
-                ?? throw new InvalidOperationException("Text block not found: " + blockId).WithMessageKey("Edit.Error.TextBlockNotFound");
+            var lines = Find(pdf, pageIndex, blockId);
+            if (lines.Count == 0) throw new InvalidOperationException("Text block not found: " + blockId).WithMessageKey("Edit.Error.TextBlockNotFound");
             return PdfSharpEdit.Modify(pdf, doc =>
             {
                 var page = doc.Pages[pageIndex];
-                RemoveOrCover(page, new[] { line.Bounds });
-                WriteText(page, line.Baseline, newText, style, null);
+                RemoveOrCover(page, lines.Select(l => l.Bounds).ToList());
+                if (blockId.StartsWith(TextParagraph.Prefix, StringComparison.Ordinal)) WriteParagraph(page, new TextParagraph(lines), newText, style);
+                else WriteText(page, lines[0].Baseline, newText, style, null);
             });
         }, ct);
     }
@@ -177,6 +190,47 @@ public sealed class TextEditService : ITextEditService
         var words = new List<LayerWord>();
         for (int i = 0; i < lines.Count; i++)
             if (!string.IsNullOrWhiteSpace(lines[i])) words.Add(new LayerWord(lines[i], new PdfPoint(baseline.X, baseline.Y - i * fs * 1.2), fs));
+        TextLayerWriter.Write(page, words, layer);
+    }
+
+    /// <summary>Nowy tekst w obrysie akapitu: ta sama szerokość, interlinia, wcięcie i wyrównanie.</summary>
+    private static void WriteParagraph(PdfPage page, TextParagraph paragraph, string text, TextStyle style)
+    {
+        var layer = new LayerStyle { FontFamily = style.FontFamily, Bold = style.Bold, Italic = style.Italic, Color = style.Color, Marker = LayerMarker };
+        double fs = style.FontSize > 0 ? style.FontSize : paragraph.FontSize;
+        double pitch = paragraph.LinePitch * (fs / paragraph.FontSize);
+        double left = paragraph.Left, width = paragraph.Width, indent = paragraph.Indent, y = paragraph.Lines[0].Baseline.Y;
+        double Measure(string s) => TextLayerWriter.MeasureUnitWidth(s, layer) * fs;
+        var words = new List<LayerWord>();
+        foreach (var hard in (text ?? string.Empty).Replace("\r\n", "\n").Split('\n'))
+        {
+            var rows = new List<List<string>> { new() };
+            foreach (var word in hard.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var row = rows[^1];
+                double room = width * 1.01 - (rows.Count == 1 ? indent : 0); // zapas na zaokrąglenia metryk czcionki
+                if (row.Count > 0 && Measure(string.Join(' ', row) + " " + word) > room) rows.Add(row = new List<string>());
+                row.Add(word);
+            }
+            for (int i = 0; i < rows.Count; i++, y -= pitch)
+            {
+                var line = string.Join(' ', rows[i]);
+                if (line.Length == 0) continue;
+                double lead = i == 0 ? indent : 0, free = width - lead - Measure(line);
+                if (paragraph.Alignment == ParagraphAlignment.Justified && i < rows.Count - 1 && rows[i].Count > 1 && free > 0)
+                {
+                    double gap = (width - lead - rows[i].Sum(Measure)) / (rows[i].Count - 1), x = left + lead;
+                    foreach (var word in rows[i])
+                    {
+                        words.Add(new LayerWord(word, new PdfPoint(x, y), fs));
+                        x += Measure(word) + gap;
+                    }
+                    continue;
+                }
+                double offset = paragraph.Alignment switch { ParagraphAlignment.Center => free / 2, ParagraphAlignment.Right => free, _ => 0 };
+                words.Add(new LayerWord(line, new PdfPoint(left + lead + offset, y), fs));
+            }
+        }
         TextLayerWriter.Write(page, words, layer);
     }
 

@@ -29,6 +29,7 @@ internal static class FormDataIO
         public string Name = string.Empty;
         public string? Value;
         public bool IsName;
+        public bool IsList;
         public List<Node> Kids { get; } = new();
     }
 
@@ -48,6 +49,7 @@ internal static class FormDataIO
             }
             node!.Value = value;
             node.IsName = kind is FormFieldKind.CheckBox or FormFieldKind.RadioButton;
+            node.IsList = kind == FormFieldKind.ListBox;
         }
         return roots;
     }
@@ -58,7 +60,9 @@ internal static class FormDataIO
         void Write(Node n)
         {
             sb.Append("<< /T ").Append(FdfWriter.String(n.Name));
-            if (n.Value is not null)
+            if (n.Value is not null && n.IsList && n.Value.Contains('\n'))
+                sb.Append(" /V [").Append(string.Join(" ", n.Value.Split('\n').Select(FdfWriter.String))).Append(']');
+            else if (n.Value is not null)
                 sb.Append(" /V ").Append(n.IsName ? FdfWriter.Name(string.IsNullOrEmpty(n.Value) ? "Off" : n.Value) : FdfWriter.String(n.Value));
             if (n.Kids.Count > 0)
             {
@@ -82,7 +86,8 @@ internal static class FormDataIO
         XElement Make(Node n)
         {
             var el = new XElement(ns + "field", new XAttribute("name", n.Name));
-            if (n.Value is not null) el.Add(new XElement(ns + "value", n.Value));
+            if (n.Value is not null)
+                foreach (var v in n.IsList ? n.Value.Split('\n') : new[] { n.Value }) el.Add(new XElement(ns + "value", v));
             foreach (var k in n.Kids) el.Add(Make(k));
             return el;
         }
@@ -129,7 +134,7 @@ internal static class FormDataIO
                 result[name] = v switch
                 {
                     FdfName n => n.Value.TrimStart('/'),
-                    FdfArray a => a.Items.Count > 0 ? fdf.Text(a.Items[0]) : string.Empty,
+                    FdfArray a => string.Join("\n", a.Items.Select(fdf.Text)),
                     _ => fdf.Text(v),
                 };
             }
@@ -157,7 +162,7 @@ internal static class FormDataIO
             var n = (string?)el.Attribute("name") ?? string.Empty;
             var name = prefix.Length == 0 ? n : n.Length == 0 ? prefix : prefix + "." + n;
             var value = el.Elements(ns + "value").FirstOrDefault() ?? el.Elements(ns + "value-richtext").FirstOrDefault();
-            if (value is not null) result[name] = value.Value;
+            if (value is not null) result[name] = string.Join("\n", el.Elements(value.Name).Select(x => x.Value)); // kilka <value> = wielokrotny wybór
             foreach (var k in el.Elements(ns + "field")) Walk(k, name);
         }
         foreach (var f in root.Element(ns + "fields")?.Elements(ns + "field") ?? Enumerable.Empty<XElement>()) Walk(f, string.Empty);
@@ -166,7 +171,7 @@ internal static class FormDataIO
 
     private static Dictionary<string, string> ImportCsv(byte[] data)
     {
-        var text = Encoding.UTF8.GetString(data).TrimStart('﻿');
+        var text = SheetReader.Decode(data);
         var rows = ParseCsv(text);
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         if (rows.Count < 2) return result;

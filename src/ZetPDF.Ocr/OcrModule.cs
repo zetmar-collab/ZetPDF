@@ -19,6 +19,7 @@ public sealed class OcrModule : IFeatureModule
     {
         services.AddSingleton<TesseractBootstrap>();
         services.AddSingleton<IOcrService, TesseractOcrService>();
+        services.AddSingleton<IOcrLanguages>(sp => new OcrLanguageStore(sp.GetRequiredService<TesseractBootstrap>()));
     }
 
     public void Initialize(IServiceProvider services)

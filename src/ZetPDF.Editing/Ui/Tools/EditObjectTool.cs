@@ -23,6 +23,7 @@ internal sealed class EditObjectTool : ToolBase
     private PdfPoint _start, _anchor;
     private int _corner;
     private PdfMatrix _preview = PdfMatrix.Identity;
+    private double _angle; // podgląd obrotu z okna „Obróć o kąt”, dodatni = w prawo
 
     public EditObjectTool(EditingContext ctx) : base(ctx, CommandIds.Edit.EditObject)
     {
@@ -166,6 +167,7 @@ internal sealed class EditObjectTool : ToolBase
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Edit.Object.RotateLeft", () => RotateAsync(view, sel, 90)));
         menu.Items.Add(Item("Edit.Object.RotateRight", () => RotateAsync(view, sel, -90)));
+        menu.Items.Add(Item("Edit.Object.RotateAngle", () => RotateByAngleAsync(view, sel)));
         if (sel.Kind == PageObjectKind.Image) menu.Items.Add(Item("Edit.Object.ReplaceImage", () => ReplaceImageAsync(view, sel)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Edit.Object.Delete", () => DeleteAsync(view, sel)));
@@ -205,6 +207,20 @@ internal sealed class EditObjectTool : ToolBase
         double cx = (obj.Bounds.Left + obj.Bounds.Right) / 2, cy = (obj.Bounds.Bottom + obj.Bounds.Top) / 2;
         var m = PdfMatrix.Translation(-cx, -cy).Then(PdfMatrix.Rotation(degrees)).Then(PdfMatrix.Translation(cx, cy));
         return TransformAsync(view, obj, m);
+    }
+
+    /// <summary>Obrót o wpisany kąt; obrys na stronie pokazuje wynik na żywo.</summary>
+    private Task RotateByAngleAsync(IDocumentView view, PageObjectInfo obj)
+    {
+        var dlg = new Dialogs.AngleDialog(Ctx.Loc, angle =>
+        {
+            _angle = angle;
+            view.InvalidateOverlays();
+        });
+        bool ok = Ctx.Dialogs?.ShowDialog(dlg) == true;
+        _angle = 0;
+        view.InvalidateOverlays();
+        return ok && Math.Abs(dlg.Angle % 360) > 0.01 ? RotateAsync(view, obj, -dlg.Angle) : Task.CompletedTask;
     }
 
     private async Task DeleteAsync(IDocumentView view, PageObjectInfo obj)
@@ -254,6 +270,16 @@ internal sealed class EditObjectTool : ToolBase
         }
         var sel = Selected(view);
         if (sel is null || sel.PageIndex != pageIndex) return;
+        if (_angle != 0)
+        {
+            var b = sel.Bounds;
+            double cx = (b.Left + b.Right) / 2, cy = (b.Bottom + b.Top) / 2;
+            var m = PdfMatrix.Translation(-cx, -cy).Then(PdfMatrix.Rotation(-_angle)).Then(PdfMatrix.Translation(cx, cy));
+            var points = Corners(b).Select(p => transform.ToView(new PdfPoint(p.X * m.A + p.Y * m.C + m.E, p.X * m.B + p.Y * m.D + m.F))).ToList();
+            var pen = OutlinePen(1.5);
+            for (int i = 0; i < points.Count; i++) dc.DrawLine(pen, points[i], points[(i + 1) % points.Count]);
+            return;
+        }
         var bounds = _mode == Mode.None ? sel.Bounds : Transform(sel.Bounds, _preview);
         var r = transform.ToView(bounds);
         dc.DrawRectangle(_mode == Mode.None ? null : SelectionFill, OutlinePen(1.5), r);

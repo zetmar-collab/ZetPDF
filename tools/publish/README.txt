@@ -1,10 +1,10 @@
-ZetPDF 0.7.3-test
+ZetPDF 0.8.0-test
 =================
 
 [PL]
 
 Co to jest
-  ZetPDF to edytor PDF dla Windows (wersja testowa 0.7.3-test). Program ZetPDF.exe i folder voices\ – bez instalacji
+  ZetPDF to edytor PDF dla Windows (wersja testowa 0.8.0-test). Program ZetPDF.exe i folder voices\ – bez instalacji
   i bez instalowania .NET (środowisko .NET 8, PDFium i Tesseract OCR są w środku).
 
 Wymagania
@@ -19,6 +19,16 @@ Uruchamianie
       ZetPDF.exe "zaszyfrowany.pdf" -pwdHASŁO        (hasło dla wszystkich podanych plików)
   - Język (polski/angielski) i motyw (jasny/ciemny/jak w systemie): Plik > Ustawienia (Ctrl+K), działa od razu.
   - Windows może przy pierwszym uruchomieniu pokazać ostrzeżenie SmartScreen (plik nie jest podpisany cyfrowo).
+
+Nowe w 0.8.0
+  - Asystent AI: gdy Ollamy nie ma na komputerze, program proponuje otwarcie strony, z której można ją pobrać.
+    Modele chmurowe wymagają zgody na wysłanie tekstu poza komputer. Odpowiedzi są szybsze.
+  - Edycja całego akapitu (Shift+kliknięcie), obrót treści o dowolny kąt, okno historii cofania.
+  - Odczyt danych z wielu faktur do jednego pliku, pola formularzy z komórkami na znaki, hasła i wielokrotnego wyboru.
+  - Dodatkowe języki OCR pobierane na życzenie (Plik > Ustawienia > Dokumenty).
+  - Porównanie z ręcznym parowaniem stron, hasła w Kreatorze działań, uruchamianie działań z wiersza poleceń.
+  - Eksport do Worda rozpoznaje tabele i kolumny.
+  - Poprawki błędów, m.in. obrót, wstawianie, zastępowanie i dzielenie stron z okien dialogowych nie kończą się błędem.
 
 Nowe w 0.7.3
   - Program pyta przed przywróceniem wersji z historii, która mogła pochodzić z chronionego dokumentu.
@@ -102,13 +112,13 @@ Licencje
     w LICENSES\PDFium-ThirdParty.txt i w programie: Pomoc > Licencje bibliotek.
   - Głosy Wilga: © lion-ai, CC BY-NC 4.0, tylko użytek niekomercyjny. Treść: voices\wilga\LICENSE.txt i NOTICE.txt.
 
-Wersja: 0.7.3-test (wersja do testów, nie do produkcji).
+Wersja: 0.8.0-test (wersja do testów, nie do produkcji).
 
 
 [EN]
 
 What it is
-  ZetPDF is a PDF editor for Windows (test build 0.7.3-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
+  ZetPDF is a PDF editor for Windows (test build 0.8.0-test). ZetPDF.exe and the voices\ folder – no installation and no .NET
   installation required (.NET 8 runtime, PDFium and Tesseract OCR are embedded).
 
 Requirements
@@ -123,6 +133,16 @@ How to run
       ZetPDF.exe "encrypted.pdf" -pwdPASSWORD        (password used for all given files)
   - Language (Polish/English) and theme (light/dark/system): File > Settings (Ctrl+K), applied immediately.
   - Windows SmartScreen may warn on first start (the file is not code-signed).
+
+New in 0.8.0
+  - AI assistant: if Ollama is not installed, ZetPDF offers to open its download page. Cloud models need consent to
+    send text outside the computer. Answers are faster.
+  - Whole-paragraph editing (Shift+click), content rotation by any angle, undo history window.
+  - Invoice data from many files into one, comb, password and multi-select form fields.
+  - Extra OCR languages downloaded on request (File > Settings > Documents).
+  - Comparison with manual page pairing, passwords in the Action Wizard, actions from the command line.
+  - Word export recognises tables and columns.
+  - Bug fixes, e.g. rotating, inserting, replacing and splitting pages from dialogs no longer fail.
 
 New in 0.7.3
   - The program asks before restoring a version from history that may come from a protected document.
@@ -205,4 +225,4 @@ Licenses
     in LICENSES\PDFium-ThirdParty.txt and in the program: Help > Third-party licenses.
   - Wilga voices: © lion-ai, CC BY-NC 4.0, non-commercial use only. See voices\wilga\LICENSE.txt and NOTICE.txt.
 
-Version: 0.7.3-test (test build, not for production use).
+Version: 0.8.0-test (test build, not for production use).

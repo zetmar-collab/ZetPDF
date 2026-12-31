@@ -13,9 +13,9 @@ using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
 namespace ZetPDF.Editing.Conversion;
 
 /// <summary>
-/// PDF → DOCX (podstawowy): akapity z linii tekstu (PdfPig) z rozmiarem i pogrubieniem/kursywą, obrazy osadzone strony
-/// (PNG lub JPEG – w kolejności pionowej względem akapitów), strony bez tekstu jako obraz strony (PDFium),
-/// podział stron i rozmiar strony jak w PDF. Bez tabel, kolumn, pływających obiektów i stylów nagłówków.
+/// PDF → DOCX: akapity z linii tekstu (PdfPig) z rozmiarem i pogrubieniem/kursywą, tabele rozpoznane z układu tekstu,
+/// kolumny tekstu jako kolumny Worda, obrazy strony (PNG lub JPEG – w kolejności pionowej), strony bez tekstu jako obraz
+/// strony (PDFium), podział stron i rozmiar strony jak w PDF. Bez pływających obiektów i stylów nagłówków.
 /// </summary>
 internal static class DocxWriter
 {
@@ -41,18 +41,22 @@ internal static class DocxWriter
             if (i == 0) { firstW = page.Width; firstH = page.Height; }
             double contentWidth = page.Width - 72 * 2;
             var lines = TextLines.Build(page, pages[i]).OrderByDescending(l => l.Baseline.Y).ThenBy(l => l.Bounds.Left).ToList();
-            var items = new List<(double Top, OpenXmlElement Element)>();
+            var items = new List<(double Top, OpenXmlElement Element, double Left, double Right)>();
 
             if (lines.Count == 0 && options.RasterizePagesWithoutText)
             {
                 var bmp = await rdoc.RenderPageAsync(pages[i], new RenderRequest(150 / 72.0), ct).ConfigureAwait(false);
                 var png = PngWriter.FromBgra(bmp);
                 double scale = Math.Min(1, contentWidth / page.Width);
-                items.Add((page.Height, ImageParagraph(main, png, ImagePartType.Png, page.Width * scale, page.Height * scale, imageId++)));
+                items.Add((page.Height, ImageParagraph(main, png, ImagePartType.Png, page.Width * scale, page.Height * scale, imageId++), 0, page.Width));
             }
             else
             {
-                foreach (var para in Paragraphs(lines)) items.Add((para[0].Bounds.Top, TextParagraph(para)));
+                var tables = TableDetector.Analyze(page.GetWords().Where(w => w.Letters.Count > 0)
+                    .Select(w => new LayoutWord(w.Text, w.BoundingBox.Left, w.BoundingBox.Right, w.Letters[0].StartBaseLine.Y, w.Letters[0].PointSize)))
+                    .Where(t => t.IsTable && t.ColumnWidths.Count == t.Rows[0].Length).ToList();
+                foreach (var table in tables) items.Add((table.Top, Table(table, contentWidth), 0, page.Width));
+                lines = lines.Where(l => !tables.Any(t => l.Baseline.Y <= t.Top && l.Baseline.Y >= t.Bottom)).ToList();
                 if (options.IncludeImages)
                 {
                     foreach (var img in SafeImages(page))
@@ -61,17 +65,83 @@ internal static class DocxWriter
                         if (data is null) continue;
                         double w = Math.Max(4, img.BoundingBox.Width), h = Math.Max(4, img.BoundingBox.Height);
                         if (w > contentWidth) { h *= contentWidth / w; w = contentWidth; }
-                        items.Add((img.BoundingBox.Top, ImageParagraph(main, data, type, w, h, imageId++)));
+                        items.Add((img.BoundingBox.Top, ImageParagraph(main, data, type, w, h, imageId++), img.BoundingBox.Left, img.BoundingBox.Right));
                     }
                 }
             }
-            foreach (var (_, el) in items.OrderByDescending(x => x.Top)) body.Append(el);
+            AppendPage(body, items, lines, firstW, firstH);
             if (i < pages.Count - 1) body.Append(new Paragraph(new Run(new Break { Type = BreakValues.Page })));
         }
-        body.Append(new SectionProperties(
-            new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = (UInt32Value)(uint)Math.Round(firstW * 20), Height = (UInt32Value)(uint)Math.Round(firstH * 20) },
-            new PageMargin { Top = 1440, Bottom = 1440, Left = 1440U, Right = 1440U, Header = 720U, Footer = 720U, Gutter = 0U }));
+        body.Append(Section(1, firstW, firstH));
         main.Document.Save();
+    }
+
+    /// <summary>
+    /// Treść strony od góry: fragmenty w jednej kolumnie przeplatane pasami wielokolumnowymi. Pas kolumn to osobna sekcja
+    /// ciągła Worda (ustawienia sekcji stoją w ostatnim akapicie tej sekcji).
+    /// </summary>
+    private static void AppendPage(Body body, List<(double Top, OpenXmlElement Element, double Left, double Right)> items, List<TextLine> lines, double pageWidth, double pageHeight)
+    {
+        var bands = ColumnLayout.Bands(lines);
+        var rest = items.OrderByDescending(x => x.Top).ToList();
+        foreach (var band in bands)
+        {
+            // obiekty (tabele, obrazy) stojące nad pasem
+            foreach (var item in rest.Where(x => x.Top > band.Top).ToList()) { body.Append(item.Element); rest.Remove(item); }
+            if (band.Columns.Count == 1)
+            {
+                var chunk = Paragraphs(band.Columns[0]).Select(p => (p[0].Bounds.Top, Element: (OpenXmlElement)TextParagraph(p))).ToList();
+                var inside = rest.Where(x => x.Top >= band.Bottom).ToList();
+                foreach (var x in inside) rest.Remove(x);
+                foreach (var (_, el) in chunk.Concat(inside.Select(x => (x.Top, x.Element))).OrderByDescending(x => x.Item1)) body.Append(el);
+                continue;
+            }
+            EndSection(body, 1, pageWidth, pageHeight);
+            for (int c = 0; c < band.Columns.Count; c++)
+            {
+                if (c > 0) body.Append(new Paragraph(new Run(new Break { Type = BreakValues.Column })));
+                foreach (var p in Paragraphs(band.Columns[c])) body.Append(TextParagraph(p));
+            }
+            EndSection(body, band.Columns.Count, pageWidth, pageHeight);
+        }
+        foreach (var item in rest) body.Append(item.Element);
+    }
+
+    private static void EndSection(Body body, int columns, double pageWidth, double pageHeight)
+    {
+        if (body.LastChild is not Paragraph last || last.ParagraphProperties?.SectionProperties is not null)
+        {
+            last = new Paragraph();
+            body.Append(last);
+        }
+        var properties = last.ParagraphProperties ?? last.PrependChild(new ParagraphProperties());
+        properties.Append(Section(columns, pageWidth, pageHeight));
+    }
+
+    private static SectionProperties Section(int columns, double pageWidth, double pageHeight)
+    {
+        var section = new SectionProperties(
+            new SectionType { Val = SectionMarkValues.Continuous },
+            new DocumentFormat.OpenXml.Wordprocessing.PageSize { Width = (UInt32Value)(uint)Math.Round(pageWidth * 20), Height = (UInt32Value)(uint)Math.Round(pageHeight * 20) },
+            new PageMargin { Top = 1440, Bottom = 1440, Left = 1440U, Right = 1440U, Header = 720U, Footer = 720U, Gutter = 0U });
+        if (columns > 1) section.Append(new Columns { ColumnCount = (Int16Value)(short)columns, Space = "360" });
+        return section;
+    }
+
+    private static Table Table(LayoutBlock block, double contentWidth)
+    {
+        double total = block.ColumnWidths.Sum(), scale = Math.Min(1, contentWidth / Math.Max(1, total));
+        var widths = block.ColumnWidths.Select(w => ((int)Math.Round(w * scale * 20)).ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        var size = ((int)Math.Round(Math.Max(1, block.Size) * 2)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        static T Line<T>() where T : BorderType, new() => new() { Val = BorderValues.Single, Size = 4U };
+        var table = new Table(
+            new TableProperties(new TableBorders(Line<TopBorder>(), Line<LeftBorder>(), Line<BottomBorder>(), Line<RightBorder>(), Line<InsideHorizontalBorder>(), Line<InsideVerticalBorder>())),
+            new TableGrid(widths.Select(w => new GridColumn { Width = w })));
+        foreach (var row in block.Rows)
+            table.Append(new TableRow(row.Select((cell, i) => new TableCell(
+                new TableCellProperties(new TableCellWidth { Width = widths[i], Type = TableWidthUnitValues.Dxa }),
+                new Paragraph(new Run(new RunProperties(new FontSize { Val = size }), new DocumentFormat.OpenXml.Wordprocessing.Text(XlsxWriter.CleanText(cell)) { Space = SpaceProcessingModeValues.Preserve }))))));
+        return table;
     }
 
     internal static IEnumerable<IPdfImage> SafeImages(Page page)

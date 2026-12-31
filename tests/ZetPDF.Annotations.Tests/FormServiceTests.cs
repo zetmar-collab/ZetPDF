@@ -63,6 +63,68 @@ public class FormServiceTests
         Assert.Equal("Zażółć Gęślą", text.Value);
     }
 
+    private static byte[] Tweak(byte[] pdf, string field, Action<PdfSharp.Pdf.PdfDocument, PdfSharp.Pdf.PdfDictionary> edit) =>
+        ZetPDF.Core.Documents.PdfSharpEdit.Modify(pdf, d => edit(d, d.Internals.GetAllObjects().OfType<PdfSharp.Pdf.PdfDictionary>()
+            .First(x => x.Elements.ContainsKey("/T") && x.Elements.GetString("/T") == field)));
+
+    [Fact]
+    public async Task Editing_list_properties_keeps_export_values()
+    {
+        var pdf = Tweak(SamplePdfFactory.WithForm(), "miasto", (d, f) =>
+        {
+            var opt = new PdfSharp.Pdf.PdfArray(d);
+            foreach (var (export, shown) in new[] { ("PL", "Polska"), ("DE", "Niemcy") })
+                opt.Elements.Add(new PdfSharp.Pdf.PdfArray(d, new PdfSharp.Pdf.PdfString(export), new PdfSharp.Pdf.PdfString(shown)));
+            f.Elements["/Opt"] = opt;
+            f.Elements["/V"] = new PdfSharp.Pdf.PdfString("PL");
+        });
+        var spec = await _svc.DescribeAsync(pdf, "miasto");
+        var updated = await _svc.UpdateFieldAsync(pdf, "miasto", spec with { Tooltip = "Kraj" });
+        var field = (await _svc.GetFieldsAsync(updated)).Single(f => f.FullName == "miasto");
+        Assert.Equal(new[] { "PL", "DE" }, field.ExportValues);
+        Assert.Equal(new[] { "Polska", "Niemcy" }, field.Options);
+    }
+
+    [Fact]
+    public async Task Editing_button_keeps_action_that_the_dialog_cannot_show()
+    {
+        var pdf = await _svc.CreateFieldAsync(SamplePdfFactory.Text(1), new FormFieldSpec { Kind = FormFieldKind.PushButton, Name = "dalej", PageIndex = 0, Rect = new PdfRect(50, 50, 150, 80) });
+        pdf = Tweak(pdf, "dalej", (d, f) =>
+        {
+            var a = new PdfSharp.Pdf.PdfDictionary(d);
+            a.Elements["/S"] = new PdfSharp.Pdf.PdfName("/Named");
+            a.Elements["/N"] = new PdfSharp.Pdf.PdfName("/NextPage");
+            f.Elements["/A"] = a;
+        });
+        var spec = await _svc.DescribeAsync(pdf, "dalej");
+        var updated = await _svc.UpdateFieldAsync(pdf, "dalej", spec with { Tooltip = "Dalej" });
+        bool kept = ZetPDF.Core.Documents.PdfSharpEdit.Read(updated, d => d.Internals.GetAllObjects().OfType<PdfSharp.Pdf.PdfDictionary>()
+            .Any(x => x.Elements.GetDictionary("/A")?.Elements.GetName("/N") == "/NextPage"));
+        Assert.True(kept);
+    }
+
+    [Fact]
+    public async Task Text_field_respects_maximum_length_and_reports_editable_combo()
+    {
+        var pdf = Tweak(SamplePdfFactory.WithForm(), "imie", (_, f) => f.Elements["/MaxLen"] = new PdfSharp.Pdf.PdfInteger(5));
+        pdf = Tweak(pdf, "miasto", (_, f) => f.Elements["/Ff"] = new PdfSharp.Pdf.PdfInteger((1 << 17) | (1 << 18)));
+        var filled = await _svc.SetValuesAsync(pdf, new Dictionary<string, string> { ["imie"] = "1234567890", ["miasto"] = "Własne" });
+        var fields = await _svc.GetFieldsAsync(filled);
+        Assert.Equal("12345", fields.Single(f => f.FullName == "imie").Value);
+        Assert.Equal(5, fields.Single(f => f.FullName == "imie").MaxLength);
+        Assert.True(fields.Single(f => f.FullName == "miasto").Editable);
+        Assert.Equal("Własne", fields.Single(f => f.FullName == "miasto").Value);
+    }
+
+    [Fact]
+    public async Task Csv_import_reads_windows_1250()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        var csv = System.Text.Encoding.GetEncoding(1250).GetBytes("imie;miasto\r\nŻółć;Kraków\r\n");
+        var filled = await _svc.ImportDataAsync(SamplePdfFactory.WithForm(), new MemoryStream(csv), FormDataFormat.Csv);
+        Assert.Equal("Żółć", (await _svc.GetFieldsAsync(filled)).Single(f => f.FullName == "imie").Value);
+    }
+
     [Fact]
     public async Task Reset_restores_defaults()
     {

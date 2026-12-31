@@ -195,7 +195,7 @@ public sealed class PdfDocumentSession : IPdfDocumentSession, IDisposable
     }
 
     /// <summary>Czy trwa polecenie lub krok historii (blokada edycji zajęta).</summary>
-    internal bool IsBusy => _editLock.CurrentCount == 0;
+    public bool IsBusy => _editLock.CurrentCount == 0;
 
     /// <summary>Czeka na zakończenie trwającej operacji edycji (lub Cofnij/Ponów). Po powrocie bieżący stan zawiera jej wynik.</summary>
     public async Task WaitForIdleAsync(CancellationToken ct = default)

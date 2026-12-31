@@ -50,6 +50,8 @@ public sealed class FolderWatchService : IFolderWatchService, IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, string> _stamps = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<WatchItem> _items = new();
+    /// <summary>Pliki czekające na usunięcie przeszkody (brak folderu wyników, błędne ustawienia) – żeby zgłosić ją raz.</summary>
+    private readonly Dictionary<string, string> _blocked = new(StringComparer.Ordinal);
     private HashSet<string>? _seen;
     private FileStream? _lock;
     private bool _started;
@@ -71,6 +73,29 @@ public sealed class FolderWatchService : IFolderWatchService, IDisposable
 
     /// <summary>Zmiana kolejki lub historii; podnoszone na wątku roboczym.</summary>
     public event EventHandler<WatchItem>? ItemChanged;
+
+    public event EventHandler<WatchBatch>? BatchFinished;
+
+    /// <summary>Ponawia plik, który się nie udał: zostanie przetworzony przy najbliższym przeglądzie. False, gdy pliku już nie ma.</summary>
+    public bool Retry(string path)
+    {
+        if (Stamp(path) is not { } stamp) return false;
+        bool found = false;
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? string.Empty;
+        lock (_gate)
+        {
+            foreach (var folder in Folders.Where(f => TryFull(f.Folder, out var full) && Same(full, directory)))
+            {
+                var key = Key(folder, path, stamp);
+                Seen.Remove(key);
+                _blocked.Remove(key);
+                _stamps[path] = stamp; // już stabilny: nie czekamy kolejnego przeglądu
+                found = true;
+            }
+            if (found) SaveSeen();
+        }
+        return found;
+    }
 
     public IReadOnlyList<WatchedFolder> Folders => _settings.GetModuleSettings<WatchedFolderSettings>(SettingsKey).Folders;
 
@@ -166,15 +191,33 @@ public sealed class FolderWatchService : IFolderWatchService, IDisposable
                 }
                 if (!CanOpen(file)) continue;
                 ready.Add((folder, file, key));
-                Report(new WatchItem(file, WatchState.Waiting, DateTimeOffset.Now));
+                if (!_blocked.ContainsKey(key)) Report(new WatchItem(file, WatchState.Waiting, DateTimeOffset.Now));
             }
         if (ready.Count == 0) return;
         var actions = await _wizard.GetActionsAsync(ct).ConfigureAwait(false);
+        int done = 0, failed = 0;
         foreach (var (folder, file, key) in ready)
         {
             ct.ThrowIfCancellationRequested();
-            await ProcessAsync(folder, file, actions.FirstOrDefault(a => a.Id == folder.ActionId), ct).ConfigureAwait(false);
-            // Także po błędzie: ten sam plik nie wraca w kółko. Zapisany ponownie ma nową datę i dostaje nową próbę.
+            var action = actions.FirstOrDefault(a => a.Id == folder.ActionId);
+            var blocker = Validate(folder, Folders, action) ?? (CanWrite(folder.OutputFolder) ? null : "Security.Watch.Error.Output");
+            if (blocker is not null)
+            {
+                if (_blocked.GetValueOrDefault(key) != blocker) { Report(new WatchItem(file, WatchState.Failed, DateTimeOffset.Now, Note: _loc[blocker])); failed++; }
+                _blocked[key] = blocker;
+                continue;
+            }
+            _blocked.Remove(key);
+            var result = await ProcessAsync(folder, file, action!, ct).ConfigureAwait(false);
+            if (result.State == WatchState.Done) done++;
+            else failed++;
+            // Błąd z winy otoczenia (dysk wyników zniknął, ktoś zajął plik) nie skreśla pliku – będzie następna próba.
+            if (result.State == WatchState.Failed && (!CanWrite(folder.OutputFolder) || !CanOpen(file)))
+            {
+                _blocked[key] = result.Note ?? string.Empty;
+                continue;
+            }
+            // Po błędzie samego pliku też: nie wraca w kółko. Zapisany ponownie ma nową datę i dostaje nową próbę.
             lock (_gate)
             {
                 Seen.Add(key);
@@ -182,27 +225,25 @@ public sealed class FolderWatchService : IFolderWatchService, IDisposable
                 SaveSeen();
             }
         }
+        if (done + failed > 0) BatchFinished?.Invoke(this, new WatchBatch(done, failed));
     }
 
-    private async Task ProcessAsync(WatchedFolder folder, string file, ActionDefinition? action, CancellationToken ct)
+    private async Task<WatchItem> ProcessAsync(WatchedFolder folder, string file, ActionDefinition action, CancellationToken ct)
     {
         Report(new WatchItem(file, WatchState.Processing, DateTimeOffset.Now));
         WatchItem result;
-        if (Validate(folder, Folders, action) is { } problem) result = new WatchItem(file, WatchState.Failed, DateTimeOffset.Now, Note: _loc[problem]);
-        else
+        try
         {
-            try
-            {
-                var report = await _wizard.RunAsync(action!, new[] { file }, new ActionRunOptions { OutputDirectory = folder.OutputFolder, FileNameSuffix = folder.Suffix }, null, ct).ConfigureAwait(false);
-                var r = report.Files[0];
-                result = new WatchItem(file, r.Success ? WatchState.Done : WatchState.Failed, DateTimeOffset.Now, r.OutputPath, r.Success ? r.Warning : r.Error);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
-            {
-                result = new WatchItem(file, WatchState.Failed, DateTimeOffset.Now, Note: _loc.Describe(ex, Path.GetFileName(file)));
-            }
+            var report = await _wizard.RunAsync(action, new[] { file }, new ActionRunOptions { OutputDirectory = folder.OutputFolder, FileNameSuffix = folder.Suffix }, null, ct).ConfigureAwait(false);
+            var r = report.Files[0];
+            result = new WatchItem(file, r.Success ? WatchState.Done : WatchState.Failed, DateTimeOffset.Now, r.OutputPath, r.Success ? r.Warning : r.Error);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            result = new WatchItem(file, WatchState.Failed, DateTimeOffset.Now, Note: _loc.Describe(ex, Path.GetFileName(file)));
         }
         Report(result);
+        return result;
     }
 
     private void Report(WatchItem item)
@@ -218,6 +259,17 @@ public sealed class FolderWatchService : IFolderWatchService, IDisposable
     }
 
     // ------------------------------------------------------------------ pliki
+
+    private static bool CanWrite(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            using var probe = new FileStream(Path.Combine(folder, ".zetpdf-" + Guid.NewGuid().ToString("N")), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
+    }
 
     private static IReadOnlyList<string> Files(string folder)
     {

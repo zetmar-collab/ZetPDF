@@ -74,4 +74,28 @@
   <data name="Core.Probe.Incomplete.Title" xml:space="preserve"><value>Plik niesprawdzony do końca</value></data>
   <data name="Core.Probe.Incomplete" xml:space="preserve"><value>Nie udało się w pełni sprawdzić pliku w wyznaczonym czasie. Otworzyć mimo to? Plik pochodzący z niepewnego źródła może zamknąć program; niezapisane zmiany zabezpiecza autozapis.</value></data>
   <data name="Core.Error.DiskFull" xml:space="preserve"><value>Za mało wolnego miejsca na dysku, żeby zapisać plik. {0}</value></data>
+  <data name="Core.Versions.Purge.Question" xml:space="preserve"><value>Historia wersji przechowuje {0} wcześniejszych wersji tego pliku – mogą zawierać właśnie usunięte dane. Usunąć je teraz? Tego nie można cofnąć. Sam plik na dysku zmieni się dopiero po zapisaniu.</value></data>
+  <data name="Core.Versions.Purge.Title" xml:space="preserve"><value>Stare wersje pliku</value></data>
+  <data name="Core.Ocr.Language.pol" xml:space="preserve"><value>Polski</value></data>
+  <data name="Core.Ocr.Language.eng" xml:space="preserve"><value>Angielski</value></data>
+  <data name="Core.Ocr.Language.ces" xml:space="preserve"><value>Czeski</value></data>
+  <data name="Core.Ocr.Language.dan" xml:space="preserve"><value>Duński</value></data>
+  <data name="Core.Ocr.Language.deu" xml:space="preserve"><value>Niemiecki</value></data>
+  <data name="Core.Ocr.Language.est" xml:space="preserve"><value>Estoński</value></data>
+  <data name="Core.Ocr.Language.fin" xml:space="preserve"><value>Fiński</value></data>
+  <data name="Core.Ocr.Language.fra" xml:space="preserve"><value>Francuski</value></data>
+  <data name="Core.Ocr.Language.hun" xml:space="preserve"><value>Węgierski</value></data>
+  <data name="Core.Ocr.Language.ita" xml:space="preserve"><value>Włoski</value></data>
+  <data name="Core.Ocr.Language.lav" xml:space="preserve"><value>Łotewski</value></data>
+  <data name="Core.Ocr.Language.lit" xml:space="preserve"><value>Litewski</value></data>
+  <data name="Core.Ocr.Language.nld" xml:space="preserve"><value>Niderlandzki</value></data>
+  <data name="Core.Ocr.Language.nor" xml:space="preserve"><value>Norweski</value></data>
+  <data name="Core.Ocr.Language.por" xml:space="preserve"><value>Portugalski</value></data>
+  <data name="Core.Ocr.Language.ron" xml:space="preserve"><value>Rumuński</value></data>
+  <data name="Core.Ocr.Language.rus" xml:space="preserve"><value>Rosyjski</value></data>
+  <data name="Core.Ocr.Language.slk" xml:space="preserve"><value>Słowacki</value></data>
+  <data name="Core.Ocr.Language.spa" xml:space="preserve"><value>Hiszpański</value></data>
+  <data name="Core.Ocr.Language.swe" xml:space="preserve"><value>Szwedzki</value></data>
+  <data name="Core.Ocr.Language.ukr" xml:space="preserve"><value>Ukraiński</value></data>
+  <data name="Core.Ocr.BadDownload" xml:space="preserve"><value>Pobrany plik języka „{0}” nie zgadza się z oczekiwaną sumą kontrolną i nie został zapisany.</value></data>
 </root>

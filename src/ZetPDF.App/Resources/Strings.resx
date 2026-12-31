@@ -284,7 +284,7 @@ Remove it from the recent files list?</value></data>
   <data name="Shell.Status.Zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Shell.About.Description" xml:space="preserve"><value>ZetPDF – a PDF document editor for Windows: viewing, commenting, editing, page organization, forms, OCR, protection and signatures. Test version.</value></data>
-  <data name="Shell.About.Privacy" xml:space="preserve"><value>Privacy: ZetPDF does not collect or send any data – no telemetry, no accounts. On its own it connects to the network only to ask GitHub once a day for a new version (you can turn this off in Settings). Other connections (timestamps, certificate data, web page to PDF) happen only on your request.</value></data>
+  <data name="Shell.About.Privacy" xml:space="preserve"><value>Privacy: ZetPDF does not collect or send any data – no telemetry, no accounts. On its own it connects to the network only to ask GitHub once a day for a new version (you can turn this off in Settings). Other connections (timestamps, certificate data, web page to PDF, OCR language download) happen only on your request.</value></data>
   <data name="Shell.About.Environment" xml:space="preserve"><value>Environment: {0}, {1}, {2}</value></data>
   <data name="Shell.About.Libraries" xml:space="preserve"><value>Open source libraries</value></data>
   <data name="Shell.About.Column.Name" xml:space="preserve"><value>Library</value></data>
@@ -578,4 +578,26 @@ The assistant needs the free Ollama program and a downloaded model. Documents st
 The model can be wrong. Page buttons under the answer take you to the source.</value></data>
   <data name="Shell.Versions.Unprotected" xml:space="preserve"><value>The copy will not have a password or any restrictions, even if the document had them. Save it?</value></data>
   <data name="Shell.Versions.RestoreUnknown" xml:space="preserve"><value>This version may come from a document with a password or restrictions. After restoring, it will only have the protection of the document that is open now. Restore it?</value></data>
+  <data name="Shell.Settings.Invalid" xml:space="preserve"><value>Some settings could not be read and were reset to defaults: {0}. The previous file was kept as settings.json.invalid.</value></data>
+  <data name="Cmd.Edit.History" xml:space="preserve"><value>Change History</value></data>
+  <data name="Shell.History.Title" xml:space="preserve"><value>Change history – {0}</value></data>
+  <data name="Shell.History.Intro" xml:space="preserve"><value>Choose the state to go back to. Newer changes can be brought back until you make another change.</value></data>
+  <data name="Shell.History.Now" xml:space="preserve"><value>{0} (now)</value></data>
+  <data name="Shell.History.Start" xml:space="preserve"><value>Start of history</value></data>
+  <data name="Shell.History.Go" xml:space="preserve"><value>Go</value></data>
+  <data name="Shell.History.After" xml:space="preserve"><value>After: {0}</value></data>
+  <data name="Shell.Cli.Usage" xml:space="preserve"><value>Usage: ZetPDF.exe --run-action &quot;name or id&quot; --out folder [--suffix text] [--overwrite] [--report file.txt] files-or-folders</value></data>
+  <data name="Shell.Cli.UnknownAction" xml:space="preserve"><value>There is no action &quot;{0}&quot;. Available:</value></data>
+  <data name="Shell.Cli.Interactive" xml:space="preserve"><value>This action needs a password or a certificate, so it can only be run in the application.</value></data>
+  <data name="Shell.Cli.NoFiles" xml:space="preserve"><value>There are no PDF files to process.</value></data>
+  <data name="Shell.Cli.Failed" xml:space="preserve"><value>ERROR</value></data>
+  <data name="Shell.Cli.Summary" xml:space="preserve"><value>Succeeded: {0}, failed: {1}.</value></data>
+  <data name="Shell.Watch.Notify.Title" xml:space="preserve"><value>Watched folders</value></data>
+  <data name="Shell.Watch.Notify.Text" xml:space="preserve"><value>Files processed: {0}, failed: {1}.</value></data>
+  <data name="Shell.Ocr.Languages" xml:space="preserve"><value>Text recognition (OCR) languages…</value></data>
+  <data name="Shell.Ocr.Intro" xml:space="preserve"><value>Polish and English are built in. Other languages are downloaded from the official Tesseract repository (GitHub) only when you click Download.</value></data>
+  <data name="Shell.Ocr.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Shell.Ocr.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Shell.Ocr.Installed" xml:space="preserve"><value>installed</value></data>
+  <data name="Shell.Ocr.Downloading" xml:space="preserve"><value>Downloading: {0}</value></data>
 </root>

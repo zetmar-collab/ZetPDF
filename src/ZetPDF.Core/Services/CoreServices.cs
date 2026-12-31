@@ -66,10 +66,12 @@ public sealed class AppPaths : IAppPaths
         try
         {
             using var p = System.Diagnostics.Process.GetProcessById(pid);
-            return !p.HasExited && string.Equals(p.ProcessName, System.Diagnostics.Process.GetCurrentProcess().ProcessName, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(p.ProcessName, System.Diagnostics.Process.GetCurrentProcess().ProcessName, StringComparison.OrdinalIgnoreCase) && !p.HasExited;
         }
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
+        // Brak dostępu (np. kopia uruchomiona jako administrator): nie wiadomo, czy działa, więc folderu nie usuwamy.
+        catch (System.ComponentModel.Win32Exception) { return true; }
     }
 
     /// <summary>Usuwa folder tymczasowy procesu (wołane przy zamknięciu aplikacji).</summary>
@@ -164,6 +166,9 @@ public sealed class SettingsService : ISettingsService
 
     public AppSettings Current { get; private set; }
 
+    /// <summary>Ustawienia, których wartości nie dało się odczytać (zastąpione domyślnymi); "*" = cały plik.</summary>
+    public IReadOnlyList<string> InvalidKeys { get; private set; } = Array.Empty<string>();
+
     public event EventHandler? Changed;
 
     public void Update(Action<AppSettings> change)
@@ -211,8 +216,10 @@ public sealed class SettingsService : ISettingsService
             if (File.Exists(_file))
             {
                 var root = JsonNode.Parse(File.ReadAllText(_file)) as JsonObject;
-                var general = root?["General"]?.Deserialize<AppSettings>(Json) ?? new AppSettings();
+                var general = ReadGeneral(root?["General"], out var invalid);
                 general.Normalize();
+                InvalidKeys = invalid;
+                if (invalid.Count > 0) KeepInvalidCopy();
                 var modules = root?["Modules"] as JsonObject ?? new JsonObject();
                 root?.Remove("Modules");
                 (settings, moduleSettings) = (general, (JsonObject)modules.DeepClone());
@@ -226,9 +233,36 @@ public sealed class SettingsService : ISettingsService
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             _log?.LogWarning(ex, "Settings file is invalid – using defaults");
-            try { File.Copy(_file, _file + ".invalid", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            InvalidKeys = new[] { "*" };
+            KeepInvalidCopy();
         }
         return true;
+    }
+
+    private void KeepInvalidCopy()
+    {
+        try { File.Copy(_file, _file + ".invalid", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Ustawienia ogólne; zła wartość odpada sama, reszta zostaje.</summary>
+    private AppSettings ReadGeneral(JsonNode? node, out IReadOnlyList<string> invalid)
+    {
+        invalid = Array.Empty<string>();
+        if (node is null) return new AppSettings();
+        try { return node.Deserialize<AppSettings>(Json) ?? new AppSettings(); }
+        catch (JsonException ex) when (node is JsonObject source)
+        {
+            _log?.LogWarning(ex, "Some settings are invalid");
+            var valid = new JsonObject();
+            var bad = new List<string>();
+            foreach (var (key, value) in source)
+            {
+                try { new JsonObject { [key] = value?.DeepClone() }.Deserialize<AppSettings>(Json); valid[key] = value?.DeepClone(); }
+                catch (JsonException) { bad.Add(key); }
+            }
+            invalid = bad;
+            return valid.Deserialize<AppSettings>(Json) ?? new AppSettings();
+        }
     }
 
     private void SaveLocked()

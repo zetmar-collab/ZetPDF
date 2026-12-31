@@ -3,6 +3,7 @@ using ZetPDF.App.Shell;
 using ZetPDF.Core.Commands;
 using ZetPDF.Core.Contracts;
 using ZetPDF.Core.Documents;
+using ZetPDF.Core.Services;
 using ZetPDF.IntegrationTests.Infrastructure;
 using ZetPDF.TestData;
 
@@ -160,4 +161,36 @@ public class DocumentActionsTests
         Assert.True(await exit);
         Assert.Equal(2, PdfSharpEdit.Read(await File.ReadAllBytesAsync(path), d => d.PageCount));
     });
+    [Fact]
+    public void Running_edit_on_unchanged_document_needs_exit_confirmation() => Sta.Run(async () =>
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var session = (await host.Documents.OpenAsync(TestPaths.WriteSample(SamplePdfFactory.Text(1))))!;
+        var actions = Actions(host);
+        Assert.False(actions.ExitNeedsConfirmation);
+        var gate = new TaskCompletionSource();
+        var edit = session.ExecuteAsync(SlowAddPage(gate.Task));
+        Assert.False(session.IsModified);
+        Assert.True(actions.ExitNeedsConfirmation);
+        gate.SetResult();
+        await edit;
+    });
+
+    [Fact]
+    public void Windows_shutdown_writes_recovery_copies_at_once() => Sta.Run(async () =>
+    {
+        using var host = new TestHost(withShellFakes: true);
+        var auto = host.Get<AutoSaveService>();
+        var session = (await host.Documents.OpenAsync(TestPaths.WriteSample(SamplePdfFactory.Text(1))))!;
+        auto.Start();
+        await session.ExecuteAsync(AddPage());
+        Assert.Null(auto.LastSuccess);
+
+        auto.SaveNowBlocking(); // bez czekania na zegar autozapisu
+
+        Assert.NotNull(auto.LastSuccess);
+        Assert.False(auto.LastFailed);
+        auto.Stop(deleteFiles: true);
+    });
+
 }

@@ -17,7 +17,12 @@ internal static class PdfIo
 {
     public static PdfDocument OpenModify(byte[] pdf)
     {
-        try { return PdfSharpEdit.OpenForModify(pdf); }
+        try
+        {
+            var doc = PdfSharpEdit.OpenForModify(pdf);
+            LabelCarry.Prepare(doc);
+            return doc;
+        }
         catch (PdfReaderException ex) { throw new PdfCorruptException(ex.Message, ex); }
     }
 
@@ -27,7 +32,11 @@ internal static class PdfIo
         catch (PdfReaderException ex) { throw new PdfCorruptException(ex.Message, ex); }
     }
 
-    public static byte[] Save(PdfDocument doc) => PdfSharpEdit.Save(doc);
+    public static byte[] Save(PdfDocument doc)
+    {
+        LabelCarry.Apply(doc);
+        return PdfSharpEdit.Save(doc);
+    }
 
     /// <summary>Nowy pusty dokument (bez stron) z inicjalizacją czcionek.</summary>
     public static PdfDocument NewDocument()

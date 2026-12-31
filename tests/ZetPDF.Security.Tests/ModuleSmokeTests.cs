@@ -40,7 +40,7 @@ public class ModuleSmokeTests
     {
         foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!p.CanWrite || p.Name is "UserPassword" or "OwnerPassword" or "Pages" or "Region" or "ImagePath") continue;
+            if (!p.CanWrite || p.Name is "UserPassword" or "OwnerPassword" or "Pages" or "Region" or "ImagePath" or "FileName") continue;
             get("Security.Param." + p.Name);
             if (p.PropertyType == typeof(TextStyle)) CheckParams(typeof(TextStyle), get);
         }

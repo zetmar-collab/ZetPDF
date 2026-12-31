@@ -90,6 +90,12 @@ public interface IPanelRegistry
 /// </summary>
 public sealed record PanelDescriptor(string Id, string TitleKey, string IconGlyph, int Order, Func<IServiceProvider, FrameworkElement> Factory);
 
+/// <summary>Panel, który chce wiedzieć, że użytkownik sam go otworzył (a nie że wrócił przy starcie programu).</summary>
+public interface IPanelOpenAware
+{
+    void OnOpenedByUser();
+}
+
 public static class PanelIds
 {
     public const string Thumbnails = "Panel.Thumbnails";   // renderer-viewer

@@ -52,6 +52,12 @@ internal static class ShellCommands
         registry.Register(CommandIds.Edit.Undo, new ActiveDocumentCommand(documents, dialogs, d => d.History.UndoAsync(), canExecute: d => d.History.CanUndo));
         registry.Register(CommandIds.Edit.Redo, new ActiveDocumentCommand(documents, dialogs, d => d.History.RedoAsync(), canExecute: d => d.History.CanRedo));
 
+        registry.Register(CommandIds.Edit.History, new ActiveDocumentCommand(documents, dialogs, d =>
+        {
+            dialogs.ShowDialog(new UndoHistoryWindow(sp.GetRequiredService<ILocalizationService>(), d));
+            return Task.CompletedTask;
+        }, canExecute: d => d.History.CanUndo || d.History.CanRedo));
+
         // ---------------------------------------------------------------- karty dokumentów, wyszukiwanie poleceń
         registry.Register(CommandIds.Shell.CommandSearch, new AsyncCommand(dialogs, () =>
         {
@@ -142,7 +148,7 @@ internal static class ShellCommands
         var dialogs = sp.GetRequiredService<IDialogService>();
         var vm = new SettingsViewModel(sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<ILocalizationService>(),
             sp.GetRequiredService<IThemeService>(), sp.GetRequiredService<IDocumentManager>());
-        var w = new SettingsWindow(vm, dialogs, sp.GetRequiredService<ILocalizationService>(), sp.GetRequiredService<IAppPaths>(), () => ShowShortcuts(sp));
+        var w = new SettingsWindow(vm, dialogs, sp.GetRequiredService<ILocalizationService>(), sp.GetRequiredService<IAppPaths>(), () => ShowShortcuts(sp), sp.GetService<IOcrLanguages>());
         dialogs.ShowDialog(w);
     }
 

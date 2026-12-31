@@ -28,7 +28,7 @@ internal sealed class TextEditorPopup : Window
     private readonly CheckBox _italic;
     private PdfColor _custom;
 
-    public TextEditorPopup(ILocalizationService loc, string titleKey, string text, TextStyle style, Point screenTopLeftDip, double minWidth)
+    public TextEditorPopup(ILocalizationService loc, string titleKey, string text, TextStyle style, Point screenTopLeftDip, double minWidth, bool offerParagraph = false)
     {
         this.Loc(TitleProperty, loc, titleKey);
         WindowStyle = WindowStyle.ToolWindow;
@@ -81,6 +81,8 @@ internal sealed class TextEditorPopup : Window
         System.Windows.Automation.AutomationProperties.SetName(_text, loc["Edit.Text.Content"]);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
+        if (offerParagraph)
+            buttons.Children.Add(Ui.Button(loc, "Edit.Text.WholeParagraph", (_, _) => { WantsParagraph = true; DialogResult = false; }));
         buttons.Children.Add(Ui.Button(loc, "Edit.Dialog.Ok", (_, _) => DialogResult = true, isDefault: false));
         buttons.Children.Add(Ui.Button(loc, "Edit.Dialog.Cancel", (_, _) => DialogResult = false, isCancel: true));
         var hint = Ui.Label(loc, "Edit.Text.Hint", secondary: true);
@@ -123,6 +125,7 @@ internal sealed class TextEditorPopup : Window
     }
 
     public string ResultText => _text.Text;
+    public bool WantsParagraph { get; private set; }
 
     public TextStyle ResultStyle
     {

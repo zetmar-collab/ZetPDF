@@ -203,9 +203,10 @@ internal sealed class PagesCommands
     {
         var dlg = new InsertFromFileDialog(_loc, _dialogs, await ContextAsync(s));
         if (_dialogs.ShowDialog(dlg) != true) return;
-        var (ok, pw, count) = await SourceAsync(dlg.FilePath);
+        var path = dlg.FilePath; // kontrolki czytamy w wątku UI, operacja idzie w tle
+        var (ok, pw, count) = await SourceAsync(path);
         if (!ok || !TryRange(dlg.SourceRange, count, out var pages)) return;
-        await ExecAsync(s, "Pages.Undo.Insert", (pdf, _, ct) => _ops.InsertFromFileAsync(pdf, dlg.FilePath, pw, pages, dlg.InsertAt, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
+        await ExecAsync(s, "Pages.Undo.Insert", (pdf, _, ct) => _ops.InsertFromFileAsync(pdf, path, pw, pages, dlg.InsertAt, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
     }
 
     private async Task InsertBlankAsync(IPdfDocumentSession s)
@@ -236,8 +237,9 @@ internal sealed class PagesCommands
         if (dlg.SeparateFiles)
         {
             IReadOnlyList<string> files = Array.Empty<string>();
-            if (!await _dialogs.RunWithProgressAsync(T("Pages.Progress.Working"), async (_, ct) => files = await _ops.ExtractToFilesAsync(bytes, pages, dlg.Folder, dlg.Pattern, BaseName(s), ct))) return;
-            _dialogs.ShowMessage(_loc.Format("Pages.Extract.Done", files.Count, dlg.Folder), T("Pages.Extract.Title"));
+            string folder = dlg.Folder, pattern = dlg.Pattern;
+            if (!await _dialogs.RunWithProgressAsync(T("Pages.Progress.Working"), async (_, ct) => files = await _ops.ExtractToFilesAsync(bytes, pages, folder, pattern, BaseName(s), ct))) return;
+            _dialogs.ShowMessage(_loc.Format("Pages.Extract.Done", files.Count, folder), T("Pages.Extract.Title"));
         }
         else
         {
@@ -255,7 +257,8 @@ internal sealed class PagesCommands
     {
         var dlg = new ReplaceDialog(_loc, _dialogs, await ContextAsync(s));
         if (_dialogs.ShowDialog(dlg) != true) return;
-        var (ok, pw, count) = await SourceAsync(dlg.FilePath);
+        var path = dlg.FilePath;
+        var (ok, pw, count) = await SourceAsync(path);
         if (!ok) return;
         if (dlg.SourceStart + dlg.Targets.Count > count)
         {
@@ -263,7 +266,7 @@ internal sealed class PagesCommands
             return;
         }
         var src = Enumerable.Range(dlg.SourceStart, dlg.Targets.Count).ToArray();
-        await ExecAsync(s, "Pages.Undo.Replace", (pdf, _, ct) => _ops.ReplaceAsync(pdf, dlg.Targets, dlg.FilePath, pw, src, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
+        await ExecAsync(s, "Pages.Undo.Replace", (pdf, _, ct) => _ops.ReplaceAsync(pdf, dlg.Targets, path, pw, src, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
     }
 
     private Task DuplicateAsync(IPdfDocumentSession s)
@@ -298,9 +301,11 @@ internal sealed class PagesCommands
     {
         var dlg = new InterleaveDialog(_loc, _dialogs);
         if (_dialogs.ShowDialog(dlg) != true) return;
-        var (ok, pw, _) = await SourceAsync(dlg.FilePath);
+        var path = dlg.FilePath;
+        bool reverse = dlg.ReverseSecond;
+        var (ok, pw, _) = await SourceAsync(path);
         if (!ok) return;
-        await ExecAsync(s, "Pages.Undo.Interleave", (pdf, _, ct) => _ops.InterleaveAsync(pdf, dlg.FilePath, pw, dlg.ReverseSecond, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
+        await ExecAsync(s, "Pages.Undo.Interleave", (pdf, _, ct) => _ops.InterleaveAsync(pdf, path, pw, reverse, ct), DocumentChangeKind.PageStructure, Assemble, "Pages.Progress.Working");
     }
 
     // ------------------------------------------------------------------ podział, scalanie, przekształcenia
@@ -311,8 +316,9 @@ internal sealed class PagesCommands
         if (_dialogs.ShowDialog(dlg) != true) return;
         var bytes = s.Current.GetSharedBytes();
         IReadOnlyList<string> files = Array.Empty<string>();
-        if (!await _dialogs.RunWithProgressAsync(T("Pages.Split.Title"), async (p, ct) => files = await _ops.SplitAsync(bytes, dlg.Options, dlg.Folder, BaseName(s), p, ct))) return;
-        _dialogs.ShowMessage(_loc.Format("Pages.Split.Done", files.Count, dlg.Folder), T("Pages.Split.Title"));
+        var folder = dlg.Folder;
+        if (!await _dialogs.RunWithProgressAsync(T("Pages.Split.Title"), async (p, ct) => files = await _ops.SplitAsync(bytes, dlg.Options, folder, BaseName(s), p, ct))) return;
+        _dialogs.ShowMessage(_loc.Format("Pages.Split.Done", files.Count, folder), T("Pages.Split.Title"));
     }
 
     private async Task MergeAsync(IReadOnlyList<string> files)
@@ -349,9 +355,32 @@ internal sealed class PagesCommands
 
     private async Task RotateAsync(IPdfDocumentSession s)
     {
-        var dlg = new RotateDialog(_loc, _dialogs, await ContextAsync(s));
+        var dlg = new RotateDialog(_loc, _dialogs, await ContextAsync(s), await PreviewAsync(s));
         if (_dialogs.ShowDialog(dlg) != true) return;
-        await ExecAsync(s, "Pages.Undo.Rotate", (pdf, _, ct) => _ops.RotateAsync(pdf, dlg.Pages, dlg.Degrees, ct), DocumentChangeKind.PageContent, Assemble);
+        if (dlg.FreeAngle is { } angle)
+        {
+            bool fit = dlg.FitToPage;
+            if (Math.Abs(angle % 360) > 0.01)
+                await ExecAsync(s, "Pages.Undo.Rotate", (pdf, _, ct) => _ops.RotateContentAsync(pdf, dlg.Pages, angle, fit, ct), DocumentChangeKind.PageContent, Assemble);
+            return;
+        }
+        int degrees = dlg.Degrees;
+        await ExecAsync(s, "Pages.Undo.Rotate", (pdf, _, ct) => _ops.RotateAsync(pdf, dlg.Pages, degrees, ct), DocumentChangeKind.PageContent, Assemble);
+    }
+
+    /// <summary>Obraz bieżącej strony do podglądu w oknie obracania; null, gdy nie da się jej narysować.</summary>
+    private async Task<System.Windows.Media.ImageSource?> PreviewAsync(IPdfDocumentSession s)
+    {
+        if (_renderer is null) return null;
+        try
+        {
+            using var doc = await _renderer.OpenAsync(s.Current.GetSharedBytes());
+            var b = await doc.RenderPageAsync(Math.Min(ViewOf(s)?.CurrentPageIndex ?? 0, doc.PageCount - 1), RenderRequest.ForDpi(48, RenderFlags.Annotations));
+            var image = System.Windows.Media.Imaging.BitmapSource.Create(b.Width, b.Height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, b.Bgra, b.Stride);
+            image.Freeze();
+            return image;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
     }
 
     private async Task CropAsync(IPdfDocumentSession s)
@@ -437,14 +466,9 @@ internal sealed class PagesCommands
         var stored = update ? await StoredAsync<HeaderFooterOptions>(s, PageMarkKind.HeaderFooter) : null;
         var dlg = new HeaderFooterDialog(_loc, _dialogs, await ContextAsync(s), stored, update);
         if (_dialogs.ShowDialog(dlg) != true) return;
-        var file = s.DisplayName;
         var o = dlg.Options;
-        // makro <<plik>> zna tylko warstwa poleceń; w opcjach zapisujemy wersję z makrem (Aktualizuj), do silnika – podstawioną
-        var applied = o with
-        {
-            HeaderLeft = Macros.WithFile(o.HeaderLeft, file), HeaderCenter = Macros.WithFile(o.HeaderCenter, file), HeaderRight = Macros.WithFile(o.HeaderRight, file),
-            FooterLeft = Macros.WithFile(o.FooterLeft, file), FooterCenter = Macros.WithFile(o.FooterCenter, file), FooterRight = Macros.WithFile(o.FooterRight, file),
-        };
+        // w opcjach zostaje makro <<plik>> (dla „Aktualizuj”), nazwę dostaje tylko silnik
+        var applied = o with { FileName = s.DisplayName };
         await ExecAsync(s, update ? "Pages.Undo.UpdateHeaderFooter" : "Pages.Undo.HeaderFooter", async (pdf, p, ct) =>
         {
             if (update) pdf = await _stamp.RemoveHeaderFooterAsync(pdf, ct);
@@ -463,7 +487,7 @@ internal sealed class PagesCommands
             await ExecAsync(s, "Pages.Undo.RemovePageNumbers", (pdf, _, ct) => _stamp.RemovePageNumbersAsync(pdf, ct), DocumentChangeKind.PageContent, Modify);
             return;
         }
-        var o = dlg.Options with { Format = Macros.WithFile(dlg.Options.Format, s.DisplayName) };
+        var o = dlg.Options with { FileName = s.DisplayName };
         bool replace = dlg.ReplaceExisting;
         await ExecAsync(s, "Pages.Undo.PageNumbers", async (pdf, _, ct) =>
         {
@@ -497,7 +521,8 @@ internal sealed class PagesCommands
         var loader = new SourceLoader(_renderer);
         var written = new List<string>();
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await _dialogs.RunWithProgressAsync(T("Pages.Bates.Title"), async (p, ct) =>
+        var outputFolder = dlg.OutputFolder;
+        bool completed = await _dialogs.RunWithProgressAsync(T("Pages.Bates.Title"), async (p, ct) =>
         {
             for (int i = 0; i < inputs.Count; i++)
             {
@@ -506,12 +531,14 @@ internal sealed class PagesCommands
                 var bytes = await loader.LoadFileAsync(inputs[i].Path, inputs[i].Password, ct);
                 var r = await _stamp.AddBatesAsync(bytes, o, last + 1, ct);
                 last = r.LastNumber;
-                var target = PdfIo.UniquePath(Path.Combine(dlg.OutputFolder, Path.GetFileName(inputs[i].Path)), taken);
+                var target = PdfIo.UniquePath(Path.Combine(outputFolder, Path.GetFileName(inputs[i].Path)), taken);
                 await Task.Run(() => PdfIo.WriteFileSafe(target, r.Pdf), ct);
                 written.Add(target);
             }
         });
-        _dialogs.ShowMessage(_loc.Format("Pages.Bates.Done", written.Count, dlg.OutputFolder, last), T("Pages.Bates.Title"));
+        // po anulowaniu (albo błędzie) komunikat nie może mówić, że wszystko gotowe
+        _dialogs.ShowMessage(_loc.Format(completed ? "Pages.Bates.Done" : "Pages.Bates.Stopped", written.Count, outputFolder, last, inputs.Count), T("Pages.Bates.Title"),
+            completed ? MessageSeverity.Info : MessageSeverity.Warning);
     }
 
     // ------------------------------------------------------------------ plik, optymalizacja, szarość, oczyszczanie
@@ -615,6 +642,8 @@ internal sealed class PagesCommands
         if (result is null) return;
         _dialogs.ShowMessage(_loc.Format("Pages.Sanitize.Report", result.MetadataEntriesRemoved, result.CommentsRemoved, result.AttachmentsRemoved, result.ScriptsRemoved, result.LayersRemoved, result.LinksRemoved),
             T("Pages.Sanitize.Title"));
+        if (_sp.GetService(typeof(ZetPDF.Core.Services.VersionHistory)) is ZetPDF.Core.Services.VersionHistory history)
+            await history.OfferPurgeAsync(s.FilePath, count => _dialogs.ConfirmDanger(_loc.Format("Core.Versions.Purge.Question", count), T("Core.Versions.Purge.Title")));
     }
 }
 

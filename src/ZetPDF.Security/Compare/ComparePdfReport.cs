@@ -36,6 +36,8 @@ internal static class ComparePdfReport
             Write(string.Format(c, S("Security.Compare.Report.DocB"), r.NameB, r.PageCountB), body, black, 0);
             Write(string.Format(c, S("Security.Compare.Report.Summary"), r.Changes.Count, r.Changes.Count(x => x.Kind == CompareChangeKind.Inserted),
                 r.Changes.Count(x => x.Kind == CompareChangeKind.Deleted), r.Changes.Count(x => x.Kind == CompareChangeKind.Changed)), body, black, 0);
+            if (r.NotCompared.Count > 0) Write(CompareService.NotComparedText(r, c), bold, removed, 0);
+            foreach (var line in CompareService.CompletenessLines(r, c)) Write(line, body, black, 0);
             y += 6;
             foreach (var ch in r.Changes)
             {

@@ -49,6 +49,7 @@ cmd("File.VersionHistory", SHELL, "", "", B, "E81C", "Historia wersji", "Version
 cmd("File.WatchedFolders", SEC, "", "", B, "E8B7", "Monitorowane foldery", "Watched Folders")
 cmd("Edit.Undo", SHELL, "Ctrl+Z", "", B, "E7A7", "Cofnij", "Undo")
 cmd("Edit.Redo", SHELL, "Ctrl+Shift+Z;Ctrl+Y", "", B, "E7A6", "Ponów", "Redo")
+cmd("Edit.History", SHELL, "", "", B, "E823", "Historia zmian", "Change History")
 cmd("Edit.Copy", VIEWER, "Ctrl+C", "", B, "E8C8", "Kopiuj", "Copy")
 cmd("Edit.SelectAll", VIEWER, "Ctrl+A", "", B, "E8B3", "Zaznacz wszystko", "Select All")
 cmd("Shell.CommandSearch", SHELL, "Alt+Q", "", B, "E721", "Wyszukaj polecenie", "Search Commands")
@@ -363,7 +364,7 @@ TABS = [
 BACKSTAGE = ["File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.VersionHistory", "File.Close", "File.CloseAll", "File.Properties",
              "File.Print", "File.BatchPrint", "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard",
              "File.OptimizeReduceSize", "File.CompressToSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.WatchedFolders", "File.Settings", "File.Exit"]
-QAT = ["File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "File.Print"]
+QAT = ["File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "Edit.History", "File.Print"]
 
 # ------------------------------------------------------------------ walidacja
 ids = [c["id"] for c in C]

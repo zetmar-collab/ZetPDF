@@ -74,4 +74,28 @@
   <data name="Core.Probe.Incomplete.Title" xml:space="preserve"><value>File not fully checked</value></data>
   <data name="Core.Probe.Incomplete" xml:space="preserve"><value>The file could not be fully checked in the allotted time. Open it anyway? A file from an untrusted source may close the program; unsaved changes are protected by auto-save.</value></data>
   <data name="Core.Error.DiskFull" xml:space="preserve"><value>Not enough free disk space to save the file. {0}</value></data>
+  <data name="Core.Versions.Purge.Question" xml:space="preserve"><value>Version history keeps {0} earlier versions of this file – they may contain the data you just removed. Delete them now? This cannot be undone. The file on disk changes only when you save.</value></data>
+  <data name="Core.Versions.Purge.Title" xml:space="preserve"><value>Old file versions</value></data>
+  <data name="Core.Ocr.Language.pol" xml:space="preserve"><value>Polish</value></data>
+  <data name="Core.Ocr.Language.eng" xml:space="preserve"><value>English</value></data>
+  <data name="Core.Ocr.Language.ces" xml:space="preserve"><value>Czech</value></data>
+  <data name="Core.Ocr.Language.dan" xml:space="preserve"><value>Danish</value></data>
+  <data name="Core.Ocr.Language.deu" xml:space="preserve"><value>German</value></data>
+  <data name="Core.Ocr.Language.est" xml:space="preserve"><value>Estonian</value></data>
+  <data name="Core.Ocr.Language.fin" xml:space="preserve"><value>Finnish</value></data>
+  <data name="Core.Ocr.Language.fra" xml:space="preserve"><value>French</value></data>
+  <data name="Core.Ocr.Language.hun" xml:space="preserve"><value>Hungarian</value></data>
+  <data name="Core.Ocr.Language.ita" xml:space="preserve"><value>Italian</value></data>
+  <data name="Core.Ocr.Language.lav" xml:space="preserve"><value>Latvian</value></data>
+  <data name="Core.Ocr.Language.lit" xml:space="preserve"><value>Lithuanian</value></data>
+  <data name="Core.Ocr.Language.nld" xml:space="preserve"><value>Dutch</value></data>
+  <data name="Core.Ocr.Language.nor" xml:space="preserve"><value>Norwegian</value></data>
+  <data name="Core.Ocr.Language.por" xml:space="preserve"><value>Portuguese</value></data>
+  <data name="Core.Ocr.Language.ron" xml:space="preserve"><value>Romanian</value></data>
+  <data name="Core.Ocr.Language.rus" xml:space="preserve"><value>Russian</value></data>
+  <data name="Core.Ocr.Language.slk" xml:space="preserve"><value>Slovak</value></data>
+  <data name="Core.Ocr.Language.spa" xml:space="preserve"><value>Spanish</value></data>
+  <data name="Core.Ocr.Language.swe" xml:space="preserve"><value>Swedish</value></data>
+  <data name="Core.Ocr.Language.ukr" xml:space="preserve"><value>Ukrainian</value></data>
+  <data name="Core.Ocr.BadDownload" xml:space="preserve"><value>The downloaded file for language &quot;{0}&quot; does not match the expected checksum and was not saved.</value></data>
 </root>

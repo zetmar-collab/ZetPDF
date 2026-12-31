@@ -14,7 +14,7 @@ public static class Program
     {
         if (args.Length == 1 && args[0] == PdfProbeProtocol.Argument) return PdfProbeRunner.Run();
         App.Main();
-        return 0;
+        return Environment.ExitCode; // tryb --run-action zgłasza wynik kodem wyjścia
     }
 }
 

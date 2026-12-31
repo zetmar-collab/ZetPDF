@@ -12,6 +12,12 @@ public interface ITextEditService
 {
     Task<IReadOnlyList<PdfTextBlock>> GetTextBlocksAsync(byte[] pdf, int pageIndex, CancellationToken ct = default);
 
+    /// <summary>
+    /// Akapity z co najmniej dwóch linii. Ich Id przyjmują <see cref="CanRemoveTextBlockAsync"/> i <see cref="ReplaceTextBlockAsync"/>,
+    /// które wtedy łamią nowy tekst do szerokości akapitu.
+    /// </summary>
+    Task<IReadOnlyList<PdfTextBlock>> GetTextParagraphsAsync(byte[] pdf, int pageIndex, CancellationToken ct = default);
+
     /// <summary>Zastępuje blok nowym tekstem (stary usuwany ze strumienia, jeśli wykonalne; inaczej zakrywany – patrz OGRANICZENIA).</summary>
     /// <summary>Czy stary tekst bloku da się usunąć z pliku; gdy nie, edycja tylko go zakryje i nadal będzie można go odczytać.</summary>
     Task<bool> CanRemoveTextBlockAsync(byte[] pdf, int pageIndex, string blockId, CancellationToken ct = default);

@@ -130,6 +130,26 @@ public sealed class AutoSaveService
         }
     }
 
+    /// <summary>Kopie wszystkich zmienionych dokumentów od razu i na wątku wywołującym – przy zamykaniu Windows nie ma na co czekać.</summary>
+    public void SaveNowBlocking()
+    {
+        if (!_settings.Current.AutoSaveEnabled) return;
+        foreach (var session in _documents.Documents.ToArray())
+        {
+            if (!session.IsModified || Prepare(session) is not { } job) continue;
+            try
+            {
+                if (Store.Write(job.Info, job.Snapshot.GetSharedBytes(), () => !job.Tracked.Cancelled, CancellationToken.None))
+                    Saved(session, job);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _log.LogWarning(ex, "Autosave failed for {Id}", job.Tracked.Id);
+                Report(success: false);
+            }
+        }
+    }
+
     private async Task SaveOneAsync(IPdfDocumentSession session, CancellationToken ct)
     {
         if (!session.IsModified)
@@ -137,13 +157,41 @@ public sealed class AutoSaveService
             Drop(session);
             return;
         }
+        if (Prepare(session) is not { } job) return;
+        try
+        {
+            bool written = await Task.Run(() => Store.Write(job.Info, job.Snapshot.GetSharedBytes(), () => !job.Tracked.Cancelled, ct), ct);
+            if (written) Saved(session, job);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Bez okien: autozapis działa w tle, następny przebieg spróbuje ponownie (np. po zwolnieniu miejsca na dysku).
+            _log.LogWarning(ex, "Autosave failed for {Id}", job.Tracked.Id);
+            Report(success: false);
+        }
+    }
+
+    private sealed record Job(Tracked Tracked, DocumentSnapshot Snapshot, RecoveryInfo Info, string? Path);
+
+    private void Saved(IPdfDocumentSession session, Job job)
+    {
+        job.Tracked.Version = job.Snapshot.Version;
+        job.Tracked.Path = job.Path;
+        ReleaseRecovered(session);
+        Report(success: true);
+    }
+
+    /// <summary>Opis kopii do zapisania; null, gdy ten stan dokumentu już jest zapisany.</summary>
+    private Job? Prepare(IPdfDocumentSession session)
+    {
         var snapshot = session.Current;
         if (!_tracked.TryGetValue(session, out var tracked))
         {
             tracked = new Tracked(RecoveryStore.NewId());
             _tracked[session] = tracked;
         }
-        if (tracked.Version == snapshot.Version && tracked.Path == session.FilePath) return;
+        if (tracked.Version == snapshot.Version && tracked.Path == session.FilePath) return null;
 
         var source = (_documents as DocumentManager)?.GetRecoverySource(session) ?? default;
         var info = new RecoveryInfo
@@ -161,25 +209,7 @@ public sealed class AutoSaveService
             SourceModifiedUtcTicks = source.ModifiedUtcTicks,
             SourceSigned = source.Signed,
         };
-        var path = session.FilePath;
-        try
-        {
-            bool written = await Task.Run(() => Store.Write(info, snapshot.GetSharedBytes(), () => !tracked.Cancelled, ct), ct);
-            if (written)
-            {
-                tracked.Version = snapshot.Version;
-                tracked.Path = path;
-                ReleaseRecovered(session);
-                Report(success: true);
-            }
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Bez okien: autozapis działa w tle, następny przebieg spróbuje ponownie (np. po zwolnieniu miejsca na dysku).
-            _log.LogWarning(ex, "Autosave failed for {Id}", tracked.Id);
-            Report(success: false);
-        }
+        return new Job(tracked, snapshot, info, session.FilePath);
     }
 
     private void Drop(IPdfDocumentSession session)

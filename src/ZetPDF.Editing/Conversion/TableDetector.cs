@@ -4,7 +4,14 @@ namespace ZetPDF.Editing.Conversion;
 internal sealed record LayoutWord(string Text, double Left, double Right, double Baseline, double Size);
 
 /// <summary>Blok strony (od góry): tabela (wiele kolumn) albo pojedyncze wiersze tekstu (jedna kolumna).</summary>
-internal sealed record LayoutBlock(bool IsTable, IReadOnlyList<string[]> Rows);
+internal sealed record LayoutBlock(bool IsTable, IReadOnlyList<string[]> Rows)
+{
+    /// <summary>Tylko tabela: zakres pionowy, szerokości kolumn i rozmiar czcionki (do eksportu z układem).</summary>
+    public double Top { get; init; }
+    public double Bottom { get; init; }
+    public IReadOnlyList<double> ColumnWidths { get; init; } = Array.Empty<double>();
+    public double Size { get; init; }
+}
 
 /// <summary>
 /// Wykrywanie tabel z układu tekstu, bez linii siatki: słowa łączone w wiersze po linii bazowej, wiersze dzielone na
@@ -46,7 +53,15 @@ internal static class TableDetector
             if (end > i && TryBuildTable(rows.GetRange(i, end - i + 1)) is { } table)
             {
                 FlushText();
-                blocks.Add(new LayoutBlock(true, table));
+                var region = rows.GetRange(i, end - i + 1);
+                var columns = Columns(region.Where(r => r.IsMulti).ToList());
+                blocks.Add(new LayoutBlock(true, table)
+                {
+                    Top = region[0].Baseline + region[0].Size,
+                    Bottom = region[^1].Baseline - region[^1].Size * 0.35,
+                    ColumnWidths = columns.Select((c, n) => (n + 1 < columns.Count ? columns[n + 1].Left : c.Right + region[0].Size) - c.Left).ToList(),
+                    Size = region[0].Size,
+                });
                 i = end + 1;
                 continue;
             }

@@ -16,7 +16,7 @@ namespace ZetPDF.Editing.Ui.Ai;
 /// Panel asystenta. Łączy się z Ollamą dopiero po kliknięciu użytkownika; samo otwarcie panelu niczego nie wysyła. Odpowiedź jest zwykłym
 /// tekstem, a przyciski stron prowadzą do dokumentu, którego dotyczyła, także po zmianie karty.
 /// </summary>
-internal sealed class AiPanel : UserControl
+internal sealed class AiPanel : UserControl, IPanelOpenAware
 {
     public const string PanelId = "Panel.Ai";
     private static readonly string[] Languages = { "pl", "en", "de", "fr", "es", "it", "uk", "cs" };
@@ -33,6 +33,31 @@ internal sealed class AiPanel : UserControl
     private readonly StackPanel _names = new();
     private readonly Button _ask, _stop, _copy;
     private CancellationTokenSource? _run;
+
+    private bool _setupOffered;
+
+    internal Func<bool> IsOllamaInstalled { get; init; } = OllamaInstall.IsInstalled;
+    internal Action<string> OpenPage { get; init; } = page => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true })?.Dispose();
+
+    /// <summary>Bez Ollamy asystent nie zadziała: raz na uruchomienie programu proponujemy otwarcie strony z instalatorem.</summary>
+    public void OnOpenedByUser()
+    {
+        if (_setupOffered || _ctx.Dialogs is not { } dialogs) return;
+        // własny serwer pod innym adresem: Ollama na tym komputerze nie jest potrzebna
+        var s = Settings;
+        if (s.AllowRemote && Uri.TryCreate(s.Address.Trim(), UriKind.Absolute, out var server) && !OllamaClient.IsLocal(server)) return;
+        if (IsOllamaInstalled()) return;
+        _setupOffered = true;
+        if (!dialogs.Confirm(_loc["Edit.Ai.Setup.Offer"], _loc["Edit.Ai.Title"], MessageSeverity.Info)) return;
+        try
+        {
+            OpenPage(OllamaInstall.DownloadPage);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            dialogs.ShowError(ex);
+        }
+    }
 
     public AiPanel(EditingContext ctx, AiService ai)
     {
@@ -74,6 +99,7 @@ internal sealed class AiPanel : UserControl
 
         AddAction("Edit.Ai.Summarize", SummarizeAsync);
         AddAction("Edit.Ai.Invoice", InvoiceAsync);
+        AddAction("Edit.Ai.InvoiceBatch", InvoiceBatchAsync);
         AddAction("Edit.Ai.Names", NamesAsync);
         AddAction("Edit.Ai.Translate", TranslateAsync);
 
@@ -279,6 +305,27 @@ internal sealed class AiPanel : UserControl
         _output.Text = sb.ToString();
         foreach (int page in fields.Select(f => f.Page).OfType<int>().Distinct().Order()) AddPage(session, page);
         _status.Text = _loc[fields.Count == 0 ? "Edit.Ai.InvoiceEmpty" : fields.Any(f => !f.Found) ? "Edit.Ai.InvoiceCheck" : "Edit.Ai.InvoiceDone"];
+    }
+
+    /// <summary>Faktury z wybranych plików do jednej tabeli XLSX/CSV.</summary>
+    private async Task InvoiceBatchAsync(CancellationToken ct)
+    {
+        if (_ctx.Dialogs is not { } dialogs) return;
+        var files = dialogs.OpenFiles(_loc["Edit.Ai.Batch.Choose"], new[] { FileFilter.Pdf(_loc) }, multiselect: true);
+        if (files is null || files.Count == 0) { _status.Text = string.Empty; return; }
+        var target = dialogs.SaveFile(_loc["Edit.Ai.Batch.Save"],
+            new[] { new FileFilter(_loc["Edit.Filter.Excel"], "*.xlsx"), new FileFilter("CSV", "*.csv") }, _loc["Edit.Ai.Batch.FileName"] + ".xlsx");
+        if (target is null) { _status.Text = string.Empty; return; }
+        var s = await ReadyAsync(ct);
+        Clear();
+        var progress = new Progress<(int Done, int Total)>(p => { if (_run is not null && p.Done < p.Total) _status.Text = _loc.Format("Edit.Ai.Batch.Progress", p.Done + 1, p.Total); });
+        var (rows, cancelled) = await InvoiceBatch.ReadAsync(_ai, s, files, _loc, progress, ct);
+        if (rows.Count == 0) { _status.Text = _loc["Edit.Ai.Stopped"]; return; }
+        var labels = new InvoiceTableLabels(_loc["Edit.Ai.Batch.Column.File"], k => _loc["Edit.Ai.Invoice." + k], _loc["Edit.Ai.Batch.Column.Check"],
+            _loc["Edit.Ai.Batch.Column.Pages"], _loc["Edit.Ai.Batch.Column.Error"], _loc["Edit.Ai.Batch.FileName"]);
+        await InvoiceBatch.WriteAsync(rows, target, labels, CancellationToken.None); // po zatrzymaniu zapisujemy to, co już odczytane
+        _output.Text = string.Join(Environment.NewLine, rows.Select(r => r.File + " – " + (r.Error ?? _loc.Format("Edit.Ai.Batch.Fields", r.Fields.Count, r.Fields.Count(f => !f.Found)))));
+        _status.Text = _loc.Format(cancelled ? "Edit.Ai.Batch.Stopped" : "Edit.Ai.Batch.Done", rows.Count, files.Count, target);
     }
 
     internal async Task NamesAsync(CancellationToken ct)

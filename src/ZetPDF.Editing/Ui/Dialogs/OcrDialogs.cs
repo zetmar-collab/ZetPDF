@@ -14,29 +14,33 @@ namespace ZetPDF.Editing.Ui.Dialogs;
 internal sealed class OcrDialog : DialogBase
 {
     private readonly PageRangePicker _range;
-    private readonly CheckBox _pol, _eng, _skip, _review;
+    private readonly CheckBox _skip, _review;
+    private readonly List<(string Code, CheckBox Box)> _languages = new();
     private readonly TextBox _threshold;
 
-    public OcrDialog(ILocalizationService loc, int currentPage, int count, string languages, int threshold, bool review) : base(loc, "Edit.Ocr.Title")
+    public OcrDialog(ILocalizationService loc, int currentPage, int count, string languages, int threshold, bool review, IReadOnlyList<string>? installed = null) : base(loc, "Edit.Ocr.Title")
     {
         _range = new PageRangePicker(loc, currentPage, count, "ocrrange");
-        _pol = Ui.Check(loc, "Edit.Ocr.Polish", languages.Contains("pol", StringComparison.Ordinal));
-        _eng = Ui.Check(loc, "Edit.Ocr.English", languages.Contains("eng", StringComparison.Ordinal));
         _skip = Ui.Check(loc, "Edit.Ocr.SkipText", true);
         _review = Ui.Check(loc, "Edit.Ocr.Review", review);
         _threshold = Ui.Box(threshold.ToString(CultureInfo.CurrentCulture), 60);
         _threshold.HorizontalAlignment = HorizontalAlignment.Left;
         System.Windows.Automation.AutomationProperties.SetName(_threshold, loc["Edit.Ocr.Threshold"]);
-        var langs = new StackPanel { Orientation = Orientation.Horizontal };
-        _pol.Margin = new Thickness(0, 4, 12, 4);
-        langs.Children.Add(_pol);
-        langs.Children.Add(_eng);
+        var chosen = languages.Split('+');
+        var langs = new WrapPanel { MaxWidth = 340 };
+        foreach (var code in installed ?? new[] { "pol", "eng" })
+        {
+            var box = Ui.Check(loc, "Core.Ocr.Language." + code, chosen.Contains(code));
+            box.Margin = new Thickness(0, 4, 12, 4);
+            _languages.Add((code, box));
+            langs.Children.Add(box);
+        }
         SetBody(Ui.Form((Ui.Label(loc, "Edit.Range.Title"), _range), (Ui.Label(loc, "Edit.Ocr.Languages"), langs), (null, _skip),
             (Ui.Label(loc, "Edit.Ocr.Threshold"), _threshold), (null, _review), (null, Ui.Label(loc, "Edit.Ocr.Note", secondary: true))));
         AddOkCancel("Edit.Ocr.Start");
     }
 
-    public string Languages => string.Join('+', new[] { _pol.IsChecked == true ? "pol" : null, _eng.IsChecked == true ? "eng" : null }.Where(x => x is not null));
+    public string Languages => string.Join('+', _languages.Where(x => x.Box.IsChecked == true).Select(x => x.Code));
     public int Threshold => int.TryParse(_threshold.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var t) ? Math.Clamp(t, 0, 100) : 70;
     public bool Review => _review.IsChecked == true;
 

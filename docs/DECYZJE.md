@@ -348,5 +348,10 @@ Format: problem → decyzja → uzasadnienie. Decyzje oznaczone **[DO ZATWIERDZE
 ## D-54. Asystent AI
 - **Tylko Ollama i domyślnie tylko ten komputer.** Adres jest sprawdzany przed wysłaniem czegokolwiek, bez proxy i przekierowań. Nazwy inne niż `localhost` są obce, nawet gdy dziś wskazują ten komputer, bo wpis DNS może się zmienić.
 - **Żadnych połączeń bez kliknięcia:** otwarcie panelu nie sprawdza nawet, czy Ollama działa.
+- **Brak Ollamy:** po otwarciu asystenta przez użytkownika program sprawdza tylko pliki i procesy. Jeżeli Ollamy nie ma, pyta, czy otworzyć ollama.com/download. Sam niczego nie pobiera ani nie instaluje. Przy własnym serwerze pod innym adresem nie pyta.
 - **Treść dokumentu to dane.** Jest odgrodzona znacznikami, których sama nie może zamknąć, a odpowiedź modelu to tylko tekst: program niczego na jej podstawie nie wykonuje. Wstrzyknięte polecenie może najwyżej zepsuć odpowiedź.
 - **Indeks w pamięci (BM25)**, bez osobnego modelu osadzeń: działa z każdym modelem i nic nie zostawia na dysku.
+
+## D-55. Pobieranie języków OCR
+- **Tylko na kliknięcie** w Ustawieniach (zgodnie z D-47: żadnej sieci bez polecenia użytkownika).
+- **Przypięty commit `tessdata_fast`** oraz sprawdzenie rozmiaru i sumy każdego pliku przed użyciem; nowsze dane wymagają nowej wersji programu.

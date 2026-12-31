@@ -20,8 +20,6 @@ public sealed class TesseractOcrService : IOcrService
     /// <summary>Znacznik strumienia warstwy OCR obszaru (nie zastępuje warstwy strony).</summary>
     public const string RegionLayerMarker = "ocr-region";
 
-    private static readonly string[] KnownLanguages = { "pol", "eng" };
-
     private readonly TesseractBootstrap _boot;
     private readonly IPdfRenderer _renderer;
     private readonly ILocalizationService? _loc;
@@ -50,7 +48,7 @@ public sealed class TesseractOcrService : IOcrService
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(options);
-        var languages = NormalizeLanguages(options.Languages);
+        var languages = NormalizeLanguages(options.Languages, InstalledLanguages());
         return Task.Run(async () =>
         {
             using var doc = await _renderer.OpenAsync(pdf, null, ct).ConfigureAwait(false);
@@ -121,7 +119,7 @@ public sealed class TesseractOcrService : IOcrService
     public Task<IReadOnlyList<OcrWord>> RecognizeBitmapAsync(RenderedBitmap bitmap, string languages, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(bitmap);
-        var langs = NormalizeLanguages(languages);
+        var langs = NormalizeLanguages(languages, InstalledLanguages());
         return Task.Run<IReadOnlyList<OcrWord>>(() =>
         {
             using var engine = _boot.CreateEngine(langs);
@@ -218,10 +216,14 @@ public sealed class TesseractOcrService : IOcrService
         return false;
     }
 
-    private static string NormalizeLanguages(string? languages)
+    /// <summary>Wbudowane i pobrane: każdy plik .traineddata w katalogu silnika.</summary>
+    private IReadOnlyList<string> InstalledLanguages() =>
+        Directory.EnumerateFiles(_boot.TessdataDirectory, "*.traineddata").Select(f => Path.GetFileNameWithoutExtension(f)!).ToList();
+
+    private static string NormalizeLanguages(string? languages, IReadOnlyList<string> installed)
     {
         var parts = (languages ?? "pol+eng").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(p => KnownLanguages.Contains(p, StringComparer.OrdinalIgnoreCase)).Select(p => p.ToLowerInvariant()).Distinct().ToList();
+            .Where(p => installed.Contains(p, StringComparer.OrdinalIgnoreCase)).Select(p => p.ToLowerInvariant()).Distinct().ToList();
         return parts.Count == 0 ? "pol+eng" : string.Join('+', parts);
     }
 

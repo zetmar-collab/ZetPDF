@@ -341,4 +341,9 @@ external links: {5}</value></data>
   <data name="Pages.Scan.DuplicateItem" xml:space="preserve"><value>Page {0}: same as page {1}</value></data>
   <data name="Pages.Scan.Delete" xml:space="preserve"><value>Delete selected</value></data>
   <data name="Pages.Scan.None" xml:space="preserve"><value>No blank or duplicate pages found.</value></data>
+  <data name="Pages.Bates.Stopped" xml:space="preserve"><value>Numbering stopped. {0} of {3} files were written to {1}; last number: {2}.</value></data>
+  <data name="Pages.Rotate.Custom" xml:space="preserve"><value>Other angle…</value></data>
+  <data name="Pages.Rotate.Angle" xml:space="preserve"><value>Angle (positive = clockwise)</value></data>
+  <data name="Pages.Rotate.Fit" xml:space="preserve"><value>Shrink so that the content stays on the page</value></data>
+  <data name="Pages.Rotate.CustomHint" xml:space="preserve"><value>The page content is turned. Comments, links and form fields stay where they are.</value></data>
 </root>

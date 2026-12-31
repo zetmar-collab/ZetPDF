@@ -278,6 +278,29 @@ public sealed partial class PageOperations : IPageOperations
             return PdfIo.Save(doc);
         }, ct);
 
+    public Task<byte[]> RotateContentAsync(byte[] pdf, IReadOnlyList<int> pages, double degrees, bool fitToPage, CancellationToken ct = default) =>
+        Task.Run(() =>
+        {
+            if (!double.IsFinite(degrees)) throw new ArgumentOutOfRangeException(nameof(degrees));
+            using var doc = PdfIo.OpenModify(pdf);
+            double radians = degrees * Math.PI / 180, cos = Math.Abs(Math.Cos(radians)), sin = Math.Abs(Math.Sin(radians));
+            foreach (var p in Distinct(pages, doc.PageCount))
+            {
+                ct.ThrowIfCancellationRequested();
+                var page = doc.Pages[p];
+                var box = page.HasCropBox ? page.CropBox : page.MediaBox;
+                double w = box.Width, h = box.Height, cx = (box.X1 + box.X2) / 2, cy = (box.Y1 + box.Y2) / 2;
+                double scale = fitToPage ? Math.Min(1, Math.Min(w / (w * cos + h * sin), h / (w * sin + h * cos))) : 1;
+                var m = PdfMatrix.Translation(-cx, -cy).Then(PdfMatrix.Rotation(-degrees)).Then(PdfMatrix.Scaling(scale, scale)).Then(PdfMatrix.Translation(cx, cy));
+                PdfIo.EnsureWrapped(page);
+                var head = string.Format(System.Globalization.CultureInfo.InvariantCulture, "q {0:0.######} {1:0.######} {2:0.######} {3:0.######} {4:0.####} {5:0.####} cm\n",
+                    m.A, m.B, m.C, m.D, m.E, m.F);
+                PdfIo.PrependContent(page, PdfIo.Latin1(head));
+                PdfIo.AppendContent(page, PdfIo.Latin1("\nQ\n"));
+            }
+            return PdfIo.Save(doc);
+        }, ct);
+
     // ------------------------------------------------------------------ pomocniki
 
     internal static void Validate(IReadOnlyList<int> pages, int count, string param)

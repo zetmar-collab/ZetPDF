@@ -57,4 +57,18 @@ public class SnapshotSharingTests
         for (int i = 0; i < 10; i++) await session.History.RedoAsync();
         Assert.Equal("wersja 9", PdfSharpEdit.Read(session.Current.GetSharedBytes(), d => d.Info.Keywords));
     }
+    [Fact]
+    public void Spilled_snapshot_returns_to_memory_on_shared_read()
+    {
+        var snapshot = DocumentSnapshot.FromBytes(Noise(700_000, 5));
+        var copy = snapshot.GetBytes();
+        var dir = TestPaths.NewDirectory();
+        snapshot.SpillToDisk(dir, protect: true);
+        Assert.False(snapshot.IsInMemory);
+        Assert.Equal(copy, snapshot.GetSharedBytes());
+        Assert.True(snapshot.IsInMemory);
+        Assert.Same(snapshot.GetSharedBytes(), snapshot.GetSharedBytes());
+        Assert.Empty(Directory.GetFiles(dir));
+    }
+
 }

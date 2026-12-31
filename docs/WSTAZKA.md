@@ -5,7 +5,7 @@
 
 ## Pasek szybkiego dostępu
 
-`File.Open`, `File.Save`, `Edit.Undo`, `Edit.Redo`, `File.Print`
+`File.Open`, `File.Save`, `Edit.Undo`, `Edit.Redo`, `Edit.History`, `File.Print`
 
 ## Plik (backstage)
 
@@ -324,11 +324,11 @@
 
 | Moduł | Agent | Liczba |
 |---|---|---|
-| Shell | ui-shell | 28 |
+| Shell | ui-shell | 29 |
 | Viewer | renderer-viewer | 40 |
 | Pages | pages-engine | 42 |
 | Annotations | annotations-forms | 58 |
 | Editing | edit-convert-ocr | 40 |
 | Security | security-signatures | 14 |
 
-Razem: 222 poleceń, 12 kart, 47 grup.
+Razem: 223 poleceń, 12 kart, 47 grup.

@@ -41,6 +41,11 @@ internal static class FormEngine
                 Required = (f.Flags & FieldNode.FfRequired) != 0,
                 ReadOnly = (f.Flags & FieldNode.FfReadOnly) != 0,
                 Multiline = (f.Flags & FieldNode.FfMultiline) != 0,
+                MaxLength = kind == FormFieldKind.Text ? f.MaxLength : 0,
+                Editable = kind == FormFieldKind.ComboBox && (f.Flags & FieldNode.FfEditableCombo) != 0,
+                Comb = kind == FormFieldKind.Text && (f.Flags & FieldNode.FfComb) != 0,
+                Password = kind == FormFieldKind.Text && (f.Flags & FieldNode.FfPassword) != 0,
+                MultiSelect = kind == FormFieldKind.ListBox && (f.Flags & FieldNode.FfMultiSelect) != 0,
                 IsSigned = kind == FormFieldKind.Signature && f.Inherited("/V") is PdfDictionary,
                 TabOrder = tab,
             });
@@ -80,6 +85,27 @@ internal static class FormEngine
                 }
                 f.Dict.Elements["/V"] = Name("/" + value);
                 break;
+            case FormFieldKind.ListBox when (f.Flags & FieldNode.FfMultiSelect) != 0:
+                var all = f.Options;
+                var wanted = value.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(x => x.TrimEnd('\r'))
+                    .Select(x => all.FirstOrDefault(o => o.Display == x || o.Export == x).Export ?? x).Distinct()
+                    .OrderBy(x => all.FindIndex(o => o.Export == x)).ToList();
+                if (wanted.Count == 0) f.Dict.Elements.Remove("/V");
+                else if (wanted.Count == 1) f.Dict.Elements["/V"] = Str(wanted[0]);
+                else
+                {
+                    var array = new PdfArray(doc);
+                    foreach (var x in wanted) array.Elements.Add(Str(x));
+                    f.Dict.Elements["/V"] = array;
+                }
+                var indices = new PdfArray(doc);
+                foreach (var i in wanted.Select(x => all.FindIndex(o => o.Export == x)).Where(i => i >= 0)) indices.Elements.Add(new PdfInteger(i));
+                if (indices.Elements.Count > 0) f.Dict.Elements["/I"] = indices;
+                else f.Dict.Elements.Remove("/I");
+                break;
+            case FormFieldKind.Text when (f.Flags & FieldNode.FfPassword) != 0:
+                f.Dict.Elements.Remove("/V"); // ISO 32000: hasła nie wolno zapisać w pliku
+                break;
             case FormFieldKind.ComboBox or FormFieldKind.ListBox:
                 // wartość wyświetlana → eksport
                 var opt = f.Options.FirstOrDefault(o => o.Display == value || o.Export == value);
@@ -95,6 +121,8 @@ internal static class FormEngine
             case FormFieldKind.PushButton or FormFieldKind.Signature:
                 return;
             default:
+                if (kind == FormFieldKind.Text && f.MaxLength > 0 && value.Length > f.MaxLength)
+                    value = value[..(char.IsHighSurrogate(value[f.MaxLength - 1]) ? f.MaxLength - 1 : f.MaxLength)];
                 if (value.Length == 0) f.Dict.Elements.Remove("/V");
                 else f.Dict.Elements["/V"] = Str(value);
                 break;
@@ -212,8 +240,10 @@ internal static class FormEngine
             case FormFieldKind.Text or FormFieldKind.Date:
                 f.Elements["/FT"] = Name("/Tx");
                 if (spec.Multiline && spec.Kind == FormFieldKind.Text) ff |= FieldNode.FfMultiline;
+                if (spec.Kind == FormFieldKind.Text) ff |= TextFlags(f, spec);
                 if (spec.Kind == FormFieldKind.Date) privf.Elements["/DateFormat"] = Str(string.IsNullOrWhiteSpace(spec.DateFormat) ? "yyyy-MM-dd" : spec.DateFormat!);
-                if (spec.DefaultValue.Length > 0) { f.Elements["/DV"] = Str(spec.DefaultValue); f.Elements["/V"] = Str(spec.DefaultValue); }
+                // pole hasła: także wartość domyślna nie może trafić do pliku
+                if (spec.DefaultValue.Length > 0 && (ff & FieldNode.FfPassword) == 0) { f.Elements["/DV"] = Str(spec.DefaultValue); f.Elements["/V"] = Str(spec.DefaultValue); }
                 f.Elements["/MK"] = Mk(doc, null);
                 break;
             case FormFieldKind.CheckBox:
@@ -230,6 +260,7 @@ internal static class FormEngine
             case FormFieldKind.ComboBox or FormFieldKind.ListBox:
                 f.Elements["/FT"] = Name("/Ch");
                 if (spec.Kind == FormFieldKind.ComboBox) ff |= FieldNode.FfCombo;
+                else if (spec.MultiSelect) ff |= FieldNode.FfMultiSelect;
                 f.Elements["/Opt"] = OptArray(doc, spec.Options);
                 if (spec.DefaultValue.Length > 0) { f.Elements["/DV"] = Str(spec.DefaultValue); f.Elements["/V"] = Str(spec.DefaultValue); }
                 f.Elements["/MK"] = Mk(doc, null);
@@ -262,16 +293,37 @@ internal static class FormEngine
 
     private static int CommonFlags(FormFieldSpec spec) => (spec.ReadOnly ? FieldNode.FfReadOnly : 0) | (spec.Required ? FieldNode.FfRequired : 0);
 
+    /// <summary>Limit znaków (/MaxLen) i flagi hasła oraz komórek. Komórki wymagają limitu i nie łączą się z hasłem ani wieloma liniami.</summary>
+    private static int TextFlags(PdfDictionary field, FormFieldSpec spec)
+    {
+        if (spec.MaxLength > 0) field.Elements["/MaxLen"] = new PdfInteger(spec.MaxLength);
+        else field.Elements.Remove("/MaxLen");
+        int ff = spec.Password && !spec.Multiline ? FieldNode.FfPassword : 0;
+        if (spec.Comb && spec.MaxLength > 0 && !spec.Password && !spec.Multiline) ff |= FieldNode.FfComb;
+        if (ff == FieldNode.FfPassword)
+        {
+            field.Elements.Remove("/V");
+            field.Elements.Remove("/DV");
+        }
+        return ff;
+    }
+
     private static string SafeName(string s)
     {
         var chars = s.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_').ToArray();
         return chars.Length == 0 ? "Yes" : new string(chars);
     }
 
-    private static PdfArray OptArray(PdfDocument doc, IReadOnlyList<string> options)
+    /// <param name="existing">Dotychczasowe pary (eksport, wyświetlana) – opcja o niezmienionej nazwie zachowuje wartość eksportu.</param>
+    private static PdfArray OptArray(PdfDocument doc, IReadOnlyList<string> options, IReadOnlyList<(string Export, string Display)>? existing = null)
     {
         var a = new PdfArray(doc);
-        foreach (var o in options.Where(o => !string.IsNullOrWhiteSpace(o))) a.Elements.Add(Str(o.Trim()));
+        foreach (var o in options.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()))
+        {
+            var export = existing?.FirstOrDefault(x => x.Display == o).Export;
+            if (export is null || export == o) a.Elements.Add(Str(o));
+            else a.Elements.Add(new PdfArray(doc, Str(export), Str(o)));
+        }
         return a;
     }
 
@@ -340,11 +392,22 @@ internal static class FormEngine
             d.Elements["/T"] = Str(newPartial);
         }
         var kind = f.Kind;
+        if (kind == FormFieldKind.Text)
+        {
+            ff &= ~(FieldNode.FfPassword | FieldNode.FfComb);
+            ff |= TextFlags(d, spec);
+            d.Elements["/Ff"] = new PdfInteger(ff);
+        }
+        if (kind == FormFieldKind.ListBox)
+        {
+            ff = spec.MultiSelect ? ff | FieldNode.FfMultiSelect : ff & ~FieldNode.FfMultiSelect;
+            d.Elements["/Ff"] = new PdfInteger(ff);
+        }
         if (kind is FormFieldKind.Text or FormFieldKind.Date or FormFieldKind.ComboBox or FormFieldKind.ListBox)
         {
-            if (spec.DefaultValue.Length > 0) d.Elements["/DV"] = Str(spec.DefaultValue); else d.Elements.Remove("/DV");
+            if (spec.DefaultValue.Length > 0 && (kind != FormFieldKind.Text || (ff & FieldNode.FfPassword) == 0)) d.Elements["/DV"] = Str(spec.DefaultValue); else d.Elements.Remove("/DV");
         }
-        if (kind is FormFieldKind.ComboBox or FormFieldKind.ListBox) d.Elements["/Opt"] = OptArray(doc, spec.Options);
+        if (kind is FormFieldKind.ComboBox or FormFieldKind.ListBox) d.Elements["/Opt"] = OptArray(doc, spec.Options, f.Options.Select(o => (o.Export, o.Display)).ToList());
         if (kind != FormFieldKind.RadioButton)
             d.Elements["/DA"] = new PdfString(AnnotModel.BuildDa(spec.Style.FontSize, spec.Style.Color));
         var priv = Dict(d, AnnotModel.PrivateKey) ?? NewDict(doc);
@@ -358,7 +421,9 @@ internal static class FormEngine
             var mk = Dict(w0, "/MK") ?? Mk(doc, new PdfColor(255, 220, 220, 220));
             mk.Elements["/CA"] = Str(spec.ButtonCaption ?? spec.Name);
             w0.Elements["/MK"] = mk;
-            SetAction(doc, w0, spec);
+            // akcji, której okno właściwości nie pokazuje (np. „następna strona”, wysłanie formularza), nie ruszamy
+            var current = Dict(w0, "/A") is { } act ? NameOf(act, "/S") : null;
+            if (spec.ButtonAction != FormButtonAction.None || current is null or "/ResetForm" or "/URI") SetAction(doc, w0, spec);
         }
         // położenie: pojedynczy widżet albo opcja o danej wartości eksportu
         PdfDictionary? target = f.Widgets.Count == 1 ? f.Widgets[0]
@@ -400,6 +465,10 @@ internal static class FormEngine
             Required = info.Required,
             ReadOnly = info.ReadOnly,
             Multiline = info.Multiline,
+            MaxLength = info.MaxLength,
+            Comb = info.Comb,
+            Password = info.Password,
+            MultiSelect = info.MultiSelect,
             Style = new TextStyle
             {
                 FontSize = size,

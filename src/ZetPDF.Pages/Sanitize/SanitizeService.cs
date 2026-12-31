@@ -71,7 +71,8 @@ public sealed class SanitizeService : ISanitizeService
                     var sub = PdfIo.GetName(a, "/Subtype");
                     bool remove = false;
                     if (sub == "/FileAttachment" && options.Attachments) { remove = true; attachments++; }
-                    else if (sub is not ("/Link" or "/Widget" or "/Popup") && options.Comments) { remove = true; comments++; }
+                    // plik przypięty do strony to załącznik, nie komentarz – o nim decyduje osobna opcja
+                    else if (sub is not ("/Link" or "/Widget" or "/Popup" or "/FileAttachment") && options.Comments) { remove = true; comments++; }
                     else if (sub == "/Popup" && options.Comments) remove = true;
                     if (!remove && options.JavaScript)
                     {
@@ -221,36 +222,34 @@ public sealed class SanitizeService : ISanitizeService
             if (baseOff) foreach (var id in all) if (!on.Contains(id)) off.Add(id);
             foreach (var r in PdfIo.GetArray(d, "/OFF")?.Elements.OfType<PdfReference>() ?? Enumerable.Empty<PdfReference>()) off.Add(r.ObjectID);
         }
-        if (off.Count > 0)
+        // Także bez wyłączonych warstw: grupa „gdy któraś wyłączona” jest wtedy ukryta.
+        foreach (var page in doc.Pages)
         {
-            foreach (var page in doc.Pages)
+            ct.ThrowIfCancellationRequested();
+            var res = PdfIo.GetDict(page, "/Resources");
+            // Warstwa może zaczynać się w jednym strumieniu, a kończyć w innym, więc sprawdzamy całą treść strony. Wynik to nowy
+            // strumień tylko tej strony – dotychczasowe mogą być wspólne z innymi stronami.
+            var data = PdfIo.ReadContent(page);
+            var stripped = StripOptionalContent(data, res, off);
+            if (!ReferenceEquals(stripped, data)) page.Elements["/Contents"] = PdfIo.NewStream(doc, stripped).Reference!;
+            if (PdfIo.GetArray(page, "/Annots") is { } annots)
+                for (int i = annots.Elements.Count - 1; i >= 0; i--)
+                    if (PdfIo.Resolve(annots.Elements[i]) is PdfDictionary a && IsHidden(a.Elements["/OC"], off)) annots.Elements.RemoveAt(i);
+        }
+        foreach (var obj in doc.Internals.GetAllObjects().OfType<PdfDictionary>())
+        {
+            if (obj.Stream is null) continue;
+            if (PdfIo.GetName(obj, "/Subtype") is "/Form" or "/Image" && IsHidden(obj.Elements["/OC"], off))
             {
-                ct.ThrowIfCancellationRequested();
-                var res = PdfIo.GetDict(page, "/Resources");
-                // Warstwa może zaczynać się w jednym strumieniu, a kończyć w innym, więc sprawdzamy całą treść strony. Wynik to nowy
-                // strumień tylko tej strony – dotychczasowe mogą być wspólne z innymi stronami.
-                var data = PdfIo.ReadContent(page);
-                var stripped = StripOptionalContent(data, res, off);
-                if (!ReferenceEquals(stripped, data)) page.Elements["/Contents"] = PdfIo.NewStream(doc, stripped).Reference!;
-                if (PdfIo.GetArray(page, "/Annots") is { } annots)
-                    for (int i = annots.Elements.Count - 1; i >= 0; i--)
-                        if (PdfIo.Resolve(annots.Elements[i]) is PdfDictionary a && IsHidden(a.Elements["/OC"], off)) annots.Elements.RemoveAt(i);
+                // XObject warstwy ukrytej: pusty (formularz) / przezroczysty 1x1 nie jest potrzebny – formularz opróżniamy
+                if (PdfIo.GetName(obj, "/Subtype") == "/Form") { PdfIo.SetStreamData(obj, Array.Empty<byte>()); obj.Elements["/Resources"] = new PdfDictionary(); }
+                else { obj.Elements["/ImageMask"] = new PdfBoolean(true); obj.Elements.Remove("/ColorSpace"); obj.Elements.Remove("/SMask"); obj.Elements["/Decode"] = PdfIo.NumberArray(null, 1, 0); obj.Elements.SetInteger("/BitsPerComponent", 1); obj.Elements.SetInteger("/Width", 1); obj.Elements.SetInteger("/Height", 1); obj.Elements.Remove("/Filter"); obj.Elements.Remove("/DecodeParms"); obj.Stream.Value = new byte[] { 0 }; }
             }
-            foreach (var obj in doc.Internals.GetAllObjects().OfType<PdfDictionary>())
+            else if (PdfIo.GetName(obj, "/Subtype") == "/Form")
             {
-                if (obj.Stream is null) continue;
-                if (PdfIo.GetName(obj, "/Subtype") is "/Form" or "/Image" && IsHidden(obj.Elements["/OC"], off))
-                {
-                    // XObject warstwy ukrytej: pusty (formularz) / przezroczysty 1x1 nie jest potrzebny – formularz opróżniamy
-                    if (PdfIo.GetName(obj, "/Subtype") == "/Form") { PdfIo.SetStreamData(obj, Array.Empty<byte>()); obj.Elements["/Resources"] = new PdfDictionary(); }
-                    else { obj.Elements["/ImageMask"] = new PdfBoolean(true); obj.Elements.Remove("/ColorSpace"); obj.Elements.Remove("/SMask"); obj.Elements["/Decode"] = PdfIo.NumberArray(null, 1, 0); obj.Elements.SetInteger("/BitsPerComponent", 1); obj.Elements.SetInteger("/Width", 1); obj.Elements.SetInteger("/Height", 1); obj.Elements.Remove("/Filter"); obj.Elements.Remove("/DecodeParms"); obj.Stream.Value = new byte[] { 0 }; }
-                }
-                else if (PdfIo.GetName(obj, "/Subtype") == "/Form")
-                {
-                    var data = PdfIo.StreamData(obj);
-                    var nd = StripOptionalContent(data, PdfIo.GetDict(obj, "/Resources"), off);
-                    if (!ReferenceEquals(nd, data)) PdfIo.SetStreamData(obj, nd);
-                }
+                var data = PdfIo.StreamData(obj);
+                var nd = StripOptionalContent(data, PdfIo.GetDict(obj, "/Resources"), off);
+                if (!ReferenceEquals(nd, data)) PdfIo.SetStreamData(obj, nd);
             }
         }
         catalog.Elements.Remove("/OCProperties");
@@ -260,18 +259,37 @@ public sealed class SanitizeService : ISanitizeService
     private static bool IsHidden(PdfItem? oc, HashSet<PdfObjectID> off)
     {
         if (oc is PdfReference r && off.Contains(r.ObjectID)) return true;
-        // OCMD: /OCGs z polityką AnyOn (domyślnie) – ukryte, gdy wszystkie wskazane są wyłączone
-        if (PdfIo.Resolve(oc) is PdfDictionary md && PdfIo.GetName(md, "/Type") == "/OCMD")
+        if (PdfIo.Resolve(oc) is not PdfDictionary md || PdfIo.GetName(md, "/Type") != "/OCMD") return false;
+        // OCMD: wyrażenie /VE ma pierwszeństwo przed polityką /P
+        if (PdfIo.Resolve(md.Elements["/VE"]) is PdfArray expression && IsVisible(expression, off, 0) is { } visible) return !visible;
+        var ids = PdfIo.Resolve(md.Elements["/OCGs"]) switch
         {
-            var ocgs = PdfIo.Resolve(md.Elements["/OCGs"]);
-            var ids = ocgs switch
-            {
-                PdfArray a => a.Elements.OfType<PdfReference>().Select(x => x.ObjectID).ToList(),
-                _ => md.Elements["/OCGs"] is PdfReference single ? new List<PdfObjectID> { single.ObjectID } : new List<PdfObjectID>(),
-            };
-            return ids.Count > 0 && ids.All(off.Contains);
+            PdfArray a => a.Elements.OfType<PdfReference>().Select(x => x.ObjectID).ToList(),
+            _ => md.Elements["/OCGs"] is PdfReference single ? new List<PdfObjectID> { single.ObjectID } : new List<PdfObjectID>(),
+        };
+        if (ids.Count == 0) return false;
+        return PdfIo.GetName(md, "/P") switch
+        {
+            "/AllOn" => ids.Any(off.Contains),
+            "/AnyOff" => !ids.Any(off.Contains),
+            "/AllOff" => !ids.All(off.Contains),
+            _ => ids.All(off.Contains), // AnyOn (domyślnie)
+        };
+    }
+
+    /// <summary>Wartość wyrażenia /VE ([/And|/Or|/Not operandy…]); null = nieczytelne.</summary>
+    private static bool? IsVisible(PdfItem? item, HashSet<PdfObjectID> off, int depth)
+    {
+        if (depth > 32) return null;
+        if (item is PdfReference r && PdfIo.Resolve(r) is PdfDictionary) return !off.Contains(r.ObjectID);
+        if (PdfIo.Resolve(item) is not PdfArray a || a.Elements.Count < 2 || a.Elements[0] is not PdfName op) return null;
+        var parts = new List<bool>();
+        for (int i = 1; i < a.Elements.Count; i++)
+        {
+            if (IsVisible(a.Elements[i], off, depth + 1) is not { } part) return null;
+            parts.Add(part);
         }
-        return false;
+        return op.Value switch { "/And" => parts.All(x => x), "/Or" => parts.Any(x => x), "/Not" => !parts[0], _ => null };
     }
 
     /// <summary>Wycina z treści sekwencje /OC /nazwa BDC … EMC dla warstw ukrytych (z zagnieżdżeniem BMC/BDC).</summary>

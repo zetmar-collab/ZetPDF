@@ -72,6 +72,40 @@ public class WatchedFoldersTests
     }
 
     [Fact]
+    public async Task Problem_that_is_not_the_files_fault_is_reported_once_and_retried_later()
+    {
+        var (host, watch, folder) = await CreateAsync();
+        using var _ = host;
+        await File.WriteAllTextAsync(folder.OutputFolder, "plik zamiast folderu wyników");
+        await File.WriteAllBytesAsync(Path.Combine(folder.Folder, "c.pdf"), SamplePdfFactory.Text(1));
+        await Scan(watch, 5);
+        Assert.Equal(WatchState.Failed, Assert.Single(watch.Items).State);
+        File.Delete(folder.OutputFolder);
+        await Scan(watch, 2);
+        Assert.Equal(new[] { WatchState.Failed, WatchState.Done }, watch.Items.Select(i => i.State));
+    }
+
+    [Fact]
+    public async Task Failed_file_can_be_retried_and_each_batch_is_announced()
+    {
+        var (host, watch, folder) = await CreateAsync();
+        using var _ = host;
+        var batches = new List<(int, int)>();
+        watch.BatchFinished += (_, b) => batches.Add((b.Done, b.Failed));
+        var file = Path.Combine(folder.Folder, "d.pdf");
+        await File.WriteAllBytesAsync(file, SamplePdfFactory.NotAPdf());
+        await Scan(watch, 4);
+        Assert.Equal(new[] { (0, 1) }, batches);
+        Assert.Single(watch.Items);
+
+        Assert.True(watch.Retry(file));
+        await Scan(watch, 1);
+        Assert.Equal(2, watch.Items.Count(i => i.State == WatchState.Failed));
+        Assert.Equal(new[] { (0, 1), (0, 1) }, batches);
+        Assert.False(watch.Retry(Path.Combine(folder.Folder, "nie ma.pdf")));
+    }
+
+    [Fact]
     public async Task Loops_and_interactive_actions_are_rejected()
     {
         var (host, watch, a) = await CreateAsync();

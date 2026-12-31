@@ -95,10 +95,11 @@ internal sealed class InlineEditor
     }
 
     /// <summary>Pole tekstowe w miejscu (prostokąt w układzie widoku).</summary>
-    public static void EditText(IDocumentView view, Rect viewRect, string initial, bool multiline, double fontSizeDip, Action<EditorExit, string> done)
+    public static void EditText(IDocumentView view, Rect viewRect, string initial, bool multiline, double fontSizeDip, Action<EditorExit, string> done, int maxLength = 0)
     {
         var tb = new TextBox
         {
+            MaxLength = maxLength,
             Text = initial,
             AcceptsReturn = multiline,
             TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
@@ -112,6 +113,24 @@ internal sealed class InlineEditor
         };
         var ed = new InlineEditor(view, viewRect, tb, () => tb.Text, done);
         ed.Open(tb);
+    }
+
+    /// <summary>Pole hasła w miejscu: znaki są ukryte.</summary>
+    public static void EditPassword(IDocumentView view, Rect viewRect, Action<EditorExit, string> done, int maxLength = 0)
+    {
+        var box = new PasswordBox { MaxLength = maxLength, MinWidth = Math.Max(60, viewRect.Width), MinHeight = Math.Max(20, viewRect.Height), BorderThickness = new Thickness(0) };
+        var ed = new InlineEditor(view, viewRect, box, () => box.Password, done);
+        ed.Open(box);
+    }
+
+    /// <summary>Lista wielokrotnego wyboru; wynik i wartość początkowa to pozycje rozdzielone znakiem nowej linii.</summary>
+    public static void EditMultiChoice(IDocumentView view, Rect viewRect, IReadOnlyList<string> options, string current, Action<EditorExit, string> done)
+    {
+        var list = new ListBox { SelectionMode = SelectionMode.Multiple, MinWidth = Math.Max(80, viewRect.Width), MaxHeight = 240 };
+        foreach (var o in options) list.Items.Add(o);
+        foreach (var o in current.Split('\n').Where(options.Contains)) list.SelectedItems.Add(o);
+        var ed = new InlineEditor(view, viewRect, list, () => string.Join("\n", options.Where(o => list.SelectedItems.Contains(o))), done);
+        ed.Open(list);
     }
 
     /// <summary>Lista wyboru w miejscu (pole kombi/lista). editable = można wpisać własną wartość.</summary>

@@ -137,7 +137,10 @@ internal sealed class FormFillController
         switch (f.Kind)
         {
             case FormFieldKind.ComboBox:
-                InlineEditor.EditChoice(view, rect, f.Options, DisplayOf(f), editable: false, Done);
+                InlineEditor.EditChoice(view, rect, f.Options, DisplayOf(f), editable: f.Editable, Done);
+                break;
+            case FormFieldKind.ListBox when f.MultiSelect:
+                InlineEditor.EditMultiChoice(view, new Rect(rect.X, rect.Y, rect.Width, Math.Max(rect.Height, 60)), f.Options, DisplayOf(f), Done);
                 break;
             case FormFieldKind.ListBox:
                 InlineEditor.EditChoice(view, new Rect(rect.X, rect.Y, rect.Width, Math.Max(rect.Height, 60)), f.Options, DisplayOf(f), editable: false, Done);
@@ -148,14 +151,22 @@ internal sealed class FormFillController
                 DateTime? cur = DateTime.TryParseExact(f.Value, fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
                 InlineEditor.EditDate(view, rect, cur, fmt, Done);
                 break;
+            case FormFieldKind.Text when f.Password:
+                InlineEditor.EditPassword(view, rect, (exit, value) =>
+                {
+                    if (exit != EditorExit.Cancel && value.Length > 0) _ctx.Dialogs?.ShowMessage(_ctx.Loc["Annot.Form.PasswordNotStored"]);
+                    Done(exit, string.Empty);
+                }, f.MaxLength);
+                break;
             default:
-                InlineEditor.EditText(view, rect, f.Value, f.Multiline, Math.Max(10, rect.Height * (f.Multiline ? 0.25 : 0.6)), Done);
+                InlineEditor.EditText(view, rect, f.Value, f.Multiline, Math.Max(10, rect.Height * (f.Multiline ? 0.25 : 0.6)), Done, f.MaxLength);
                 break;
         }
     }
 
     private static string DisplayOf(FormFieldInfo f)
     {
+        if (f.MultiSelect) return string.Join("\n", f.Value.Split('\n').Select(v => f.ExportValues.ToList().IndexOf(v) is var at && at >= 0 && at < f.Options.Count ? f.Options[at] : v));
         int i = f.ExportValues.ToList().IndexOf(f.Value);
         return i >= 0 && i < f.Options.Count ? f.Options[i] : f.Value;
     }

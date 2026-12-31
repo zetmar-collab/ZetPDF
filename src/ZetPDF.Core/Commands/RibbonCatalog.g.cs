@@ -27,6 +27,7 @@ public static partial class RibbonCatalog
         new("File.WatchedFolders", FeatureModuleId.Security, CommandKind.Button, "\uE8B7", "", ""),
         new("Edit.Undo", FeatureModuleId.Shell, CommandKind.Button, "\uE7A7", "Ctrl+Z", ""),
         new("Edit.Redo", FeatureModuleId.Shell, CommandKind.Button, "\uE7A6", "Ctrl+Shift+Z;Ctrl+Y", ""),
+        new("Edit.History", FeatureModuleId.Shell, CommandKind.Button, "\uE823", "", ""),
         new("Edit.Copy", FeatureModuleId.Viewer, CommandKind.Button, "\uE8C8", "Ctrl+C", ""),
         new("Edit.SelectAll", FeatureModuleId.Viewer, CommandKind.Button, "\uE8B3", "Ctrl+A", ""),
         new("Shell.CommandSearch", FeatureModuleId.Shell, CommandKind.Button, "\uE721", "Alt+Q", ""),
@@ -325,5 +326,5 @@ public static partial class RibbonCatalog
     };
 
     private static string[] CreateBackstage() => new[] { "File.Open", "File.Save", "File.SaveAs", "File.Revert", "File.VersionHistory", "File.Close", "File.CloseAll", "File.Properties", "File.Print", "File.BatchPrint", "File.CreateFromFile", "File.CombineFiles", "File.CreateBlank", "File.CreateFromClipboard", "File.OptimizeReduceSize", "File.CompressToSize", "File.OptimizeAdvanced", "File.ActionWizard", "File.WatchedFolders", "File.Settings", "File.Exit" };
-    private static string[] CreateQuickAccess() => new[] { "File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "File.Print" };
+    private static string[] CreateQuickAccess() => new[] { "File.Open", "File.Save", "Edit.Undo", "Edit.Redo", "Edit.History", "File.Print" };
 }

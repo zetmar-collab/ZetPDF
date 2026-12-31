@@ -16,8 +16,10 @@ namespace ZetPDF.Security.Signatures;
 /// </summary>
 internal static class SignatureValidator
 {
-    public static IReadOnlyList<SignatureValidationResult> Validate(byte[] pdf, string? password, CultureInfo culture)
+    public static IReadOnlyList<SignatureValidationResult> Validate(byte[] pdf, string? password, CultureInfo culture,
+        Func<X509Certificate2, X509Certificate2Collection, DateTimeOffset, bool>? tsaTrust = null)
     {
+        tsaTrust ??= IsTsaTrusted;
         var doc = CosDocument.Open(pdf, password);
         var pages = doc.GetPageReferences();
         var results = new List<SignatureValidationResult>();
@@ -31,7 +33,7 @@ internal static class SignatureValidator
             SignatureValidationResult result;
             try
             {
-                result = ValidateOne(doc, pdf, field.FullName, sigDict, culture, password, dss);
+                result = ValidateOne(doc, pdf, field.FullName, sigDict, culture, password, dss, tsaTrust);
             }
             catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or NotSupportedException)
             {
@@ -59,19 +61,38 @@ internal static class SignatureValidator
         return HexToBytes(pdf, gapStart + 1, gapEnd - 1);
     }
 
-    private static bool AnyDocTimestampAfter(CosDocument doc, long end)
+    private static bool AnyDocTimestampAfter(CosDocument doc, byte[] pdf, long end)
     {
         foreach (var field in doc.GetFields().Where(f => f.FieldType == "Sig"))
         {
             var sig = doc.ResolveDict(field.Dictionary["V"]);
             if (sig?.GetName("Type") != "DocTimeStamp") continue;
             var br = (doc.Resolve(sig["ByteRange"]) as CosArray)?.Items.Select(i => (doc.Resolve(i) as CosNumber)?.AsLong ?? -1).ToArray();
-            if (br is { Length: 4 } && br[2] + br[3] > end) return true;
+            if (br is { Length: 4 } && br[2] + br[3] > end && DocTimestampMatches(doc, pdf, sig, br)) return true;
         }
         return false;
     }
 
-    private static SignatureValidationResult ValidateOne(CosDocument doc, byte[] pdf, string fieldName, CosDictionary sig, CultureInfo culture, string? password, DssData dss)
+    private static bool DocTimestampMatches(CosDocument doc, byte[] pdf, CosDictionary sig, long[] br)
+    {
+        try
+        {
+            if (!Rfc3161TimestampToken.TryDecode(TrimDer(ContentsBytes(doc, pdf, sig)), out var token, out _) || token is null) return false;
+            var signed = new byte[br[1] + br[3]];
+            Buffer.BlockCopy(pdf, 0, signed, 0, (int)br[1]);
+            Buffer.BlockCopy(pdf, (int)br[2], signed, (int)br[1], (int)br[3]);
+            return token.VerifySignatureForData(signed, out _, null);
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException) { return false; }
+    }
+
+    /// <summary>Certyfikat serwera czasu: przeznaczenie timeStamping i łańcuch z magazynów Windows.</summary>
+    public static bool IsTsaTrusted(X509Certificate2 cert, X509Certificate2Collection extra, DateTimeOffset time) =>
+        cert.Extensions.OfType<X509EnhancedKeyUsageExtension>().Any(e => e.EnhancedKeyUsages.Cast<Oid>().Any(o => o.Value == "1.3.6.1.5.5.7.3.8"))
+        && IsTrusted(cert, extra, time);
+
+    private static SignatureValidationResult ValidateOne(CosDocument doc, byte[] pdf, string fieldName, CosDictionary sig, CultureInfo culture, string? password, DssData dss,
+        Func<X509Certificate2, X509Certificate2Collection, DateTimeOffset, bool> tsaTrust)
     {
         var details = new List<string>();
         var br = (doc.Resolve(sig["ByteRange"]) as CosArray)?.Items.Select(i => (doc.Resolve(i) as CosNumber)?.AsLong ?? -1).ToArray();
@@ -104,6 +125,7 @@ internal static class SignatureValidator
         DateTimeOffset? signingTime = mTime;
         bool hasTs = false;
         DateTimeOffset? tsTime = null;
+        bool tsTrusted = false;
 
         if (subFilter == "ETSI.RFC3161" || sig.GetName("Type") == "DocTimeStamp")
         {
@@ -114,6 +136,7 @@ internal static class SignatureValidator
             tsTime = token.TokenInfo.Timestamp;
             signingTime = tsTime;
             extra.AddRange(token.AsSignedCms().Certificates);
+            tsTrusted = integrity && cert is not null && tsaTrust(cert, token.AsSignedCms().Certificates, token.TokenInfo.Timestamp);
             details.Add(Text(culture, "Security.Validate.Detail.DocTimestamp"));
         }
         else if (subFilter is "adbe.pkcs7.detached" or "ETSI.CAdES.detached" or "adbe.pkcs7.sha1" || subFilter.Length == 0)
@@ -146,10 +169,11 @@ internal static class SignatureValidator
                 if (attr.Oid.Value != CmsSignatureBuilder.SignatureTimeStampTokenOid || attr.Values.Count == 0) continue;
                 if (Rfc3161TimestampToken.TryDecode(attr.Values[0].RawData, out var token, out _) && token is not null)
                 {
-                    if (token.VerifySignatureForSignerInfo(si, out _))
+                    if (token.VerifySignatureForSignerInfo(si, out var tsaCert))
                     {
                         hasTs = true;
                         tsTime = token.TokenInfo.Timestamp;
+                        tsTrusted = tsaCert is not null && tsaTrust(tsaCert, token.AsSignedCms().Certificates, token.TokenInfo.Timestamp);
                     }
                     else details.Add(Text(culture, "Security.Validate.Detail.TimestampInvalid"));
                 }
@@ -160,14 +184,15 @@ internal static class SignatureValidator
             throw new NotSupportedException(Text(culture, "Security.Validate.Detail.UnsupportedSubFilter", subFilter)).MarkLocalized();
         }
 
-        var checkTime = tsTime ?? signingTime ?? DateTimeOffset.Now;
+        // Czas z niezaufanego znacznika może wpisać każdy, więc o ważności certyfikatu decyduje tylko znacznik zaufany.
+        var checkTime = tsTrusted ? tsTime!.Value : (hasTs ? mTime : signingTime) ?? DateTimeOffset.Now;
         // Dane z /DSS, bez sieci: uznane tylko po weryfikacji kryptograficznej przez wystawcę z łańcucha.
         var revocation = SignatureRevocationStatus.NotChecked;
         bool isDocTs = subFilter == "ETSI.RFC3161" || sig.GetName("Type") == "DocTimeStamp";
         if (dss.Any && !isDocTs && cert is not null)
         {
             var pool = extra.Cast<X509Certificate2>().Concat(dss.ParsedCertificates());
-            revocation = RevocationEvaluator.Evaluate(CertPath.Build(cert, pool), dss.Ocsp, dss.Crls, checkTime, hasTs);
+            revocation = RevocationEvaluator.Evaluate(CertPath.Build(cert, pool), dss.Ocsp, dss.Crls, checkTime, tsTrusted);
             extra.AddRange(dss.ParsedCertificates().ToArray());
         }
         bool onlyLongTerm = !covers && LongTermRevision.OnlyLongTermAfter(doc, pdf, end, password);
@@ -185,12 +210,13 @@ internal static class SignatureValidator
             details.Add(Text(culture, trusted ? "Security.Validate.Detail.Trusted" : "Security.Validate.Detail.Untrusted"));
         }
         if (hasTs && tsTime is { } t) details.Add(Text(culture, "Security.Validate.Detail.Timestamp", t.ToLocalTime().ToString("G", culture)));
+        if (hasTs && !tsTrusted) details.Add(Text(culture, "Security.Validate.Detail.TimestampUntrusted"));
         details.Add(Text(culture, "Security.Validate.Detail.Offline"));
 
         string level = isDocTs || subFilter != "ETSI.CAdES.detached" ? string.Empty
             : !hasTs ? "B-B"
             : revocation != SignatureRevocationStatus.Good ? "B-T"
-            : AnyDocTimestampAfter(doc, end) ? "B-LTA" : "B-LT";
+            : AnyDocTimestampAfter(doc, pdf, end) ? "B-LTA" : "B-LT";
         if (level.Length > 0) details.Add(Text(culture, "Security.Validate.Detail.Level", level));
 
         var status = !integrity ? SignatureStatus.Invalid
@@ -209,6 +235,7 @@ internal static class SignatureValidator
             Issuer = cert?.GetNameInfo(X509NameType.SimpleName, true) ?? string.Empty,
             SigningTime = signingTime,
             HasTimestamp = hasTs,
+            TimestampTrusted = tsTrusted,
             TimestampTime = tsTime,
             IntegrityOk = integrity,
             CoversWholeDocument = covers,

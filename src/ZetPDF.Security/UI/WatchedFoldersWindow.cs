@@ -39,6 +39,13 @@ internal sealed class WatchedFoldersWindow : SecurityDialog
         body.Children.Add(title);
         body.Children.Add(_emptyQueue);
         body.Children.Add(_queue);
+        var retry = Ui.Button(loc, "Security.Watch.Retry", (_, _) =>
+        {
+            if ((_queue.SelectedItem as ListBoxItem)?.Tag is WatchItem item && !_watch.Retry(item.Path)) _dialogs.ShowMessage(Loc["Security.Watch.RetryGone"], Loc["Security.Watch.Title"]);
+        });
+        retry.IsEnabled = false;
+        _queue.SelectionChanged += (_, _) => retry.IsEnabled = (_queue.SelectedItem as ListBoxItem)?.Tag is WatchItem { State: WatchState.Failed };
+        body.Children.Add(Ui.Row(retry));
         SetBody(body);
         AddClose();
         _folders.SelectionChanged += (_, _) => _edit.IsEnabled = _remove.IsEnabled = _folders.SelectedItem is not null;
@@ -90,7 +97,7 @@ internal sealed class WatchedFoldersWindow : SecurityDialog
             if (i.State == WatchState.Failed) head.SetResourceReference(TextBlock.ForegroundProperty, ThemeKeys.StatusError);
             line.Children.Add(head);
             if (i.Note is { Length: > 0 } note) line.Children.Add(Ui.Plain(note, secondary: true));
-            _queue.Items.Add(new ListBoxItem { Content = line, ToolTip = i.Output ?? i.Path });
+            _queue.Items.Add(new ListBoxItem { Content = line, ToolTip = i.Output ?? i.Path, Tag = i });
         }
         _emptyQueue.Visibility = _queue.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _queue.Visibility = _queue.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;

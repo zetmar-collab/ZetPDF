@@ -33,7 +33,8 @@ public sealed class OptimizerService : IOptimizerService
             if (options.CompressStreams) CompressStreams(doc, ct);
             var after = PdfIo.Save(doc);
             // ponowny zapis może być większy (np. oryginał miał strumienie obiektów) – wtedy zostawiamy oryginał
-            if (after.LongLength >= before && recompressed == 0 && !options.RemoveMetadata) after = pdf;
+            // Usunięcie metadanych to życzenie o prywatność, więc wtedy zostaje wynik także większy.
+            if (after.LongLength >= before && !options.RemoveMetadata) (after, recompressed) = (pdf, 0);
             if (_renderer is not null && !ReferenceEquals(after, pdf))
             {
                 // Optymalizacja nie może zmienić wyglądu: przy różnicy (np. usunięty potrzebny zasób) zostaje oryginał.

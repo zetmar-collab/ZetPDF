@@ -347,4 +347,12 @@ Save this file?</value></data>
   <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>The table has too many rows. The limit is {0}.</value></data>
   <data name="Annot.Batch.Error.TooManyColumns" xml:space="preserve"><value>The file has too many columns. The limit is {0}.</value></data>
   <data name="Annot.Batch.Error.TooLarge" xml:space="preserve"><value>The file is too large: {0} MB. The limit is {1} MB.</value></data>
+  <data name="Annot.Field.MaxLength" xml:space="preserve"><value>Maximum number of characters (empty = no limit)</value></data>
+  <data name="Annot.Field.Comb" xml:space="preserve"><value>A separate cell for each character (e.g. 11 for a PESEL number)</value></data>
+  <data name="Annot.Field.Password" xml:space="preserve"><value>Password field (the value is not saved in the file)</value></data>
+  <data name="Annot.Field.MultiSelect" xml:space="preserve"><value>Several items can be selected</value></data>
+  <data name="Annot.Field.MaxLengthInvalid" xml:space="preserve"><value>Enter a number of characters from 1 to 32767 or leave it empty.</value></data>
+  <data name="Annot.Field.CombNeeds" xml:space="preserve"><value>Cells need a character limit and cannot be combined with a password or multiple lines.</value></data>
+  <data name="Annot.Field.PasswordOneLine" xml:space="preserve"><value>A password field has a single line only.</value></data>
+  <data name="Annot.Form.PasswordNotStored" xml:space="preserve"><value>As the PDF standard requires, the password is not saved in the file.</value></data>
 </root>

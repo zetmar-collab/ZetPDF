@@ -95,6 +95,18 @@ public class StampingTests
     }
 
     [Fact]
+    public async Task File_name_macro_is_drawn_but_stored_for_update()
+    {
+        var r = await _st.AddHeaderFooterAsync(SamplePdfFactory.Text(1), new HeaderFooterOptions { HeaderCenter = "<<plik>>", FileName = "umowa.pdf" });
+        Assert.Contains("umowa.pdf", Pdf.Text(r, 0));
+        var stored = await _st.GetStoredOptionsAsync<HeaderFooterOptions>(r, PageMarkKind.HeaderFooter);
+        Assert.Equal("<<plik>>", stored!.HeaderCenter);
+        var n = await _st.AddPageNumbersAsync(SamplePdfFactory.Text(1), new PageNumberOptions { Format = "<<plik>> <<page>>", FileName = "aneks.pdf" });
+        Assert.Contains("aneks.pdf 1", Pdf.Text(n, 0));
+        Assert.Equal("<<plik>> <<page>>", (await _st.GetStoredOptionsAsync<PageNumberOptions>(n, PageMarkKind.PageNumbers))!.Format);
+    }
+
+    [Fact]
     public async Task Header_footer_position_on_rotated_page_is_upright()
     {
         var rotated = await new ZetPDF.Pages.Engine.PageOperations().RotateAsync(SamplePdfFactory.Text(1), new[] { 0 }, 90);

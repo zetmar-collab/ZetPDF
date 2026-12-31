@@ -60,6 +60,8 @@ public static class CommandIds
         public const string Undo = "Edit.Undo";
         /// <summary>Ponów / Redo – moduł Shell.</summary>
         public const string Redo = "Edit.Redo";
+        /// <summary>Historia zmian / Change History – moduł Shell.</summary>
+        public const string History = "Edit.History";
         /// <summary>Kopiuj / Copy – moduł Viewer.</summary>
         public const string Copy = "Edit.Copy";
         /// <summary>Zaznacz wszystko / Select All – moduł Viewer.</summary>

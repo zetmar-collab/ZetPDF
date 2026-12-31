@@ -36,7 +36,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ZetPDF.Core.Documents.PdfFileProbes.Current = new ZetPDF.Core.Documents.ProcessPdfProbe(Environment.ProcessPath!);
-        if (TryForwardToRunningInstance(e.Args)) return;
+        // działanie z linii poleceń: bez okien i niezależnie od otwartej kopii programu
+        bool commandLine = e.Args.Contains(CommandLineRun.Argument, StringComparer.OrdinalIgnoreCase);
+        if (commandLine) ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        else if (TryForwardToRunningInstance(e.Args)) return;
         _paths = new AppPaths();
         var startupPaths = _paths;
         _ = Task.Run(startupPaths.CleanupOrphanedTemp);
@@ -84,6 +87,11 @@ public partial class App : Application
             try { m.Initialize(_services); }
             catch (Exception ex) { _log.LogError(ex, "Module {Module} failed to initialize", m.Id); }
         }
+        if (commandLine)
+        {
+            _ = RunCommandLineAsync(e.Args);
+            return;
+        }
         ShellCommands.Register(_services, () => _services.GetRequiredService<MainWindow>());
 
         var window = _services.GetRequiredService<MainWindow>();
@@ -104,6 +112,18 @@ public partial class App : Application
             return;
         }
         _ = FinishStartupAsync(e.Args);
+    }
+
+    private async Task RunCommandLineAsync(string[] args)
+    {
+        int code = CommandLineRun.BadUsage;
+        try
+        {
+            code = await CommandLineRun.ExecuteAsync(_services!.GetRequiredService<IActionWizard>(), _services!.GetRequiredService<ILocalizationService>(), args, CommandLineRun.Console(), _services!.GetRequiredService<BackgroundWork>().Token);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { _log?.LogError(ex, "Command line run failed"); }
+        Environment.ExitCode = code;
+        Shutdown(code);
     }
 
     /// <summary>Druga kopia przekazuje pliki działającemu oknu i się kończy; pierwsza zaczyna nasłuch od razu, jeszcze przed zbudowaniem okna.</summary>
@@ -163,10 +183,25 @@ public partial class App : Application
         {
             _log?.LogError(ex, "Recovery on startup failed");
         }
-        Services.GetService<IFolderWatchService>()?.Start();
-        await OpenFromCommandLineAsync(args);
-        var pending = _pendingForwarded;
-        _pendingForwarded = null;
+        if (Services.GetRequiredService<ISettingsService>() is SettingsService { InvalidKeys.Count: > 0 } broken)
+        {
+            var loc = Services.GetRequiredService<ILocalizationService>();
+            Services.GetRequiredService<IDialogService>().ShowMessage(loc.Format("Shell.Settings.Invalid", string.Join(", ", broken.InvalidKeys)), severity: MessageSeverity.Warning);
+        }
+        if (Services.GetService<IFolderWatchService>() is { } watch)
+        {
+            watch.BatchFinished += (_, batch) => Dispatcher.BeginInvoke(() =>
+                ZetPDF.App.Services.TrayNotification.Show(MainWindow, Services.GetRequiredService<ILocalizationService>()["Shell.Watch.Notify.Title"], Services.GetRequiredService<ILocalizationService>().Format("Shell.Watch.Notify.Text", batch.Done, batch.Failed), batch.Failed > 0));
+            watch.Start();
+        }
+        List<ForwardedOpen>? pending;
+        try { await OpenFromCommandLineAsync(args); }
+        finally
+        {
+            // także po błędzie: inaczej pliki z drugiej kopii programu czekałyby w kolejce bez końca
+            pending = _pendingForwarded;
+            _pendingForwarded = null;
+        }
         if (pending is not null) foreach (var m in pending) OnForwarded(m);
         // ZETPDF_HOME = testy albo wersja przenośna: tam sprawdzanie tylko na polecenie.
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ZETPDF_HOME"))) await Services.GetRequiredService<UpdateFlow>().CheckOnStartupAsync();
@@ -218,6 +253,9 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         _sessionEnding = true;
+        // Windows zamyka system: nie czekamy na zegar autozapisu, kopie odzyskiwania muszą być na dysku od razu.
+        try { _services?.GetService<AutoSaveService>()?.SaveNowBlocking(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { _log?.LogError(ex, "Saving recovery copies at session end failed"); }
         base.OnSessionEnding(e);
     }
 

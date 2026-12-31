@@ -18,6 +18,9 @@ namespace ZetPDF.Security;
 public sealed class SignatureService : ISignatureService
 {
     private readonly IAppPaths _paths;
+
+    /// <summary>Ocena zaufania do serwera czasu (certyfikat TSA, certyfikaty z tokenu, czas znacznika); null = magazyny Windows.</summary>
+    internal Func<X509Certificate2, X509Certificate2Collection, DateTimeOffset, bool>? TsaTrust { get; set; }
     private readonly ITimestampClient _tsa;
     private readonly ILocalizationService? _loc;
 
@@ -92,7 +95,7 @@ public sealed class SignatureService : ISignatureService
     {
         ArgumentNullException.ThrowIfNull(pdf);
         var culture = Culture;
-        return Task.Run(() => SignatureValidator.Validate(pdf, password, culture), ct);
+        return Task.Run(() => SignatureValidator.Validate(pdf, password, culture, TsaTrust), ct);
     }
 
     public async Task<byte[]> TimestampDocumentAsync(byte[] finalPdf, string tsaUrl, string? password, CancellationToken ct = default)
