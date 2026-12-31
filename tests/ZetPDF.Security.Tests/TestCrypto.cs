@@ -30,7 +30,7 @@ internal static class TestCerts
         req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new Oid("1.3.6.1.5.5.7.3.8") }, true));
         var now = DateTimeOffset.Now;
-        using var c = req.CreateSelfSigned(now.AddDays(-1), now.AddDays(365));
+        using var c = req.CreateSelfSigned(now.AddDays(-1000), now.AddDays(365));
         return new X509Certificate2(c.Export(X509ContentType.Pkcs12, "x"), "x", X509KeyStorageFlags.EphemeralKeySet);
     }
 }
@@ -40,7 +40,7 @@ internal sealed class FakeTimestampClient : ITimestampClient
 {
     private readonly X509Certificate2 _cert = TestCerts.Tsa();
     public int Calls { get; private set; }
-    public DateTimeOffset Time { get; } = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+    public DateTimeOffset Time { get; init; } = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
     public Task<byte[]> RequestAsync(Uri tsaUrl, byte[] request, CancellationToken ct)
     {
@@ -82,7 +82,9 @@ internal static class TestEnv
 {
     public static AppPaths Paths() => new(Path.Combine(Path.GetTempPath(), "ZetPDF-tests", "home-" + Guid.NewGuid().ToString("N")[..8]));
 
-    public static SignatureService Signatures(ITimestampClient? tsa = null) => new(Paths(), tsa ?? new FakeTimestampClient());
+    /// <summary>Atrapa TSA ma certyfikat samopodpisany; testy, które jej ufają, mówią to wprost.</summary>
+    public static SignatureService Signatures(ITimestampClient? tsa = null) =>
+        new(Paths(), tsa ?? new FakeTimestampClient()) { TsaTrust = (c, _, _) => c.Subject == "CN=ZetPDF Test TSA" };
 
     public static SignRequest Request(X509Certificate2 cert, PdfRect rect = default, int page = 0, string? tsa = null, string? field = null) => new()
     {

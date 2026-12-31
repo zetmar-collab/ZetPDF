@@ -94,6 +94,25 @@ public class SignatureTests
     }
 
     [Fact]
+    public async Task Timestamp_from_untrusted_tsa_does_not_decide_certificate_validity()
+    {
+        using var cert = TestCerts.Signer();
+        var backdated = new FakeTimestampClient { Time = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.AddDays(-400).ToUnixTimeSeconds()) };
+        var svc = TestEnv.Signatures(backdated);
+        var signed = await svc.SignAsync(SamplePdfFactory.Text(1), TestEnv.Request(cert, Box, tsa: "http://tsa.invalid/"), null);
+
+        // ten sam plik: program bez zaufania do atrapy i program, który jej ufa
+        var strict = Assert.Single(await new SignatureService(TestEnv.Paths(), backdated).ValidateAsync(signed, null));
+        var trusting = Assert.Single(await svc.ValidateAsync(signed, null));
+
+        Assert.False(strict.TimestampTrusted);
+        Assert.True(strict.CertificateValidAtSigningTime);
+        Assert.Contains(SecurityModule.Strings.GetString("Security.Validate.Detail.TimestampUntrusted", System.Globalization.CultureInfo.CurrentUICulture)!, strict.Details);
+        Assert.True(trusting.TimestampTrusted);
+        Assert.False(trusting.CertificateValidAtSigningTime);
+    }
+
+    [Fact]
     public async Task Timestamp_from_fake_tsa_is_embedded_and_document_timestamp_validates()
     {
         using var cert = TestCerts.Signer();

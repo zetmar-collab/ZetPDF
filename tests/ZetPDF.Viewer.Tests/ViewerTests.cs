@@ -362,6 +362,7 @@ public class ViewerTests
         public Task<byte[]> SwapAsync(byte[] pdf, int pageA, int pageB, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<byte[]> ReverseAsync(byte[] pdf, IReadOnlyList<int>? pages, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<byte[]> RotateAsync(byte[] pdf, IReadOnlyList<int> pages, int degrees, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<byte[]> RotateContentAsync(byte[] pdf, IReadOnlyList<int> pages, double degrees, bool fitToPage, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<byte[]> CropAsync(byte[] pdf, IReadOnlyList<int> pages, CropOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<byte[]> ResizeAsync(byte[] pdf, IReadOnlyList<int> pages, ResizeOptions options, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<byte[]> InterleaveAsync(byte[] pdf, string secondPath, string? secondPassword, bool reverseSecond, CancellationToken ct = default) => throw new NotImplementedException();

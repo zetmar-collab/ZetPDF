@@ -451,4 +451,21 @@ Files stay where they are.</value></data>
   <data name="Security.Watch.Error.Duplicate" xml:space="preserve"><value>This folder is already being watched.</value></data>
   <data name="Security.Watch.Error.Loop" xml:space="preserve"><value>Results would return to the watched folder and be processed again. Select a different folder for results.</value></data>
   <data name="Security.Watch.Error.Suffix" xml:space="preserve"><value>The text added to the file name contains characters that are not allowed.</value></data>
+  <data name="Security.Compare.Report.NotCompared" xml:space="preserve"><value>Graphics not compared (rotated or different page size), pages old/new: {0}</value></data>
+  <data name="Security.Validate.Detail.TimestampUntrusted" xml:space="preserve"><value>The time stamp server is not trusted – the time stamp time was not used.</value></data>
+  <data name="Security.Compare.Coverage.Summary" xml:space="preserve"><value>Fully compared (text and graphics): {0} of {1} page pairs.</value></data>
+  <data name="Security.Compare.Coverage.TextOnly" xml:space="preserve"><value>Text only (graphics comparison off)</value></data>
+  <data name="Security.Compare.Coverage.TextOnlySize" xml:space="preserve"><value>Text only (rotation or different page size)</value></data>
+  <data name="Security.Compare.Coverage.GraphicsOnly" xml:space="preserve"><value>Graphics only (no text)</value></data>
+  <data name="Security.Compare.Coverage.None" xml:space="preserve"><value>Not compared (no text and no graphics comparison)</value></data>
+  <data name="Security.Compare.Coverage.Unpaired" xml:space="preserve"><value>No counterpart</value></data>
+  <data name="Security.Compare.Pairs.Label" xml:space="preserve"><value>Manual page pairs (old=new), e.g. 3=4, 5=7:</value></data>
+  <data name="Security.Compare.Pairs.Apply" xml:space="preserve"><value>Compare again</value></data>
+  <data name="Security.Compare.Pairs.Error" xml:space="preserve"><value>Enter pairs as old=new, within the page range and without repeats.</value></data>
+  <data name="Security.Watch.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Security.Watch.RetryGone" xml:space="preserve"><value>That file is no longer in a watched folder.</value></data>
+  <data name="Security.Action.Error.WrongPassword" xml:space="preserve"><value>The password for the file is wrong.</value></data>
+  <data name="Security.Action.Error.Restricted" xml:space="preserve"><value>The owner of the file does not allow changes – the owner password is needed.</value></data>
+  <data name="Security.Action.Error.EncryptedSignPdfA" xml:space="preserve"><value>A password-protected file cannot be signed or saved as PDF/A by an action without an Encrypt step.</value></data>
+  <data name="Security.Action.Error.OutputFolder" xml:space="preserve"><value>The output folder "{0}" cannot be used. Choose another folder.</value></data>
 </root>

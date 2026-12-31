@@ -164,7 +164,7 @@ public sealed class StampingService : IStampingService
             var brush = new XSolidBrush(ToXColor(options.Style.Color, 1));
             var date = FormatDate(options.DateFormat);
             int total = options.StartPageNumber - 1 + pages.Count;
-            var title = doc.Info.Title ?? string.Empty;
+            var title = options.FileName ?? doc.Info.Title ?? string.Empty;
             var fields = new (string Text, XStringFormat Format, bool Top)[]
             {
                 (options.HeaderLeft, XStringFormats.TopLeft, true), (options.HeaderCenter, XStringFormats.TopCenter, true), (options.HeaderRight, XStringFormats.TopRight, true),
@@ -203,7 +203,7 @@ public sealed class StampingService : IStampingService
             var json = JsonSerializer.Serialize(options, Json);
             var date = FormatDate("d");
             int total = options.StartNumber - 1 + pages.Count;
-            var title = doc.Info.Title ?? string.Empty;
+            var title = options.FileName ?? doc.Info.Title ?? string.Empty;
             for (int k = 0; k < pages.Count; k++)
             {
                 ct.ThrowIfCancellationRequested();

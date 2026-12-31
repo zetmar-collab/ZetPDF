@@ -63,7 +63,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 ## 8. Formularze i Wypełnij i podpisz (etap 1.8)
 
-- Wypełnianie działa narzędziem Ręka (i Zaznacz tekst); brak formatowania i obliczeń JavaScript. Pola hasła, pola grzebieniowe i wielokrotny wybór na liście nie są obsługiwane przy wypełnianiu (zapisywana pierwsza wartość).
+- Wypełnianie działa narzędziem Ręka (i Zaznacz tekst); brak formatowania i obliczeń JavaScript. Hasło wpisane w polu hasła nie jest zapisywane w pliku (tak wymaga standard PDF), więc po wypełnieniu pole zostaje puste.
 - Wygląd pól zawiera osadzony Arial; inny czytnik, który sam odtwarza wygląd pola przy edycji, może nie mieć polskich znaków spoza WinAnsi.
 - „Spłaszcz przy zapisie” spłaszcza tylko zapisywany plik; otwarty dokument zostaje edytowalny, a opcja nie jest pamiętana po zamknięciu.
 - Podpis odręczny zapisywany jako PNG z przezroczystością; przy obrazie białe tło zamieniane na przezroczyste.
@@ -94,7 +94,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 ## 13. Edycja tekstu (etap 2.1)
 
-- Blok tekstu = jedna linia; akapit wieloliniowy edytuje się linia po linii, bez przelewania reszty strony.
+- Domyślnie blok tekstu to jedna linia. Cały akapit (przycisk „Cały akapit” albo Shift+klik) jest łamany od nowa w swojej szerokości, ale treść pod nim się nie przesuwa, więc dłuższy akapit może na nią nachodzić. Akapity rozpoznawane są z układu linii (poziomy tekst, jeden rozmiar i krój).
 - Stary tekst jest usuwany ze strumienia dla czcionek z tabelą szerokości i czcionek CID `Identity-H/V`. **Dla czcionek Type3, innych CID, 14 standardowych bez szerokości, tekstu w formularzach XObject – stary tekst jest tylko zakrywany białym prostokątem i pozostaje w pliku** (da się go wyodrębnić).
 - Nowy tekst pisany jest czcionką systemową (nazwa oryginalnej czcionki mapowana na Arial/Times New Roman/Courier New/Calibri…), nie oryginalnym podzbiorem.
 - Wyszukaj i zamień przepisuje całe linie; trafienia rozdzielone między linie są liczone jako niezamienione; tekst obrócony nie jest obsługiwany.
@@ -111,14 +111,14 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 
 ## 16. Konwersje (etap 2.4)
 
-- **PDF → DOCX (podstawowy):** akapity, rozmiar, pogrubienie, kursywa, kolor, rodzina czcionki, obrazy PNG/JPEG, strony bez tekstu jako obraz 150 DPI. **Brak:** tabel, kolumn (tekst wielokolumnowy może się przeplatać), pozycjonowania, nagłówków/stopek, stylów, list, przypisów, hiperłączy, pól, komentarzy.
+- **PDF → DOCX:** akapity, rozmiar, pogrubienie, kursywa, kolor, rodzina czcionki, obrazy PNG/JPEG, strony bez tekstu jako obraz 150 DPI, tabele i kolumny rozpoznane z położenia tekstu (bez linii siatki, więc nietypowy układ może wyjść inaczej; kolumna musi mieć co najmniej 3 linie prozy). Komórki tabeli nie zachowują pogrubienia ani kolorów. **Brak:** pozycjonowania, nagłówków/stopek, stylów, list, przypisów, hiperłączy, pól, komentarzy.
 - PDF → TXT: kolejność od góry do dołu; tryb „z układem” to przybliżona siatka znaków.
 - PDF → obrazy: istniejące pliki o tej samej nazwie są zastępowane.
 - Obrazy → PDF: brak DPI w pliku = 96 DPI. Pliki tekstowe: UTF-8, w razie błędów Windows-1250.
 
 ## 17. OCR (etap 2.5)
 
-- Tesseract 5.2.0, dane `tessdata_fast` (pol + eng). Brak wykrywania orientacji i prostowania – tekst obrócony na obrazie nie zostanie rozpoznany (strony z obrotem w pliku są obsługiwane).
+- Tesseract 5.2.0, dane `tessdata_fast` (pol + eng). Przed OCR strona jest domyślnie prostowana (do ±5°, patrz niżej). Orientacja nie jest przy zwykłym OCR wykrywana – tekst obrócony na obrazie o 90° lub 180° nie zostanie rozpoznany (robi to „Oczyść skan”; strony z obrotem w pliku są obsługiwane).
 - Warstwa tekstu: zaznaczenie może nieznacznie odbiegać od obrazu w pionie.
 - Ponowne OCR zastępuje poprzednią warstwę ZetPDF tylko, jeśli strona nie była w międzyczasie edytowana.
 - Anulowanie działa między stronami. Przegląd podejrzanych słów: do 500 naraz, tylko dla ostatniego OCR, jeśli dokument się nie zmienił.
@@ -162,7 +162,7 @@ Dokument zbiorczy dla użytkownika i testera. Opisuje, czego program nie robi al
 ## 24. Kreator działań (etap 2.12)
 
 - „Archiwizuj” tworzy PDF/A-2b tam, gdzie da się to zrobić bez strat (rozdz. 28.3); w pozostałych plikach uzupełnia metadane i usuwa skrypty, a raport podaje powód.
-- Pliki zaszyfrowane nie są przetwarzane (błąd w raporcie). Krok OCR zawsze na wszystkich stronach. Znak wodny z obrazu nie jest edytowalny w edytorze kroków. Hasła kroku „Chroń hasłem” nie są zapisywane – okno pyta o nie przed uruchomieniem.
+- Pliki zaszyfrowane: okno Kreatora pyta o hasła przed startem (nie są zapisywane), a wynik jest ponownie chroniony; monitorowane foldery i linia poleceń takich plików nie przetwarzają. Krok OCR zawsze na wszystkich stronach. Znak wodny z obrazu nie jest edytowalny w edytorze kroków. Hasła kroku „Chroń hasłem” nie są zapisywane – okno pyta o nie przed uruchomieniem.
 
 ## 25. Publikacja i licencje
 
@@ -253,7 +253,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - Sprawdzono: testy na plikach z PDFsharp oraz otwarcie wyniku w Excelu 2024 przez automatyzację (bez naprawy pliku, `HasFormula=False` dla tekstu z `=HYPERLINK(...)`) i w openpyxl.
 
 ### 28.2 PDF do HTML
-- Układ strony nie jest odtwarzany: akapity jeden pod drugim, sortowane pionowo (tekst w szpaltach może się przeplatać, jak w DOCX). Tabele nie są rozpoznawane, a łącza i rysunki wektorowe nie są eksportowane.
+- Układ strony nie jest odtwarzany: akapity jeden pod drugim, sortowane pionowo (tekst w szpaltach może się przeplatać). Tabele nie są rozpoznawane, a łącza i rysunki wektorowe nie są eksportowane.
 - Obrazy tylko te, które zwraca PdfPig z zasobów strony i które da się zapisać jako PNG lub JPEG. JPEG w CMYK trafia do pliku bez konwersji i przeglądarka może pokazać go w złych kolorach. Obrazy wewnątrz formularzy XObject mogą zostać pominięte. Plik może być duży, bo obrazy są w nim zapisane w base64.
 - Wyjście sprawdzone testami (`<script>`, `<img onerror>` w treści, `</title>` w metadanych), nie oglądano go w przeglądarce.
 
@@ -321,7 +321,7 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 
 ### 29.4 Warstwy
 - Każda zmiana widoczności to pełny zapis kopii przez PDFsharp i ponowne otwarcie w PDFium, więc przy dużym pliku trwa zauważalnie, a plik, którego PDFsharp nie potrafi otworzyć, nie przełączy warstw (widok pokaże stan z pliku). Pamięć podręczna renderu jest czyszczona, a zaznaczenie tekstu znika.
-- Wyszukiwanie i zaznaczanie tekstu mogą nadal obejmować tekst warstwy ukrytej. Druk używa stanu z dokumentu. Warstwy poza `/Order` nie są pokazywane, jeśli `/Order` istnieje. Bez importu, scalania, spłaszczania i edycji właściwości. `/Usage` dla Print i Export oraz warstwy zależne (`/OCMD`) nie są pokazywane osobno. Warstwa z `/Locked` ma wyłączony przełącznik.
+- Wyszukiwanie i zaznaczanie tekstu mogą nadal obejmować tekst warstwy ukrytej. Druk używa stanu z dokumentu. Warstwy poza `/Order` nie są pokazywane, jeśli `/Order` istnieje. Przy wyodrębnianiu i scalaniu stron warstwy i ich widoczność są zachowywane; bez importu warstw z menu, spłaszczania i edycji właściwości. `/Usage` dla Print i Export oraz warstwy zależne (`/OCMD`) nie są pokazywane osobno. Warstwa z `/Locked` ma wyłączony przełącznik.
 - Panel nie był klikany na pulpicie; test buduje panel, a logika ma testy na widoku.
 
 ### 29.5 Podpisy długoterminowe
@@ -408,11 +408,18 @@ Zbiorczo z `docs\ograniczenia\annotations-forms.md` (pkt 17–25), `renderer-vie
 - Nagłówki i stopki są rozpoznawane po powtarzaniu się na stronach, więc pojedynczy nagłówek może zostać przeczytany.
 
 ### 32.8 Asystent AI
-- Wymaga programu Ollama i pobranego modelu. ZetPDF ich nie zawiera i sam nie pobiera. Jakość i szybkość zależą od modelu oraz komputera.
-- Bez zgody użytkownika program łączy się tylko z adresami tego komputera (`localhost`, `127.0.0.1`, `::1`). Zgoda na inny serwer oznacza wysyłanie tam tekstu dokumentów. ZetPDF nie ma wpływu na to, co robi sam program Ollama, np. przy modelach uruchamianych w chmurze.
+- Wymaga programu Ollama i pobranego modelu. ZetPDF ich nie zawiera i sam nie pobiera. Gdy po kliknięciu asystenta nie znajdzie Ollamy (plik `ollama.exe` w typowych folderach lub w PATH albo działający proces), raz na uruchomienie proponuje otwarcie strony ollama.com/download w przeglądarce. Ollama zainstalowana w nietypowym miejscu i niewłączona nie zostanie wykryta. Jakość i szybkość zależą od modelu oraz komputera.
+- Bez zgody użytkownika program łączy się tylko z adresami tego komputera (`localhost`, `127.0.0.1`, `::1`). Zgoda na inny serwer oznacza wysyłanie tam tekstu dokumentów. Modele, które Ollama uruchamia w chmurze, też wymagają tej zgody: bez niej nie ma ich na liście i program nic do nich nie wysyła (rozpoznaje je po oznaczeniu od Ollamy albo po końcówce „cloud” w nazwie). Program prosi model o odpowiedź bez „myślenia”, bo na komputerze bez karty graficznej potrafiło ono trwać wiele minut.
 - Model może się mylić. Program sprawdza tylko, czy wskazane strony naprawdę trafiły do modelu i czy dane faktury występują w tekście. Nie sprawdza, czy są przypisane do właściwego pola.
 - Pytanie obejmuje fragmenty najlepiej pasujące do jego słów, a nie cały długi dokument. Dane faktury są czytane z początku dokumentu.
 - Skan wymaga wcześniejszego OCR. Testy automatyczne używają atrapy serwera; z prawdziwym modelem asystenta sprawdzono ręcznie (2026-12-30).
 
 ### 32.9 Skalowanie ekranu
 - Okno, które nie mieści się na ekranie przy skalowaniu 125–200%, jest zmniejszane razem z treścią. Główne okno i panele nie są pomniejszane.
+
+## 33. Funkcje dodane po wersji 0.7.3
+- **Linia poleceń** (`--run-action`): działania wymagające hasła lub certyfikatu nie są uruchamiane; folder jako wejście obejmuje tylko pliki PDF bez podfolderów. Kod wyjścia: 0 sukces, 1 część plików nieudana, 2 błędne wywołanie.
+- **Powiadomienia monitorowanych folderów** pokazują się tylko przy otwartym programie; Windows może je wyciszyć (tryb skupienia).
+- **Obrót o dowolny kąt** strony obraca jej treść; komentarze, łącza i pola formularza zostają na miejscu.
+- **Dodatkowe języki OCR** wymagają jednorazowego pobrania z GitHub (tessdata_fast, przypięty commit, sprawdzana suma kontrolna). Pobrania z prawdziwego serwera nie sprawdzono w testach automatycznych.
+- **Odczyt faktur z wielu plików** korzysta z lokalnego modelu (Ollama); wartości niepotwierdzone w tekście są oznaczone i trzeba je sprawdzić.

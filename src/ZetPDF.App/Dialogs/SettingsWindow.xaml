@@ -130,6 +130,9 @@
                         <CheckBox Content="{loc:Loc Shell.Settings.CheckForUpdates}" IsChecked="{Binding CheckForUpdates}" Margin="0,18,0,0"
                                   AutomationProperties.AutomationId="Shell.Settings.CheckForUpdates" />
                         <TextBlock Text="{loc:Loc Shell.Settings.CheckForUpdates.Hint}" Style="{StaticResource Hint}" />
+
+                        <Button x:Name="OcrLanguagesButton" Content="{loc:Loc Shell.Ocr.Languages}" HorizontalAlignment="Left" Margin="0,18,0,0"
+                                AutomationProperties.AutomationId="Shell.Ocr.Languages" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

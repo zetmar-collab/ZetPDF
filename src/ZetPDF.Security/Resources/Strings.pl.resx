@@ -451,4 +451,21 @@ Pliki zostaną na swoim miejscu.</value></data>
   <data name="Security.Watch.Error.Duplicate" xml:space="preserve"><value>Ten folder jest już monitorowany.</value></data>
   <data name="Security.Watch.Error.Loop" xml:space="preserve"><value>Wyniki wracałyby do monitorowanego folderu i były przetwarzane w kółko. Wybierz inny folder na wyniki.</value></data>
   <data name="Security.Watch.Error.Suffix" xml:space="preserve"><value>Dopisek do nazwy pliku zawiera niedozwolone znaki.</value></data>
+  <data name="Security.Compare.Report.NotCompared" xml:space="preserve"><value>Grafiki nie porównano (obrót albo inny rozmiar strony), strony stary/nowy: {0}</value></data>
+  <data name="Security.Validate.Detail.TimestampUntrusted" xml:space="preserve"><value>Serwer czasu nie jest zaufany – czas ze znacznika nie został uznany.</value></data>
+  <data name="Security.Compare.Coverage.Summary" xml:space="preserve"><value>Porównano w pełni (tekst i grafikę): {0} z {1} par stron.</value></data>
+  <data name="Security.Compare.Coverage.TextOnly" xml:space="preserve"><value>Tylko tekst (porównanie grafiki wyłączone)</value></data>
+  <data name="Security.Compare.Coverage.TextOnlySize" xml:space="preserve"><value>Tylko tekst (obrót albo inny rozmiar strony)</value></data>
+  <data name="Security.Compare.Coverage.GraphicsOnly" xml:space="preserve"><value>Tylko grafika (brak tekstu)</value></data>
+  <data name="Security.Compare.Coverage.None" xml:space="preserve"><value>Nie porównano (brak tekstu i porównania grafiki)</value></data>
+  <data name="Security.Compare.Coverage.Unpaired" xml:space="preserve"><value>Bez odpowiednika</value></data>
+  <data name="Security.Compare.Pairs.Label" xml:space="preserve"><value>Ręczne pary stron (stara=nowa), np. 3=4, 5=7:</value></data>
+  <data name="Security.Compare.Pairs.Apply" xml:space="preserve"><value>Porównaj ponownie</value></data>
+  <data name="Security.Compare.Pairs.Error" xml:space="preserve"><value>Wpisz pary jako stara=nowa, w zakresie stron i bez powtórzeń.</value></data>
+  <data name="Security.Watch.Retry" xml:space="preserve"><value>Spróbuj ponownie</value></data>
+  <data name="Security.Watch.RetryGone" xml:space="preserve"><value>Tego pliku nie ma już w monitorowanym folderze.</value></data>
+  <data name="Security.Action.Error.WrongPassword" xml:space="preserve"><value>Hasło do pliku jest nieprawidłowe.</value></data>
+  <data name="Security.Action.Error.Restricted" xml:space="preserve"><value>Właściciel pliku zabronił zmian – potrzebne jest hasło właściciela.</value></data>
+  <data name="Security.Action.Error.EncryptedSignPdfA" xml:space="preserve"><value>Pliku chronionego hasłem nie można podpisać ani zapisać jako PDF/A w działaniu bez kroku „Szyfruj”.</value></data>
+  <data name="Security.Action.Error.OutputFolder" xml:space="preserve"><value>Nie można użyć folderu wyjściowego „{0}”. Wybierz inny folder.</value></data>
 </root>

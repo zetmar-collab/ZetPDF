@@ -38,19 +38,48 @@ public sealed class CompareService : ICompareService
         var (wordsB, countB, sizesB) = await Task.Run(() => ExtractWords(pdfB, options, ct), ct).ConfigureAwait(false);
         progress?.Report(new OperationProgress(0.5));
 
-        var (changes, pairCounts) = await Task.Run(() => ComputeChanges(wordsA, wordsB, ct), ct).ConfigureAwait(false);
+        var manual = options.PagePairs.Where(p => p.PageA >= 0 && p.PageA < countA && p.PageB >= 0 && p.PageB < countB).ToList();
+        var fixedA = manual.Select(p => p.PageA).ToHashSet();
+        var fixedB = manual.Select(p => p.PageB).ToHashSet();
+        var (changes, pairCounts) = await Task.Run(() => ComputeChanges(wordsA.Where(w => !fixedA.Contains(w.Page)).ToList(), wordsB.Where(w => !fixedB.Contains(w.Page)).ToList(), ct), ct).ConfigureAwait(false);
         var pageMap = BuildPageMap(countA, countB, pairCounts);
+        if (manual.Count > 0)
+        {
+            pageMap = ApplyManualPairs(pageMap, manual);
+            foreach (var (pa, pb) in manual)
+            {
+                var own = await Task.Run(() => ComputeChanges(wordsA.Where(w => w.Page == pa).ToList(), wordsB.Where(w => w.Page == pb).ToList(), ct), ct).ConfigureAwait(false);
+                changes.AddRange(own.Changes.Select(c => c with { PageA = pa, PageB = pb }));
+            }
+        }
         progress?.Report(new OperationProgress(0.7));
 
+        var skipped = new List<(int, int)>();
         if (options.CompareGraphics && ResolveRenderer() is { } renderer)
         {
-            var graphic = await CompareGraphicsAsync(renderer, pdfA, pdfB, pageMap, sizesA, sizesB, changes, progress, ct).ConfigureAwait(false);
+            var graphic = await CompareGraphicsAsync(renderer, pdfA, pdfB, pageMap, sizesA, sizesB, changes, skipped, progress, ct).ConfigureAwait(false);
             changes.AddRange(graphic);
             changes.Sort((x, y) => Order(x).CompareTo(Order(y)));
         }
+        // Strony bez tekstu i bez pary: porównanie słów ich nie widzi, a to też jest różnica.
+        var withTextA = wordsA.Select(w => w.Page).ToHashSet();
+        var withTextB = wordsB.Select(w => w.Page).ToHashSet();
+        foreach (var (pa, pb) in pageMap)
+        {
+            if (pa >= 0 && pb >= 0) continue;
+            if (pa >= 0 && !withTextA.Contains(pa))
+                changes.Add(new CompareChange(0, CompareChangeKind.Deleted, pa, -1, string.Empty, string.Empty, new[] { new PdfRect(0, 0, sizesA[pa].Width, sizesA[pa].Height) }, Array.Empty<PdfRect>()));
+            if (pb >= 0 && !withTextB.Contains(pb))
+                changes.Add(new CompareChange(0, CompareChangeKind.Inserted, -1, pb, string.Empty, string.Empty, Array.Empty<PdfRect>(), new[] { new PdfRect(0, 0, sizesB[pb].Width, sizesB[pb].Height) }));
+        }
+        changes.Sort((x, y) => Order(x).CompareTo(Order(y)));
+        bool graphics = options.CompareGraphics && ResolveRenderer() is not null;
+        var coverage = pageMap.Select(m => new PageCoverage(m.PageA, m.PageB, withTextA.Contains(m.PageA) || withTextB.Contains(m.PageB),
+            m.PageA < 0 || m.PageB < 0 ? GraphicsCoverage.NoPair : !graphics ? GraphicsCoverage.NotRequested
+            : skipped.Contains((m.PageA, m.PageB)) ? GraphicsCoverage.DifferentSize : GraphicsCoverage.Compared)).ToList();
         var numbered = changes.Select((c, i) => c with { Index = i }).ToList();
         progress?.Report(new OperationProgress(1));
-        return new CompareResult(nameA, nameB, countA, countB, pageMap, numbered);
+        return new CompareResult(nameA, nameB, countA, countB, pageMap, numbered) { NotCompared = skipped, Coverage = coverage };
     }
 
     private static (int, double, int, double) Order(CompareChange c)
@@ -181,24 +210,72 @@ public sealed class CompareService : ICompareService
         }
         for (int pb = 0; pb < countB; pb++)
             if (!usedB.Contains(pb)) map.Add((-1, pb));
-        // strony bez słów (np. puste) dopasowujemy wg kolejności, jeśli oba dokumenty mają tyle samo stron
-        if (countA == countB)
+        // Strony bez wspólnych słów (skany, puste) parujemy po kolei w lukach między stronami już dopasowanymi.
+        int previousB = -1;
+        for (int i = 0; i < map.Count && map[i].Item1 >= 0; i++)
         {
-            for (int pa = 0; pa < countA; pa++)
-            {
-                if (usedB.Contains(pa)) continue;
-                int i = map.IndexOf((pa, -1));
-                if (i < 0) continue;
-                map[i] = (pa, pa);
-                usedB.Add(pa);
-                map.Remove((-1, pa));
-            }
+            if (map[i].Item2 >= 0) { previousB = map[i].Item2; continue; }
+            int nextB = map.Skip(i + 1).Where(m => m.Item1 >= 0 && m.Item2 >= 0).Select(m => m.Item2).DefaultIfEmpty(countB).First();
+            int candidate = previousB + 1;
+            while (candidate < nextB && usedB.Contains(candidate)) candidate++;
+            if (candidate >= nextB) continue;
+            map[i] = (map[i].Item1, candidate);
+            usedB.Add(candidate);
+            map.Remove((-1, candidate));
+            previousB = candidate;
         }
         return map;
     }
 
+    private static IReadOnlyList<(int PageA, int PageB)> ApplyManualPairs(IReadOnlyList<(int PageA, int PageB)> map, List<(int PageA, int PageB)> manual)
+    {
+        var fixedA = manual.Select(p => p.PageA).ToHashSet();
+        var fixedB = manual.Select(p => p.PageB).ToHashSet();
+        var result = new List<(int PageA, int PageB)>(manual);
+        foreach (var (a, b) in map)
+        {
+            int pa = fixedA.Contains(a) ? -1 : a, pb = fixedB.Contains(b) ? -1 : b;
+            if (pa >= 0 || pb >= 0) result.Add((pa, pb));
+        }
+        return result.OrderBy(m => m.PageA < 0).ThenBy(m => m.PageA).ThenBy(m => m.PageB).ToList();
+    }
+
+    /// <summary>Pary „stara=nowa” z numerami od 1, rozdzielone przecinkami; każda strona najwyżej raz.</summary>
+    internal static bool TryParsePairs(string? text, int countA, int countB, out IReadOnlyList<(int PageA, int PageB)> pairs)
+    {
+        var result = new List<(int PageA, int PageB)>();
+        pairs = Array.Empty<(int, int)>();
+        foreach (var part in (text ?? string.Empty).Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var sides = part.Split('=', StringSplitOptions.TrimEntries);
+            if (sides.Length != 2 || !int.TryParse(sides[0], out var a) || !int.TryParse(sides[1], out var b)) return false;
+            if (a < 1 || a > countA || b < 1 || b > countB || result.Any(p => p.PageA == a - 1 || p.PageB == b - 1)) return false;
+            result.Add((a - 1, b - 1));
+        }
+        pairs = result;
+        return true;
+    }
+
+    /// <summary>Ile par porównano w pełni i które strony tylko częściowo albo wcale.</summary>
+    internal static IReadOnlyList<string> CompletenessLines(CompareResult r, CultureInfo c)
+    {
+        if (r.Coverage.Count == 0) return Array.Empty<string>();
+        static string? Reason(PageCoverage p) => p.Graphics switch
+        {
+            GraphicsCoverage.NoPair => "Unpaired",
+            GraphicsCoverage.Compared => p.HasText ? null : "GraphicsOnly",
+            _ when !p.HasText => "None",
+            GraphicsCoverage.DifferentSize => "TextOnlySize",
+            _ => "TextOnly",
+        };
+        var lines = new List<string> { string.Format(c, S(c, "Security.Compare.Coverage.Summary"), r.Coverage.Count(p => Reason(p) is null), r.Coverage.Count) };
+        foreach (var group in r.Coverage.GroupBy(Reason).Where(g => g.Key is not null))
+            lines.Add(S(c, "Security.Compare.Coverage." + group.Key) + ": " + string.Join(", ", group.Select(p => PageText(p.PageA) + "/" + PageText(p.PageB))));
+        return lines;
+    }
+
     private static async Task<List<CompareChange>> CompareGraphicsAsync(IPdfRenderer renderer, byte[] pdfA, byte[] pdfB,
-        IReadOnlyList<(int PageA, int PageB)> map, List<PdfSize> sizesA, List<PdfSize> sizesB, List<CompareChange> textChanges,
+        IReadOnlyList<(int PageA, int PageB)> map, List<PdfSize> sizesA, List<PdfSize> sizesB, List<CompareChange> textChanges, List<(int, int)> skipped,
         IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         const double scale = 0.5; // 36 DPI – wystarcza do wykrycia zmian grafiki
@@ -214,11 +291,15 @@ public sealed class CompareService : ICompareService
             progress?.Report(new OperationProgress(0.7 + 0.3 * done++ / Math.Max(1, pairs.Count)));
             var infoA = docA.Pages[pa];
             var infoB = docB.Pages[pb];
-            if (infoA.Rotation != 0 || infoB.Rotation != 0) continue; // przeliczenie współrzędnych tylko dla stron bez /Rotate
-            if (Math.Abs(infoA.Size.Width - infoB.Size.Width) > 1 || Math.Abs(infoA.Size.Height - infoB.Size.Height) > 1) continue;
+            // przeliczenie współrzędnych tylko dla stron bez /Rotate i o tym samym rozmiarze
+            if (infoA.Rotation != 0 || infoB.Rotation != 0 || Math.Abs(infoA.Size.Width - infoB.Size.Width) > 1 || Math.Abs(infoA.Size.Height - infoB.Size.Height) > 1)
+            {
+                skipped.Add((pa, pb));
+                continue;
+            }
             var bmpA = await docA.RenderPageAsync(pa, new RenderRequest(scale, Flags: RenderFlags.Annotations), ct).ConfigureAwait(false);
             var bmpB = await docB.RenderPageAsync(pb, new RenderRequest(scale, Flags: RenderFlags.Annotations), ct).ConfigureAwait(false);
-            if (bmpA.Width != bmpB.Width || bmpA.Height != bmpB.Height) continue;
+            if (bmpA.Width != bmpB.Width || bmpA.Height != bmpB.Height) { skipped.Add((pa, pb)); continue; }
             var cells = new List<PdfRect>();
             for (int cy = 0; cy < bmpA.Height; cy += cell)
             {
@@ -308,6 +389,9 @@ public sealed class CompareService : ICompareService
 
     internal static string PageText(int page) => page >= 0 ? (page + 1).ToString(CultureInfo.InvariantCulture) : "–";
 
+    internal static string NotComparedText(CompareResult r, CultureInfo c) =>
+        string.Format(c, S(c, "Security.Compare.Report.NotCompared"), string.Join(", ", r.NotCompared.Select(x => PageText(x.PageA) + "/" + PageText(x.PageB))));
+
     internal static string BuildText(CompareResult r, CultureInfo c)
     {
         var sb = new StringBuilder();
@@ -316,6 +400,8 @@ public sealed class CompareService : ICompareService
         sb.AppendLine(string.Format(c, S(c, "Security.Compare.Report.DocB"), r.NameB, r.PageCountB));
         sb.AppendLine(string.Format(c, S(c, "Security.Compare.Report.Summary"), r.Changes.Count,
             r.Changes.Count(x => x.Kind == CompareChangeKind.Inserted), r.Changes.Count(x => x.Kind == CompareChangeKind.Deleted), r.Changes.Count(x => x.Kind == CompareChangeKind.Changed)));
+        if (r.NotCompared.Count > 0) sb.AppendLine(NotComparedText(r, c));
+        foreach (var line in CompletenessLines(r, c)) sb.AppendLine(line);
         sb.AppendLine(new string('-', 60));
         foreach (var ch in r.Changes)
         {
@@ -341,6 +427,8 @@ public sealed class CompareService : ICompareService
           .Append(E(string.Format(c, S(c, "Security.Compare.Report.DocB"), r.NameB, r.PageCountB))).Append("<br>")
           .Append(E(string.Format(c, S(c, "Security.Compare.Report.Summary"), r.Changes.Count,
               r.Changes.Count(x => x.Kind == CompareChangeKind.Inserted), r.Changes.Count(x => x.Kind == CompareChangeKind.Deleted), r.Changes.Count(x => x.Kind == CompareChangeKind.Changed))))
+          .Append(r.NotCompared.Count > 0 ? "<br><strong>" + E(NotComparedText(r, c)) + "</strong>" : string.Empty)
+          .Append(string.Concat(CompletenessLines(r, c).Select(x => "<br>" + E(x))))
           .Append("</p>\n<table><tr><th>#</th><th>").Append(E(S(c, "Security.Compare.Column.Kind"))).Append("</th><th>")
           .Append(E(S(c, "Security.Compare.Column.PageA"))).Append("</th><th>").Append(E(S(c, "Security.Compare.Column.PageB"))).Append("</th><th>")
           .Append(E(S(c, "Security.Compare.Column.Text"))).Append("</th></tr>\n");

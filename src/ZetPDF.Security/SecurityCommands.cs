@@ -330,10 +330,14 @@ internal sealed class SecurityCommands
         if (a is null) return;
         var b = await LoadSourceAsync(dlg.New);
         if (b is null) return;
-        var options = dlg.Options;
+        await RunCompareAsync(a, dlg.Old.Name, b, dlg.New.Name, dlg.Options);
+    }
+
+    private async Task RunCompareAsync(byte[] a, string nameA, byte[] b, string nameB, CompareOptions options)
+    {
         CompareResult? result = null;
         if (!await Dialogs.RunWithProgressAsync(_loc["Security.Compare.Progress"], async (p, ct) =>
-                result = await _services.GetRequiredService<ICompareService>().CompareAsync(a, dlg.Old.Name, b, dlg.New.Name, options, p, ct))
+                result = await _services.GetRequiredService<ICompareService>().CompareAsync(a, nameA, b, nameB, options, p, ct))
             || result is null) return;
 
         _compare?.Close();
@@ -347,7 +351,9 @@ internal sealed class SecurityCommands
             }
             catch (Exception ex) when (ex is NotImplementedException or PdfCorruptException) { docA?.Dispose(); docA = docB = null; }
         }
-        var window = new CompareWindow(_loc, result, docA, docB, () => _ = GuardAsync(ExportReportAsync));
+        var window = new CompareWindow(_loc, result, docA, docB, () => _ = GuardAsync(ExportReportAsync),
+            pairs => _ = GuardAsync(() => RunCompareAsync(a, nameA, b, nameB, options with { PagePairs = pairs })),
+            string.Join(", ", options.PagePairs.Select(x => $"{x.PageA + 1}={x.PageB + 1}")));
         if (Shell?.MainWindow is { } owner && owner.IsLoaded) window.Owner = owner;
         _compare = window;
         _compareResult = result;

@@ -110,6 +110,8 @@ public sealed record SignatureValidationResult
     public DateTimeOffset? SigningTime { get; init; }
     public bool HasTimestamp { get; init; }
     public DateTimeOffset? TimestampTime { get; init; }
+    /// <summary>Certyfikat serwera czasu ma przeznaczenie „znacznik czasu” i prowadzi do zaufanego urzędu; tylko wtedy czas znacznika decyduje o ważności.</summary>
+    public bool TimestampTrusted { get; init; }
     /// <summary>Hash zakresu ByteRange zgodny z podpisem CMS.</summary>
     public bool IntegrityOk { get; init; }
     /// <summary>ByteRange obejmuje cały plik (brak późniejszych rewizji).</summary>
@@ -172,9 +174,21 @@ public sealed record CompareOptions
     public bool IgnoreCase { get; init; }
     public bool IgnoreWhitespace { get; init; } = true;
     public bool CompareGraphics { get; init; }
+    /// <summary>Pary stron wskazane ręcznie (od 0); pozostałe strony są dopasowywane automatycznie.</summary>
+    public IReadOnlyList<(int PageA, int PageB)> PagePairs { get; init; } = Array.Empty<(int, int)>();
 }
 
-public sealed record CompareResult(string NameA, string NameB, int PageCountA, int PageCountB, IReadOnlyList<(int PageA, int PageB)> PageMap, IReadOnlyList<CompareChange> Changes);
+public enum GraphicsCoverage { NotRequested, Compared, DifferentSize, NoPair }
+
+/// <summary>Co faktycznie porównano dla pary stron (−1 = brak strony po tej stronie).</summary>
+public sealed record PageCoverage(int PageA, int PageB, bool HasText, GraphicsCoverage Graphics);
+
+public sealed record CompareResult(string NameA, string NameB, int PageCountA, int PageCountB, IReadOnlyList<(int PageA, int PageB)> PageMap, IReadOnlyList<CompareChange> Changes)
+{
+    /// <summary>Pary stron, których grafiki nie dało się porównać (obrót albo inny rozmiar).</summary>
+    public IReadOnlyList<(int PageA, int PageB)> NotCompared { get; init; } = Array.Empty<(int, int)>();
+    public IReadOnlyList<PageCoverage> Coverage { get; init; } = Array.Empty<PageCoverage>();
+}
 
 public enum CompareReportFormat { Text, Html, Pdf }
 
@@ -206,6 +220,8 @@ public sealed record ActionRunOptions
     public bool OverwriteExisting { get; init; }
     /// <summary>Podpis dla kroku „Podpisz” (certyfikat, powód, znacznik czasu). Tylko w pamięci, na czas uruchomienia.</summary>
     public SignRequest? Signature { get; init; }
+    /// <summary>Hasła do zaszyfrowanych plików (pełna ścieżka → hasło). Tylko w pamięci, na czas uruchomienia.</summary>
+    public IReadOnlyDictionary<string, string> Passwords { get; init; } = new Dictionary<string, string>();
 }
 
 /// <param name="Warning">Plik zapisany, ale z zastrzeżeniem (np. „Archiwizuj” nie mogło zrobić z niego PDF/A).</param>

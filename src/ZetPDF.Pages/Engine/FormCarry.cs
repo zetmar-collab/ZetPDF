@@ -28,6 +28,7 @@ internal sealed class FormCarry
     {
         // PDFsharp kopiuje ze strony tylko wybrane klucze, za to adnotacje w całości – zasoby formularza jadą w pierwszym
         // widżecie strony (strona bez widżetów i tak nie wnosi pól).
+        LayerCarry.Prepare(src);
         PdfDictionary? carrier = null;
         if (PdfIo.GetDict(src.Internals.Catalog, "/AcroForm") is { } acro && FirstWidget(srcPage) is { } widget && !widget.Elements.ContainsKey(StashKey))
         {
@@ -46,6 +47,7 @@ internal sealed class FormCarry
         try
         {
             var page = add(srcPage);
+            LabelCarry.Copy(src, srcPage, page);
             _added.Add(page);
             return page;
         }
@@ -61,6 +63,7 @@ internal sealed class FormCarry
     /// <summary>Po imporcie wszystkich stron: pola trafiają do /AcroForm dokumentu docelowego.</summary>
     public void Complete()
     {
+        LayerCarry.Complete(_dest);
         var widgetIds = new HashSet<PdfObjectID>();
         var widgets = new List<PdfReference>();
         var carried = new List<PdfDictionary>();

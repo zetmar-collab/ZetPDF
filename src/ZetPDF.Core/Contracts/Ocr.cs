@@ -55,3 +55,22 @@ public interface IOcrService
     /// <summary>OCR gotowej bitmapy (np. migawka). Box w pikselach bitmapy przeliczony na punkty wg bitmap.Scale.</summary>
     Task<IReadOnlyList<OcrWord>> RecognizeBitmapAsync(RenderedBitmap bitmap, string languages, CancellationToken ct = default);
 }
+
+/// <param name="Size">Rozmiar pliku danych w bajtach.</param>
+/// <param name="Hash">Suma „git blob” SHA-1 pliku z repozytorium tessdata_fast (przypięta w programie).</param>
+public sealed record OcrLanguage(string Code, long Size, string Hash);
+
+/// <summary>Dodatkowe języki OCR: polski i angielski są w programie, pozostałe pobiera się na polecenie użytkownika.</summary>
+public interface IOcrLanguages
+{
+    /// <summary>Języki, które można pobrać.</summary>
+    IReadOnlyList<OcrLanguage> Catalog { get; }
+
+    /// <summary>Kody języków gotowych do użycia, zawsze z „pol” i „eng” na początku.</summary>
+    IReadOnlyList<string> Installed { get; }
+
+    /// <summary>Pobiera plik i przyjmuje go tylko wtedy, gdy rozmiar i suma kontrolna się zgadzają.</summary>
+    Task InstallAsync(string code, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
+
+    void Remove(string code);
+}

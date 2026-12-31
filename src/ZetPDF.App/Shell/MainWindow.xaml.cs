@@ -386,6 +386,7 @@ public partial class MainWindow : RibbonWindow
         SelectPanel(panelId);
         _shell.IsSidePanelVisible = true;
         if (_settings.Current.LastSidePanel != panelId) _settings.Update(s => s.LastSidePanel = panelId);
+        (_panelEntries[panelId].Content as IPanelOpenAware)?.OnOpenedByUser();
     }
 
     private void SelectPanel(string panelId)
@@ -701,7 +702,7 @@ public partial class MainWindow : RibbonWindow
 
     protected override async void OnClosing(CancelEventArgs e)
     {
-        if (!_closingConfirmed && _documents.Documents.Any(d => d.IsModified))
+        if (!_closingConfirmed && _actions.ExitNeedsConfirmation)
         {
             e.Cancel = true;
             base.OnClosing(e);

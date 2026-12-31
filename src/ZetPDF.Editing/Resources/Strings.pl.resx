@@ -60,7 +60,7 @@
   <data name="Edit.Convert.ToDocx.Title" xml:space="preserve"><value>Eksport do Word (DOCX)</value></data>
   <data name="Edit.Convert.ToDocx.Images" xml:space="preserve"><value>Dołącz osadzone obrazy</value></data>
   <data name="Edit.Convert.ToDocx.Rasterize" xml:space="preserve"><value>Strony bez tekstu (skany) wstaw jako obrazy</value></data>
-  <data name="Edit.Convert.ToDocx.Note" xml:space="preserve"><value>Konwersja podstawowa: akapity z rozmiarem czcionki i pogrubieniem/kursywą, obrazy i podziały stron. Tabele, kolumny i dokładny układ nie są odtwarzane.</value></data>
+  <data name="Edit.Convert.ToDocx.Note" xml:space="preserve"><value>Akapity z rozmiarem czcionki i pogrubieniem/kursywą, tabele i kolumny rozpoznane z układu tekstu, obrazy i podziały stron. Dokładny układ nie jest odtwarzany.</value></data>
   <data name="Edit.Create.ChooseFiles" xml:space="preserve"><value>Wybierz pliki</value></data>
   <data name="Edit.Create.Progress" xml:space="preserve"><value>Tworzenie PDF…</value></data>
   <data name="Edit.Filter.Images" xml:space="preserve"><value>Obrazy</value></data>
@@ -680,4 +680,29 @@ Rozpoznać teraz tekst na tych stronach?</value></data>
   <data name="Edit.Ai.Error.NoDocument" xml:space="preserve"><value>Najpierw otwórz dokument.</value></data>
   <data name="Edit.Ai.Error.NoText" xml:space="preserve"><value>Dokument nie ma tekstu. Jeśli to skan, najpierw rozpoznaj tekst (OCR).</value></data>
   <data name="Edit.Ai.Error.NoSelection" xml:space="preserve"><value>Najpierw zaznacz tekst w dokumencie.</value></data>
+  <data name="Edit.Ai.Truncated" xml:space="preserve"><value>[Odpowiedź została ucięta, bo model osiągnął limit długości.]</value></data>
+  <data name="Edit.Ai.InvoiceBatch" xml:space="preserve"><value>Faktury z wielu plików…</value></data>
+  <data name="Edit.Ai.Batch.Choose" xml:space="preserve"><value>Wybierz faktury (PDF)</value></data>
+  <data name="Edit.Ai.Batch.Save" xml:space="preserve"><value>Zapisz tabelę faktur</value></data>
+  <data name="Edit.Ai.Batch.FileName" xml:space="preserve"><value>faktury</value></data>
+  <data name="Edit.Ai.Batch.Progress" xml:space="preserve"><value>Plik {0} z {1}…</value></data>
+  <data name="Edit.Ai.Batch.Fields" xml:space="preserve"><value>pól: {0}, do sprawdzenia: {1}</value></data>
+  <data name="Edit.Ai.Batch.Done" xml:space="preserve"><value>Zapisano {0} z {1} plików: {2}. Sprawdź oznaczone wartości.</value></data>
+  <data name="Edit.Ai.Batch.Stopped" xml:space="preserve"><value>Przerwano. Zapisano {0} z {1} plików: {2}.</value></data>
+  <data name="Edit.Ai.Batch.Column.File" xml:space="preserve"><value>Plik</value></data>
+  <data name="Edit.Ai.Batch.Column.Check" xml:space="preserve"><value>Do sprawdzenia</value></data>
+  <data name="Edit.Ai.Batch.Column.Pages" xml:space="preserve"><value>Strony (skąd)</value></data>
+  <data name="Edit.Ai.Batch.Column.Error" xml:space="preserve"><value>Błąd</value></data>
+  <data name="Edit.Filter.Excel" xml:space="preserve"><value>Skoroszyt Excela</value></data>
+  <data name="Edit.Object.RotateAngle" xml:space="preserve"><value>Obróć o kąt…</value></data>
+  <data name="Edit.Angle.Title" xml:space="preserve"><value>Obrót o kąt</value></data>
+  <data name="Edit.Angle.Label" xml:space="preserve"><value>Kąt w stopniach (dodatni = w prawo)</value></data>
+  <data name="Edit.Angle.Invalid" xml:space="preserve"><value>Podaj kąt od -360 do 360.</value></data>
+  <data name="Edit.Text.WholeParagraph" xml:space="preserve"><value>Cały akapit</value></data>
+  <data name="Edit.Ai.Error.Cloud" xml:space="preserve"><value>Ten model działa w chmurze, więc treść dokumentu opuściłaby komputer. Nic nie zostało wysłane. Wybierz inny model albo zaznacz zgodę na serwer poza tym komputerem w sekcji Połączenie.</value></data>
+  <data name="Edit.Ai.Setup.Offer" xml:space="preserve"><value>Do asystenta AI potrzebny jest darmowy program Ollama, a nie ma go na tym komputerze.
+
+Czy otworzyć w przeglądarce stronę ollama.com, żeby go pobrać?
+
+Po instalacji pobierz w Ollamie model (lista: ollama.com/library), a potem kliknij w panelu asystenta „Wczytaj listę”.</value></data>
 </root>

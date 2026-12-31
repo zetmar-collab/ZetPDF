@@ -410,7 +410,7 @@ public sealed class RedactionService : IRedactionService
             if (PdfObjects.Resolve(child.Elements["/Title"]) is PdfString t)
             {
                 var title = t.Value;
-                foreach (var tok in tokens) title = ReplaceIgnoreCase(title, tok, "***");
+                foreach (var tok in tokens) title = ReplaceWord(title, tok, "***");
                 if (title != t.Value) child.Elements["/Title"] = new PdfString(title, PdfStringEncoding.Unicode);
             }
             ScrubOutlines(child, tokens, depth + 1);
@@ -418,10 +418,17 @@ public sealed class RedactionService : IRedactionService
         }
     }
 
-    private static string ReplaceIgnoreCase(string s, string find, string repl)
+    /// <summary>Zastępuje całe słowa (bez względu na wielkość liter); miękkie dywizy i inne znaki niewidoczne nie mają znaczenia.</summary>
+    internal static string ReplaceWord(string s, string find, string repl)
     {
-        int i;
-        while ((i = s.IndexOf(find, StringComparison.CurrentCultureIgnoreCase)) >= 0) s = s[..i] + repl + s[(i + find.Length)..];
-        return s;
+        find = Visible(find);
+        if (find.Length == 0) return s;
+        var pattern = @"(?<![\p{L}\p{N}])" + System.Text.RegularExpressions.Regex.Escape(find) + @"(?![\p{L}\p{N}])";
+        var plain = Visible(s);
+        var result = System.Text.RegularExpressions.Regex.Replace(plain, pattern, repl,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        return result == plain ? s : result;
+
+        static string Visible(string text) => string.Concat(text.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format));
     }
 }

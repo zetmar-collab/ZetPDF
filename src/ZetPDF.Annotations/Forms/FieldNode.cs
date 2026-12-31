@@ -9,8 +9,13 @@ namespace ZetPDF.Annotations.Forms;
 internal sealed class FieldNode
 {
     public const int FfReadOnly = 1;
+    public const int FfPassword = 1 << 13;
+    public const int FfComb = 1 << 24;
     public const int FfRequired = 1 << 1;
     public const int FfMultiline = 1 << 12;
+    public const int FfEditableCombo = 1 << 18;
+
+    public int MaxLength => Math.Max(0, (int)Number(Inherited("/MaxLen")));
     public const int FfNoToggleToOff = 1 << 14;
     public const int FfRadio = 1 << 15;
     public const int FfPushButton = 1 << 16;
@@ -60,7 +65,12 @@ internal sealed class FieldNode
         get
         {
             var v = Inherited("/V");
-            if (v is PdfArray a) return a.Elements.Count > 0 ? TextOf(a.Elements[0]) : string.Empty;
+            if (v is PdfArray a)
+            {
+                // lista wielokrotnego wyboru: wszystkie pozycje, po jednej w linii
+                if ((Flags & FfMultiSelect) != 0) return string.Join("\n", a.Elements.Select(TextOf));
+                return a.Elements.Count > 0 ? TextOf(a.Elements[0]) : string.Empty;
+            }
             return TextOf(v);
         }
     }

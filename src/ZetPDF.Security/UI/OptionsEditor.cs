@@ -15,7 +15,7 @@ namespace ZetPDF.Security.UI;
 internal static class OptionsEditor
 {
     /// <summary>Właściwości pomijane w edytorze (hasła – pytamy przy uruchomieniu; listy stron/obszary – nie dotyczą wsadu).</summary>
-    private static readonly HashSet<string> Hidden = new() { "UserPassword", "OwnerPassword", "Pages", "Region", "ImagePath" };
+    private static readonly HashSet<string> Hidden = new() { "UserPassword", "OwnerPassword", "Pages", "Region", "ImagePath", "FileName" };
 
     public static FrameworkElement Build(object options, ILocalizationService loc, Action changed)
     {

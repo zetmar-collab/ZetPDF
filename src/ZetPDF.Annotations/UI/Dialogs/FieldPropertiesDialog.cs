@@ -12,6 +12,8 @@ internal sealed class FieldPropertiesDialog : Window
     private readonly TextBox _name, _tooltip, _default, _fontSize;
     private readonly ComboBox _font;
     private readonly CheckBox _required, _readOnly, _multiline;
+    private readonly CheckBox? _comb, _password, _multiSelect;
+    private readonly TextBox? _maxLength;
     private readonly TextBox? _options, _export, _url, _caption, _dateFormat;
     private readonly ComboBox? _action;
     private readonly TextBlock _error;
@@ -75,6 +77,13 @@ internal sealed class FieldPropertiesDialog : Window
         _readOnly = Check("Annot.Field.ReadOnly", spec.ReadOnly);
         _multiline = Check("Annot.Field.Multiline", spec.Multiline);
         _multiline.Visibility = spec.Kind == FormFieldKind.Text ? Visibility.Visible : Visibility.Collapsed;
+        if (spec.Kind == FormFieldKind.Text)
+        {
+            _maxLength = Field("Annot.Field.MaxLength", spec.MaxLength > 0 ? spec.MaxLength.ToString(CultureInfo.CurrentCulture) : string.Empty);
+            _comb = Check("Annot.Field.Comb", spec.Comb);
+            _password = Check("Annot.Field.Password", spec.Password);
+        }
+        if (spec.Kind == FormFieldKind.ListBox) _multiSelect = Check("Annot.Field.MultiSelect", spec.MultiSelect);
         _error = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         _error.SetResourceReference(TextBlock.ForegroundProperty, Core.Theming.ThemeKeys.StatusError);
         root.Children.Add(_error);
@@ -93,8 +102,20 @@ internal sealed class FieldPropertiesDialog : Window
         if (name.Length == 0) { _error.Text = loc["Annot.Field.NameRequired"]; return; }
         if (name != _spec.Name && _nameTaken(name) && _spec.Kind != FormFieldKind.RadioButton) { _error.Text = loc["Annot.Field.NameTaken"]; return; }
         double size = double.TryParse(_fontSize.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var s) ? Math.Clamp(s, 0, 144) : 0;
+        int maxLength = 0;
+        if (_maxLength is not null && _maxLength.Text.Trim().Length > 0 && (!int.TryParse(_maxLength.Text.Trim(), out maxLength) || maxLength is < 0 or > 32767))
+        {
+            _error.Text = loc["Annot.Field.MaxLengthInvalid"];
+            return;
+        }
+        if (_comb?.IsChecked == true && (maxLength == 0 || _multiline.IsChecked == true || _password?.IsChecked == true)) { _error.Text = loc["Annot.Field.CombNeeds"]; return; }
+        if (_password?.IsChecked == true && _multiline.IsChecked == true) { _error.Text = loc["Annot.Field.PasswordOneLine"]; return; }
         Result = _spec with
         {
+            MaxLength = maxLength,
+            Comb = _comb?.IsChecked == true,
+            Password = _password?.IsChecked == true,
+            MultiSelect = _multiSelect?.IsChecked == true,
             Name = name,
             Tooltip = _tooltip.Text.Trim(),
             DefaultValue = _default.Text,

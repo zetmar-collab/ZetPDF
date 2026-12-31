@@ -126,6 +126,16 @@ public sealed record FormFieldInfo
     public bool Required { get; init; }
     public bool ReadOnly { get; init; }
     public bool Multiline { get; init; }
+    /// <summary>Limit znaków pola tekstowego (/MaxLen); 0 = bez limitu.</summary>
+    public int MaxLength { get; init; }
+    /// <summary>Lista kombi, do której można wpisać własną wartość.</summary>
+    public bool Editable { get; init; }
+    /// <summary>Pole tekstowe z komórkami na znaki (PESEL, NIP).</summary>
+    public bool Comb { get; init; }
+    /// <summary>Pole hasła: wartość nie jest zapisywana w pliku.</summary>
+    public bool Password { get; init; }
+    /// <summary>Lista wielokrotnego wyboru: wybrane wartości w Value rozdzielone znakiem nowej linii.</summary>
+    public bool MultiSelect { get; init; }
     /// <summary>Pole podpisu: czy podpisane.</summary>
     public bool IsSigned { get; init; }
     public int TabOrder { get; init; }
@@ -145,6 +155,13 @@ public sealed record FormFieldSpec
     public bool Required { get; init; }
     public bool ReadOnly { get; init; }
     public bool Multiline { get; init; }
+    /// <summary>Text: limit znaków; 0 = bez limitu.</summary>
+    public int MaxLength { get; init; }
+    /// <summary>Text: komórki na znaki; wymaga MaxLength.</summary>
+    public bool Comb { get; init; }
+    public bool Password { get; init; }
+    /// <summary>ListBox: wielokrotny wybór.</summary>
+    public bool MultiSelect { get; init; }
     public TextStyle Style { get; init; } = new() { FontSize = 0 }; // 0 = auto
     /// <summary>Date: format daty, np. "yyyy-MM-dd".</summary>
     public string? DateFormat { get; init; }

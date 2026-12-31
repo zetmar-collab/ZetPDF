@@ -55,7 +55,8 @@ internal static class SheetReader
 
     private static Exception Invalid(Exception? inner = null) => new InvalidDataException("Not a readable table.", inner).WithMessageKey("Annot.Batch.Error.NoTable");
 
-    private static string Decode(byte[] data)
+    /// <summary>Tekst CSV: UTF-16 ze znacznikiem, UTF-8, a gdy to nie UTF-8 – Windows-1250 (polski Excel).</summary>
+    internal static string Decode(byte[] data)
     {
         if (data.AsSpan().StartsWith(new byte[] { 0xFF, 0xFE })) return Encoding.Unicode.GetString(data, 2, data.Length - 2);
         if (data.AsSpan().StartsWith(new byte[] { 0xFE, 0xFF })) return Encoding.BigEndianUnicode.GetString(data, 2, data.Length - 2);

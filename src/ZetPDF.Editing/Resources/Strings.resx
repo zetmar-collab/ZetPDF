@@ -60,7 +60,7 @@
   <data name="Edit.Convert.ToDocx.Title" xml:space="preserve"><value>Export to Word (DOCX)</value></data>
   <data name="Edit.Convert.ToDocx.Images" xml:space="preserve"><value>Include embedded images</value></data>
   <data name="Edit.Convert.ToDocx.Rasterize" xml:space="preserve"><value>Insert pages without text (scans) as images</value></data>
-  <data name="Edit.Convert.ToDocx.Note" xml:space="preserve"><value>Basic conversion: paragraphs with font size and bold/italic, images and page breaks. Tables, columns and exact layout are not reproduced.</value></data>
+  <data name="Edit.Convert.ToDocx.Note" xml:space="preserve"><value>Paragraphs with font size and bold/italic, tables and columns detected from the text layout, images and page breaks. Exact layout is not reproduced.</value></data>
   <data name="Edit.Create.ChooseFiles" xml:space="preserve"><value>Choose files</value></data>
   <data name="Edit.Create.Progress" xml:space="preserve"><value>Creating PDF…</value></data>
   <data name="Edit.Filter.Images" xml:space="preserve"><value>Images</value></data>
@@ -680,4 +680,29 @@ Recognize the text on these pages now?</value></data>
   <data name="Edit.Ai.Error.NoDocument" xml:space="preserve"><value>Open a document first.</value></data>
   <data name="Edit.Ai.Error.NoText" xml:space="preserve"><value>This document has no text. If it is a scan, recognize its text (OCR) first.</value></data>
   <data name="Edit.Ai.Error.NoSelection" xml:space="preserve"><value>Select text in the document first.</value></data>
+  <data name="Edit.Ai.Truncated" xml:space="preserve"><value>[The reply was cut off because the model reached its length limit.]</value></data>
+  <data name="Edit.Ai.InvoiceBatch" xml:space="preserve"><value>Invoices from many files…</value></data>
+  <data name="Edit.Ai.Batch.Choose" xml:space="preserve"><value>Choose invoices (PDF)</value></data>
+  <data name="Edit.Ai.Batch.Save" xml:space="preserve"><value>Save the invoice table</value></data>
+  <data name="Edit.Ai.Batch.FileName" xml:space="preserve"><value>invoices</value></data>
+  <data name="Edit.Ai.Batch.Progress" xml:space="preserve"><value>File {0} of {1}…</value></data>
+  <data name="Edit.Ai.Batch.Fields" xml:space="preserve"><value>fields: {0}, to check: {1}</value></data>
+  <data name="Edit.Ai.Batch.Done" xml:space="preserve"><value>{0} of {1} files saved: {2}. Check the marked values.</value></data>
+  <data name="Edit.Ai.Batch.Stopped" xml:space="preserve"><value>Stopped. {0} of {1} files saved: {2}.</value></data>
+  <data name="Edit.Ai.Batch.Column.File" xml:space="preserve"><value>File</value></data>
+  <data name="Edit.Ai.Batch.Column.Check" xml:space="preserve"><value>To check</value></data>
+  <data name="Edit.Ai.Batch.Column.Pages" xml:space="preserve"><value>Pages (source)</value></data>
+  <data name="Edit.Ai.Batch.Column.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Edit.Filter.Excel" xml:space="preserve"><value>Excel workbook</value></data>
+  <data name="Edit.Object.RotateAngle" xml:space="preserve"><value>Rotate by angle…</value></data>
+  <data name="Edit.Angle.Title" xml:space="preserve"><value>Rotate by angle</value></data>
+  <data name="Edit.Angle.Label" xml:space="preserve"><value>Angle in degrees (positive = clockwise)</value></data>
+  <data name="Edit.Angle.Invalid" xml:space="preserve"><value>Enter an angle from -360 to 360.</value></data>
+  <data name="Edit.Text.WholeParagraph" xml:space="preserve"><value>Whole paragraph</value></data>
+  <data name="Edit.Ai.Error.Cloud" xml:space="preserve"><value>This model runs in the cloud, so the document text would leave your computer. Nothing was sent. Pick another model or allow a server outside this computer in the Connection section.</value></data>
+  <data name="Edit.Ai.Setup.Offer" xml:space="preserve"><value>The AI assistant needs the free Ollama program, and it is not installed on this computer.
+
+Open ollama.com in your browser to download it?
+
+After installing, download a model in Ollama (list: ollama.com/library), then click "Load list" in the assistant panel.</value></data>
 </root>

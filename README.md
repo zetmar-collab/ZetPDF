@@ -28,9 +28,17 @@ Pliki nie są jeszcze podpisane cyfrowo, więc Windows SmartScreen może pokaza�
 - Dopisywanie wypełnionych pól i komentarzy do podpisanego pliku bez unieważniania podpisu; kontrola wyglądu stron po optymalizacji; przeniesienie czytelnych stron uszkodzonego pliku do nowego dokumentu; samoczynne odświeżanie indeksu folderu przy wyszukiwaniu.
 - Centrum narzędzi na ekranie startowym, historia wersji dokumentu, zmniejszanie pliku do podanego rozmiaru, wykrywanie pustych i powtórzonych stron, porównanie dwóch wersji obok siebie z raportem PDF.
 - Poprawianie skanów, monitorowane foldery, profile eksportu i wydruku, zapis dokumentu jako MP3 lub WAV.
-- Asystent AI na lokalnym modelu (Ollama): streszczenie, pytania z odnośnikami do stron, dane z faktury, nazwy plików, tłumaczenie zaznaczenia.
+- Asystent AI na lokalnym modelu (Ollama): streszczenie, pytania z odnośnikami do stron, dane z faktury, nazwy plików, tłumaczenie zaznaczenia. Jeśli Ollamy nie ma na komputerze, program proponuje otwarcie strony, z której można ją pobrać.
 
 Ograniczenia opisuje [docs/OGRANICZENIA.md](docs/OGRANICZENIA.md), wyniki kontroli [docs/RAPORT_KONTROLI.md](docs/RAPORT_KONTROLI.md).
+
+### Linia poleceń
+
+Działanie z Kreatora można uruchomić bez okien, np. z Harmonogramu zadań:
+
+```
+ZetPDF.exe --run-action "Zoptymalizuj dla Internetu" --out C:\wynik --report C:\raport.txt C:\wejscie
+```
 
 ## Budowanie
 

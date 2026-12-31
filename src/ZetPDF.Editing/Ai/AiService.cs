@@ -101,13 +101,21 @@ public sealed class AiService
         foreach (var k in InvoiceKeys) properties[k] = new JsonObject { ["type"] = "string" };
         var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["required"] = new JsonArray(InvoiceKeys.Select(k => (JsonNode?)JsonValue.Create(k)).ToArray()) };
         var system = $"You extract invoice data. {Rules} Copy every value exactly as it is written in the document. Use an empty string when a value is missing. Reply with JSON only.";
-        var reply = await _client.ChatAsync(s, system, Document(doc.Portions(Budget)[0]) + "\n\nReturn these fields: " + string.Join(", ", InvoiceKeys) + ".", schema, ct: ct).ConfigureAwait(false);
-        var json = ParseObject(reply);
+        // Cały dokument, część po części: suma albo numer konta bywają dopiero na dalszych stronach.
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var portion in doc.Portions(Budget))
+        {
+            ct.ThrowIfCancellationRequested();
+            var reply = await _client.ChatAsync(s, system, Document(portion) + "\n\nReturn these fields: " + string.Join(", ", InvoiceKeys) + ".", schema, ct: ct).ConfigureAwait(false);
+            var part = ParseObject(reply);
+            foreach (var key in InvoiceKeys)
+                if (part[key] is JsonValue v && v.ToString().Trim() is { Length: > 0 } text && !found.ContainsKey(key)) found[key] = text;
+            if (found.Count == InvoiceKeys.Count) break;
+        }
         var result = new List<InvoiceField>();
         foreach (var key in InvoiceKeys)
         {
-            var value = json[key] switch { JsonValue v => v.ToString().Trim(), _ => string.Empty };
-            if (value.Length == 0) continue;
+            if (!found.TryGetValue(key, out var value)) continue;
             int? page = PageOf(doc, value);
             result.Add(new InvoiceField(key, value, page is not null, page));
         }

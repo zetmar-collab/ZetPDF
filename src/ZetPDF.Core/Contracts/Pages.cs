@@ -52,6 +52,10 @@ public interface IPageOperations
     /// <summary>Obraca strony o wielokrotność 90° (dodatnie = w prawo), zmienia /Rotate.</summary>
     Task<byte[]> RotateAsync(byte[] pdf, IReadOnlyList<int> pages, int degrees, CancellationToken ct = default);
 
+    /// <summary>Obraca treść stron o dowolny kąt (dodatni = w prawo) wokół środka; komentarze i pola zostają na miejscu.</summary>
+    /// <param name="fitToPage">Pomniejsza treść tak, by po obrocie nie wystawała poza stronę.</param>
+    Task<byte[]> RotateContentAsync(byte[] pdf, IReadOnlyList<int> pages, double degrees, bool fitToPage, CancellationToken ct = default);
+
     Task<byte[]> CropAsync(byte[] pdf, IReadOnlyList<int> pages, CropOptions options, IProgress<OperationProgress>? progress = null, CancellationToken ct = default);
     Task<byte[]> ResizeAsync(byte[] pdf, IReadOnlyList<int> pages, ResizeOptions options, CancellationToken ct = default);
 
@@ -228,6 +232,9 @@ public sealed record HeaderFooterOptions
     public string PageRange { get; init; } = string.Empty;
     /// <summary>Numer pierwszej strony dla makra &lt;&lt;strona&gt;&gt;.</summary>
     public int StartPageNumber { get; init; } = 1;
+    /// <summary>Nazwa dla makra &lt;&lt;plik&gt;&gt;; nie jest zapisywana w opcjach, null = tytuł dokumentu.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? FileName { get; init; }
 }
 
 public sealed record PageNumberOptions
@@ -240,6 +247,9 @@ public sealed record PageNumberOptions
     public double Margin { get; init; } = 24;
     public int StartNumber { get; init; } = 1;
     public string PageRange { get; init; } = string.Empty;
+    /// <summary>Nazwa dla makra &lt;&lt;plik&gt;&gt;; nie jest zapisywana w opcjach, null = tytuł dokumentu.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? FileName { get; init; }
 }
 
 public sealed record BatesOptions

@@ -138,4 +138,13 @@ public class RedactionTests
         Assert.DoesNotContain(squashed, TestEnv.Squash(await TestEnv.PdfiumText(pdf)));
         Assert.Equal(0, await TestEnv.PdfiumSearchCount(pdf, phrase));
     }
+    [Theory]
+    [InlineData("Ewaluacja planu", "Ewa", "Ewaluacja planu")]          // fragment innego słowa zostaje
+    [InlineData("Pismo do EWA (pilne)", "Ewa", "Pismo do *** (pilne)")]
+    [InlineData("Pismo do Ko\u00ADwalski", "Kowalski", "Pismo do ***")] // miękki dywiz w tytule
+    [InlineData("Pismo Kowalskiego", "Kowalski\u00AD", "Pismo Kowalskiego")]
+    [InlineData("Pismo", "\u00AD\u00AD\u00AD", "Pismo")]             // token z samych znaków niewidocznych
+    public void Bookmark_titles_lose_whole_words_only(string title, string token, string expected) =>
+        Assert.Equal(expected, RedactionService.ReplaceWord(title, token, "***"));
+
 }

@@ -97,7 +97,18 @@ internal static class FieldAppearance
                     string text = displayText ?? (kind == FormFieldKind.ComboBox ? DisplayOf(field, field.Value) : field.Value);
                     double size = fontSize > 0 ? fontSize : multiline ? 10 : Math.Clamp((height - 4) * 0.7, 4, 14);
                     var font = XFormHelper.Font(family, size);
-                    if (multiline)
+                    if (kind == FormFieldKind.Text && (field.Flags & FieldNode.FfPassword) != 0) text = new string('*', text.Length);
+                    if (kind == FormFieldKind.Text && (field.Flags & FieldNode.FfComb) != 0 && field.MaxLength > 0)
+                    {
+                        double cell = width / field.MaxLength;
+                        if (bw > 0 && bc is { } line)
+                            for (int i = 1; i < field.MaxLength; i++) g.DrawLine(new XPen(XFormHelper.X(line), bw), i * cell, 0, i * cell, height);
+                        var centered = new XStringFormat { Alignment = XStringAlignment.Center, LineAlignment = XLineAlignment.Center };
+                        var letters = System.Globalization.StringInfo.GetTextElementEnumerator(text);
+                        for (int i = 0; i < field.MaxLength && letters.MoveNext(); i++)
+                            g.DrawString(letters.GetTextElement(), font, brush, new XRect(i * cell, 0, cell, height), centered);
+                    }
+                    else if (multiline)
                     {
                         XFormHelper.DrawLines(g, XFormHelper.Wrap(text, font, box.Width), font, brush, box, align);
                     }
@@ -120,11 +131,11 @@ internal static class FieldAppearance
                     var font = XFormHelper.Font(family, size);
                     double lh = font.GetHeight();
                     double y = pad / 2;
-                    var value = field.Value;
+                    var chosen = field.Value.Split('\n').ToHashSet(StringComparer.Ordinal);
                     foreach (var (export, display) in field.Options)
                     {
                         if (y + lh > height) break;
-                        if (export == value || display == value)
+                        if (chosen.Contains(export) || chosen.Contains(display))
                             g.DrawRectangle(new XSolidBrush(XFormHelper.X(SelectionFill)), bw, y, width - 2 * bw, lh);
                         g.DrawString(display, font, brush, new XRect(pad, y, box.Width, lh), new XStringFormat { Alignment = align, LineAlignment = XLineAlignment.Center });
                         y += lh;

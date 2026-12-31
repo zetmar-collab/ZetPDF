@@ -44,6 +44,12 @@ public sealed class OllamaClient : IDisposable
     /// <summary>„localhost” i adresy pętli zwrotnej. Inne nazwy są obce, nawet jeśli dziś wskazują ten komputer: wpis DNS może się zmienić.</summary>
     public static bool IsLocal(Uri uri) => uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || (IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip));
 
+    /// <summary>Modele, które Ollama na tym komputerze przekazuje dalej (chmura): treść dokumentu opuściłaby komputer.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _cloud = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool IsCloud(string model) =>
+        model.EndsWith(":cloud", StringComparison.OrdinalIgnoreCase) || model.EndsWith("-cloud", StringComparison.OrdinalIgnoreCase) || _cloud.ContainsKey(model);
+
     public async Task<IReadOnlyList<string>> GetModelsAsync(AiSettings settings, CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Endpoint(settings, "tags"));
@@ -53,7 +59,10 @@ public sealed class OllamaClient : IDisposable
         try
         {
             var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false));
-            return (json?["models"] as JsonArray)?.Select(m => (string?)m?["name"]).OfType<string>().Where(n => n.Length > 0).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? new List<string>();
+            var models = (json?["models"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
+            foreach (var m in models)
+                if ((m["remote_host"] is not null || m["remote_model"] is not null) && (string?)m["name"] is { } cloud) _cloud[cloud] = true;
+            return models.Select(m => (string?)m["name"]).OfType<string>().Where(n => n.Length > 0 && (settings.AllowRemote || !IsCloud(n))).Order(StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { throw new InvalidDataException("Unexpected Ollama response.", ex).WithMessageKey("Edit.Ai.Error.Response"); }
     }
@@ -63,10 +72,13 @@ public sealed class OllamaClient : IDisposable
     public async Task<string> ChatAsync(AiSettings settings, string system, string user, JsonNode? format = null, Action<string>? onText = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(settings.Model)) throw new InvalidOperationException("No model selected.").WithMessageKey("Edit.Ai.Error.NoModel");
+        if (!settings.AllowRemote && IsCloud(settings.Model)) throw new InvalidOperationException("Cloud model is not allowed.").WithMessageKey("Edit.Ai.Error.Cloud");
         var body = new JsonObject
         {
             ["model"] = settings.Model,
             ["stream"] = true,
+            // bez „myślenia”: na komputerze bez karty graficznej potrafi trwać wiele minut, a programowi potrzebna jest sama odpowiedź
+            ["think"] = false,
             ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = user }),
             ["options"] = new JsonObject { ["temperature"] = 0.1, ["num_ctx"] = ContextTokens },
         };
@@ -74,6 +86,7 @@ public sealed class OllamaClient : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint(settings, "chat")) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
         using var response = await SendAsync(request, ct, ct).ConfigureAwait(false);
         var text = new StringBuilder();
+        bool truncated = false;
         try
         {
             using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false), Encoding.UTF8);
@@ -89,12 +102,17 @@ public sealed class OllamaClient : IDisposable
                     onText?.Invoke(WithoutThinking(text.ToString()));
                 }
                 done = (bool?)part?["done"] == true;
+                truncated |= (string?)part?["done_reason"] == "length";
             }
             if (!done) throw new IOException("Ollama closed the connection early.").WithMessageKey("Edit.Ai.Error.Interrupted");
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { throw new InvalidDataException("Unexpected Ollama response.", ex).WithMessageKey("Edit.Ai.Error.Response"); }
         catch (HttpIOException ex) { throw new IOException("Ollama closed the connection early.", ex).WithMessageKey("Edit.Ai.Error.Interrupted"); }
-        return WithoutThinking(text.ToString()).Trim();
+        var reply = WithoutThinking(text.ToString()).Trim();
+        // Model przerwał na limicie długości: bez tej uwagi niepełna odpowiedź wyglądałaby jak cała. JSON zostaje nietknięty.
+        if (truncated && format is null)
+            reply += "\n\n" + (EditingModule.Strings.GetString("Edit.Ai.Truncated", System.Globalization.CultureInfo.CurrentUICulture) ?? "Edit.Ai.Truncated");
+        return reply;
     }
 
     /// <summary>Okno kontekstu, o które program prosi model; porcje tekstu są do niego dobrane (<see cref="AiService"/>).</summary>

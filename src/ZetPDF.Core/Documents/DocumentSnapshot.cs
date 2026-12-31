@@ -107,8 +107,13 @@ public sealed class DocumentSnapshot
                     _chunks = null;
                     return _memory;
                 }
+                // Zrzut z dysku też wraca do pamięci: bieżący dokument nie może być czytany z pliku przy każdym rysowaniu.
+                var bytes = Read();
+                _memory = bytes;
+                try { File.Delete(_file!); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                _file = null;
+                return bytes;
             }
-            return Read();
         }
 
         public void Share(ChunkPool pool)

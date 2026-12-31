@@ -12,6 +12,7 @@ internal static class PageLabels
     public static byte[] Set(byte[] pdf, IReadOnlyList<PageLabelRange> ranges)
     {
         using var doc = PdfIo.OpenModify(pdf);
+        LabelCarry.Discard(doc);
         var catalog = doc.Internals.Catalog;
         if (ranges.Count == 0)
         {
@@ -22,10 +23,16 @@ internal static class PageLabels
             .GroupBy(r => r.StartPageIndex).Select(g => g.Last()).OrderBy(r => r.StartPageIndex).ToList();
         if (sorted.Count == 0) throw new ArgumentException("No valid page label ranges.", nameof(ranges)).WithMessageKey("Pages.Error.NoLabelRanges");
         if (sorted[0].StartPageIndex != 0) sorted.Insert(0, new PageLabelRange(0, PageLabelStyle.Decimal));
+        Write(doc, sorted);
+        return PdfIo.Save(doc);
+    }
+
+    internal static void Write(PdfDocument doc, IReadOnlyList<PageLabelRange> sorted)
+    {
         var nums = new PdfArray(doc);
         foreach (var r in sorted)
         {
-            if (r.StartNumber < 1) throw new ArgumentOutOfRangeException(nameof(ranges), "Start number must be at least 1.");
+            if (r.StartNumber < 1) throw new ArgumentOutOfRangeException(nameof(sorted), "Start number must be at least 1.");
             nums.Elements.Add(new PdfInteger(r.StartPageIndex));
             var d = new PdfDictionary(doc);
             d.Elements["/Type"] = new PdfName("/PageLabel");
@@ -37,13 +44,17 @@ internal static class PageLabels
         }
         var tree = new PdfDictionary(doc);
         tree.Elements["/Nums"] = nums;
-        catalog.Elements["/PageLabels"] = tree;
-        return PdfIo.Save(doc);
+        doc.Internals.Catalog.Elements["/PageLabels"] = tree;
     }
 
     public static IReadOnlyList<PageLabelRange> Get(byte[] pdf)
     {
         using var doc = PdfIo.OpenImport(pdf);
+        return Read(doc);
+    }
+
+    internal static IReadOnlyList<PageLabelRange> Read(PdfDocument doc)
+    {
         var list = new List<PageLabelRange>();
         if (PdfIo.GetDict(doc.Internals.Catalog, "/PageLabels") is { } root) Collect(root, list, 0);
         return list.OrderBy(r => r.StartPageIndex).ToList();

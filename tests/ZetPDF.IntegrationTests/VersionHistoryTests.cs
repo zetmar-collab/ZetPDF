@@ -66,6 +66,25 @@ public class VersionHistoryTests
     }
 
     [Fact]
+    public async Task Purge_offer_waits_for_pending_versions_and_deletes_only_after_consent()
+    {
+        using var host = new TestHost();
+        var history = host.Get<VersionHistory>();
+        var path = Path.Combine(host.Home, "umowa.pdf");
+        var pending = history.Record(path, SamplePdfFactory.Text(2), "przed redakcją"); // zapis w tle jeszcze trwa
+
+        int asked = 0;
+        await history.OfferPurgeAsync(path, count => { asked = count; return false; });
+        Assert.Equal(1, asked);
+        Assert.Single(history.List(path));
+
+        await history.OfferPurgeAsync(path, _ => true);
+        Assert.Empty(history.List(path));
+        await history.OfferPurgeAsync(path, _ => throw new InvalidOperationException("nie ma o co pytać"));
+        await pending;
+    }
+
+    [Fact]
     public async Task Disk_limit_removes_the_oldest_versions_of_all_documents()
     {
         using var host = new TestHost();

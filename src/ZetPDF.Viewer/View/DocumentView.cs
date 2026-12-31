@@ -149,6 +149,11 @@ public sealed class DocumentView : IDocumentView
         _root.SetResourceReference(Panel.BackgroundProperty, ThemeKeys.ViewerBackground);
         _root.PreviewKeyDown += OnPreviewKeyDown;
         _root.PreviewKeyUp += OnPreviewKeyUp;
+        // puszczenie spacji poza widokiem (np. po Alt+Tab) nie dociera – bez tego „rączka” zostawała na stałe
+        _root.IsKeyboardFocusWithinChanged += (_, e) =>
+        {
+            if (e.NewValue is false && _spaceHand) { _spaceHand = false; UpdateCursor(); }
+        };
         _root.Tag = this;
         System.Windows.Automation.AutomationProperties.SetName(_root, session.DisplayName);
 

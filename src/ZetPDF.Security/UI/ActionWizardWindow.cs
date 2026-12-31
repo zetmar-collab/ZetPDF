@@ -370,7 +370,9 @@ internal sealed class ActionWizardWindow : Window
             if (definition.Steps[^1].StepType != ActionStepTypes.Sign) { _dialogs.ShowMessage(_loc["Security.Action.Error.SignNotLast"], _loc["Security.Wizard.Title"], MessageSeverity.Warning); return; }
             if (_askSignature is null || (signature = _askSignature()) is null) return;
         }
-        var options = new ActionRunOptions { OutputDirectory = _output.Text.Trim(), FileNameSuffix = _suffix.Text, OverwriteExisting = _overwrite.IsChecked == true, Signature = signature };
+        var passwords = await AskPasswordsAsync(files);
+        if (passwords is null) return;
+        var options = new ActionRunOptions { OutputDirectory = _output.Text.Trim(), FileNameSuffix = _suffix.Text, OverwriteExisting = _overwrite.IsChecked == true, Signature = signature, Passwords = passwords };
         ActionRunReport? report = null;
         bool completed;
         try
@@ -378,7 +380,7 @@ internal sealed class ActionWizardWindow : Window
             completed = await _dialogs.RunWithProgressAsync(_loc.Format("Security.Wizard.Running", DisplayName(a)),
                 async (progress, ct) => report = await _wizard.RunAsync(definition, files, options, progress, ct));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is ActionStepException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             _dialogs.ShowError(ex);
             return;
@@ -394,5 +396,34 @@ internal sealed class ActionWizardWindow : Window
         foreach (var f in report.Files.Where(f => f.Success && f.Warning is not null))
             sb.AppendLine().Append("• ").Append(Path.GetFileName(f.InputPath)).Append(": ").Append(f.Warning);
         _dialogs.ShowMessage(sb.ToString(), _loc["Security.Wizard.Title"], report.Failed > 0 ? MessageSeverity.Warning : MessageSeverity.Info);
+    }
+
+    /// <summary>
+    /// Hasła do zaszyfrowanych plików zbierane przed startem, żeby przebieg nie stawał w połowie. Anulowanie przy pliku pomija tylko jego
+    /// (trafi do raportu jako chroniony); null = plik, którego nie udało się sprawdzić, i rezygnacja z uruchomienia.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, string>?> AskPasswordsAsync(IReadOnlyList<string> files)
+    {
+        var passwords = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files)
+        {
+            byte[] bytes;
+            try { bytes = await Task.Run(() => ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(file)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; } // zgłosi to raport
+            bool encrypted;
+            try { encrypted = await Task.Run(() => ZetPDF.Core.Documents.PdfSecurityHelper.IsEncrypted(bytes)); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            if (!encrypted) continue;
+            for (bool retry = false; ; retry = true)
+            {
+                if (_dialogs.AskPassword(Path.GetFileName(file), retry) is not { } password) break;
+                if (!await ZetPDF.Core.Documents.PdfFileProbes.EnsureSafeInteractiveAsync(bytes, password, _dialogs, _loc)) return null;
+                try { await Task.Run(() => ZetPDF.Core.Documents.PdfSecurityHelper.Analyze(bytes, password)); }
+                catch (PdfInvalidPasswordException) { continue; }
+                passwords[Path.GetFullPath(file)] = password;
+                break;
+            }
+        }
+        return passwords;
     }
 }

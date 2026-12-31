@@ -347,4 +347,12 @@ Zapisać ten plik?</value></data>
   <data name="Annot.Batch.Error.TooManyRows" xml:space="preserve"><value>Tabela ma za dużo wierszy. Limit to {0}.</value></data>
   <data name="Annot.Batch.Error.TooManyColumns" xml:space="preserve"><value>Plik ma za dużo kolumn. Limit to {0}.</value></data>
   <data name="Annot.Batch.Error.TooLarge" xml:space="preserve"><value>Plik jest za duży: {0} MB. Limit to {1} MB.</value></data>
+  <data name="Annot.Field.MaxLength" xml:space="preserve"><value>Maksymalna liczba znaków (puste = bez limitu)</value></data>
+  <data name="Annot.Field.Comb" xml:space="preserve"><value>Osobne komórki na znaki (np. PESEL: 11, NIP: 10)</value></data>
+  <data name="Annot.Field.Password" xml:space="preserve"><value>Pole hasła (wartość nie jest zapisywana w pliku)</value></data>
+  <data name="Annot.Field.MultiSelect" xml:space="preserve"><value>Można zaznaczyć kilka pozycji</value></data>
+  <data name="Annot.Field.MaxLengthInvalid" xml:space="preserve"><value>Podaj liczbę znaków od 1 do 32767 albo zostaw pole puste.</value></data>
+  <data name="Annot.Field.CombNeeds" xml:space="preserve"><value>Komórki wymagają limitu znaków i nie łączą się z hasłem ani wieloma liniami.</value></data>
+  <data name="Annot.Field.PasswordOneLine" xml:space="preserve"><value>Pole hasła ma tylko jedną linię.</value></data>
+  <data name="Annot.Form.PasswordNotStored" xml:space="preserve"><value>Zgodnie ze standardem PDF hasło nie jest zapisywane w pliku.</value></data>
 </root>

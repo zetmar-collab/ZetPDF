@@ -141,6 +141,8 @@ internal sealed class EditingCommands
         });
     }
 
+    private IReadOnlyList<string>? InstalledOcrLanguages() => (_ctx.Services.GetService(typeof(IOcrLanguages)) as IOcrLanguages)?.Installed;
+
     private async Task AddShapeAsync(IDocumentView view, int page, PdfRect rect)
     {
         var s = _ctx.Settings;
@@ -388,6 +390,7 @@ internal sealed class EditingCommands
         var dlg = new ExportProfileDialog(L, profiles, _ctx.Dialogs, view?.CurrentPageIndex ?? 0, view?.PageCount ?? 1);
         if (_ctx.ShowDialog(dlg) != true) return;
         var profile = dlg.Profile;
+        var range = dlg.RangeText; // kontrolki czytamy w wątku UI, operacja idzie w tle
         var permission = Profiles.ExportProfileService.PermissionFor(profile);
         if (!session.Can(permission)) throw new DocumentPermissionException(permission);
         var pdf = session.Current.GetSharedBytes();
@@ -395,14 +398,14 @@ internal sealed class EditingCommands
         switch (profile.Kind)
         {
             case Profiles.ExportProfileKind.Print:
-                await _ctx.RunAsync("Edit.Profile.Printing", (p, ct) => _ctx.Get<IPrintService>().PrintAsync(session, Profiles.ExportProfileService.PrintOptions(profile, dlg.RangeText), p, ct));
+                await _ctx.RunAsync("Edit.Profile.Printing", (p, ct) => _ctx.Get<IPrintService>().PrintAsync(session, Profiles.ExportProfileService.PrintOptions(profile, range), p, ct));
                 return;
             case Profiles.ExportProfileKind.Images:
                 int max = RenderLimits.MaxDpiFor(await PageSizesAsync(pdf));
                 if (profile.Dpi > max) { _ctx.Message("Edit.Convert.DpiTooHigh", max); return; }
                 if (_ctx.Dialogs?.SelectFolder(L["Edit.Convert.ToImages.Folder"], folder) is not { } output) return;
                 IReadOnlyList<string> files = Array.Empty<string>();
-                if (await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => files = await profiles.CreateImagesAsync(pdf, profile, dlg.RangeText, output, BaseName(session), AskConflict, p, ct)))
+                if (await _ctx.RunAsync("Edit.Convert.Progress", async (p, ct) => files = await profiles.CreateImagesAsync(pdf, profile, range, output, BaseName(session), AskConflict, p, ct)))
                     _ctx.Message("Edit.Convert.ToImages.Done", files.Count, output);
                 return;
         }
@@ -493,7 +496,7 @@ internal sealed class EditingCommands
         var pdf = session.Current.GetSharedBytes();
         var view = _ctx.View;
         var service = _ctx.Get<IScanCleanupService>();
-        var dlg = new ScanCleanupDialog(L, _ctx.Renderer, service, pdf, view?.CurrentPageIndex ?? 0, view?.PageCount ?? (await PageSizesAsync(pdf)).Count, _ctx.Settings.OcrLanguages);
+        var dlg = new ScanCleanupDialog(L, _ctx.Renderer, service, pdf, view?.CurrentPageIndex ?? 0, view?.PageCount ?? (await PageSizesAsync(pdf)).Count, _ctx.Settings.OcrLanguages, InstalledOcrLanguages());
         if (_ctx.ShowDialog(dlg) != true) return;
         var options = dlg.Options;
         ScanCleanupResult? result = null;
@@ -519,7 +522,7 @@ internal sealed class EditingCommands
         else
         {
             var view = _ctx.View;
-            var dlg = new OcrDialog(L, view?.CurrentPageIndex ?? 0, view?.PageCount ?? 1, s.OcrLanguages, app?.OcrSuspectThreshold ?? 70, s.OcrReviewSuspects);
+            var dlg = new OcrDialog(L, view?.CurrentPageIndex ?? 0, view?.PageCount ?? 1, s.OcrLanguages, app?.OcrSuspectThreshold ?? 70, s.OcrReviewSuspects, InstalledOcrLanguages());
             if (_ctx.ShowDialog(dlg) != true) return;
             options = dlg.Options;
             review = dlg.Review;
@@ -634,6 +637,8 @@ internal sealed class EditingCommands
         RedactionReport? report = null;
         await _ctx.RunAsync("Edit.Redact.Report.Progress", async (p, ct) => report = await _ctx.Get<IRedactionVerifier>().VerifyAsync(before, after, p, ct));
         if (report is not null) _ctx.ShowDialog(new RedactionReportDialog(L, report));
+        if (_ctx.Dialogs is { } ask && _ctx.Services.GetService(typeof(ZetPDF.Core.Services.VersionHistory)) is ZetPDF.Core.Services.VersionHistory history)
+            await history.OfferPurgeAsync(session.FilePath, count => ask.ConfirmDanger(L.Format("Core.Versions.Purge.Question", count), L["Core.Versions.Purge.Title"]));
     }
 
     /// <summary>Polecenie niezależne od aktywnego dokumentu (Utwórz…).</summary>

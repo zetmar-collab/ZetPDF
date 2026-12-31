@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -174,7 +175,12 @@ public sealed class ActionWizard : IActionWizard
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(inputFiles);
         ArgumentNullException.ThrowIfNull(options);
-        Directory.CreateDirectory(options.OutputDirectory);
+        // zły folder wyjściowy: komunikat ma nazwać folder, a nie „plik o pustej nazwie”
+        try { Directory.CreateDirectory(options.OutputDirectory); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new ActionStepException(string.Format(Culture, Txt("Security.Action.Error.OutputFolder"), options.OutputDirectory));
+        }
         var results = new List<ActionFileResult>();
         inputFiles = inputFiles.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         // Wszystkie ścieżki wynikowe znane przed pierwszym zapisem: wynik jednego pliku nie może trafić na plik, który czeka w kolejce.
@@ -187,8 +193,10 @@ public sealed class ActionWizard : IActionWizard
             progress?.Report(new OperationProgress((double)i / Math.Max(1, inputFiles.Count), name, i + 1, inputFiles.Count));
             try
             {
-                var bytes = await PdfFileProbes.ReadVerifiedAsync(input, null, ct).ConfigureAwait(false);
-                if (PdfSecurityHelper.IsEncrypted(bytes)) throw new ActionStepException(Txt("Security.Action.Error.Encrypted"));
+                var secret = options.Passwords.FirstOrDefault(x => string.Equals(Path.GetFullPath(x.Key), input, StringComparison.OrdinalIgnoreCase)).Value;
+                var bytes = await PdfFileProbes.ReadVerifiedAsync(input, secret, ct).ConfigureAwait(false);
+                PdfEncryptionSettings? reprotect = null;
+                if (PdfSecurityHelper.IsEncrypted(bytes)) (bytes, reprotect) = await UnlockAsync(action, bytes, secret, ct).ConfigureAwait(false);
                 // Każdy krok po podpisie unieważniłby go, więc błąd jest przed zapisaniem czegokolwiek.
                 if (action.Steps.SkipLast(1).Any(x => x.StepType == ActionStepTypes.Sign)) throw new ActionStepException(Txt("Security.Action.Error.SignNotLast"));
                 int s = 0;
@@ -241,6 +249,8 @@ public sealed class ActionWizard : IActionWizard
                     else bytes = await ApplyStepAsync(step, bytes, Path.GetFileNameWithoutExtension(input), stepProgress, ct).ConfigureAwait(false);
                     s++;
                 }
+                // Plik był chroniony, więc wynik też jest (chyba że działanie nadaje własne hasło krokiem „Szyfruj”).
+                if (reprotect is not null) bytes = PdfSecurityHelper.Encrypt(bytes, reprotect);
                 var output = outputs[i];
                 // Plik mógł się pojawić w trakcie długiego przebiegu: bez zgody na nadpisywanie dostaje kolejną wolną nazwę.
                 if (!options.OverwriteExisting && File.Exists(output)) output = ResolveOutput(input, options, new HashSet<string>(outputs.Concat(inputFiles), StringComparer.OrdinalIgnoreCase));
@@ -254,11 +264,31 @@ public sealed class ActionWizard : IActionWizard
             }
             catch (Exception ex)
             {
+                // komunikat dla użytkownika odsyła do dziennika, więc błąd musi tam trafić
+                _services.GetService<ILogger<ActionWizard>>()?.LogError(ex, "Action failed on a file");
                 results.Add(new ActionFileResult(input, null, false, _services.GetService<ILocalizationService>() is { } loc ? loc.Describe(ex, name) : ex.Message));
             }
         }
         progress?.Report(new OperationProgress(1, null, inputFiles.Count, inputFiles.Count));
         return new ActionRunReport(results);
+    }
+
+    /// <summary>Odszyfrowanie na czas działania; zwraca też ustawienia do ponownego zaszyfrowania wyniku.</summary>
+    private async Task<(byte[] Plain, PdfEncryptionSettings? Reprotect)> UnlockAsync(ActionDefinition action, byte[] pdf, string? password, CancellationToken ct)
+    {
+        if (password is null) throw new ActionStepException(Txt("Security.Action.Error.Encrypted"));
+        PdfSecurityInfo info;
+        try { info = PdfSecurityHelper.Analyze(pdf, password); }
+        catch (PdfInvalidPasswordException) { throw new ActionStepException(Txt("Security.Action.Error.WrongPassword")); }
+        // Hasło do otwarcia nie znosi ograniczeń właściciela.
+        if (!info.OpenedWithOwnerPassword && !info.FilePermissions.HasFlag(DocumentPermissions.ModifyContent)) throw new ActionStepException(Txt("Security.Action.Error.Restricted"));
+        bool encrypts = action.Steps.Any(x => x.StepType == ActionStepTypes.Encrypt);
+        // Podpis i PDF/A nie przetrwałyby ponownego szyfrowania, a zapis bez hasła po cichu zdjąłby ochronę.
+        if (!encrypts && action.Steps.Any(x => x.StepType is ActionStepTypes.Sign or ActionStepTypes.PdfA)) throw new ActionStepException(Txt("Security.Action.Error.EncryptedSignPdfA"));
+        var plain = _services.GetService<IPdfRenderer>() is { } renderer
+            ? await renderer.RemoveSecurityAsync(pdf, password, ct).ConfigureAwait(false)
+            : PdfSecurityHelper.RemoveSecurity(pdf, password);
+        return (plain, encrypts ? null : PdfSecurityHelper.CreateResaveSettings(info, PdfSecurityHelper.HasEmptyUserPassword(pdf)));
     }
 
     /// <summary>Konwersja przez kontrakt z DI. Gdy się nie da, bajty zostają bez zmian, a plik nie udaje PDF/A: powód trafia do raportu.</summary>

@@ -36,22 +36,38 @@ internal sealed class EditTextTool : ToolBase
         var blocks = _blocks.TryGet(view, e.PageIndex);
         var block = blocks?.LastOrDefault(b => b.Bounds.Inflate(1).Contains(e.PagePoint));
         if (block is null) return blocks is not null;
-        Run(() => EditAsync(view, block));
+        bool paragraph = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        Run(() => paragraph ? EditParagraphAsync(view, block) : EditAsync(view, block));
         return true;
     }
 
-    private async Task EditAsync(IDocumentView view, PdfTextBlock block)
+    private async Task<PdfTextBlock?> ParagraphOfAsync(IDocumentView view, PdfTextBlock line)
+    {
+        var all = await Ctx.Get<ITextEditService>().GetTextParagraphsAsync(view.Session.Current.GetSharedBytes(), line.PageIndex);
+        var center = new PdfPoint((line.Bounds.Left + line.Bounds.Right) / 2, (line.Bounds.Bottom + line.Bounds.Top) / 2);
+        return all.FirstOrDefault(p => p.Bounds.Contains(center));
+    }
+
+    private async Task EditParagraphAsync(IDocumentView view, PdfTextBlock line) =>
+        await EditAsync(view, await ParagraphOfAsync(view, line) ?? line, offerParagraph: false);
+
+    private async Task EditAsync(IDocumentView view, PdfTextBlock block, bool offerParagraph = true)
     {
         var t = view.GetPageTransform(block.PageIndex);
         if (t is null) return;
         var r = t.ToView(block.Bounds);
         var pos = TextEditorPopup.ScreenPoint(view.Element, new Point(r.Left - 8, r.Top - 70));
         var style = new TextStyle { FontFamily = Text.FontNames.ToFamily(block.FontName), FontSize = block.FontSize, Bold = block.Bold, Italic = block.Italic, Color = block.Color };
-        var popup = new TextEditorPopup(Ctx.Loc, "Edit.Text.EditTitle", block.Text, style, pos, r.Width);
+        var whole = offerParagraph ? await ParagraphOfAsync(view, block) : null;
+        var popup = new TextEditorPopup(Ctx.Loc, "Edit.Text.EditTitle", block.Text, style, pos, r.Width, offerParagraph: whole is not null);
         _busy = true;
         try
         {
-            if (Ctx.ShowDialog(popup) != true) return;
+            if (Ctx.ShowDialog(popup) != true)
+            {
+                if (popup.WantsParagraph && whole is not null) await EditAsync(view, whole, offerParagraph: false);
+                return;
+            }
             var text = popup.ResultText;
             var newStyle = popup.ResultStyle;
             if (text == block.Text && newStyle == style) return;

@@ -24,7 +24,7 @@ internal sealed class ScanCleanupDialog : DialogBase
     private int _page;
     private CancellationTokenSource? _preview;
 
-    public ScanCleanupDialog(ILocalizationService loc, IPdfRenderer renderer, IScanCleanupService service, byte[] pdf, int page, int count, string languages)
+    public ScanCleanupDialog(ILocalizationService loc, IPdfRenderer renderer, IScanCleanupService service, byte[] pdf, int page, int count, string languages, IReadOnlyList<string>? installed = null)
         : base(loc, "Edit.CleanScan.Title", 980)
     {
         _renderer = renderer;
@@ -41,7 +41,7 @@ internal sealed class ScanCleanupDialog : DialogBase
         _contrast.ValueChanged += (_, _) => Refresh();
         _dpi = Choice("Edit.CleanScan.Dpi", new[] { 150, 200, 300 }, 200, v => v + " DPI");
         _quality = Choice("Edit.CleanScan.Quality", new[] { 50, 75, 90 }, 75, v => v + "%");
-        _languages = Choice("Edit.CleanScan.Languages", new[] { "pol+eng", "pol", "eng" }, languages, v => v);
+        _languages = Choice("Edit.CleanScan.Languages", new[] { "pol+eng" }.Concat(installed ?? new[] { "pol", "eng" }).Append(languages).Distinct().ToArray(), languages, v => v);
         _range = new PageRangePicker(loc, page, count, "scan");
 
         var options = new StackPanel { Width = 300, Margin = new Thickness(0, 0, 16, 0) };

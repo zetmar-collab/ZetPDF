@@ -255,6 +255,9 @@ public sealed class DocumentActions
         return true;
     }
 
+    /// <summary>Zamknięcie programu wymaga rozmowy, gdy są niezapisane zmiany albo trwa operacja (jej wynik by przepadł).</summary>
+    public bool ExitNeedsConfirmation => _documents.Documents.Any(d => d.IsModified || d is Core.Documents.PdfDocumentSession { IsBusy: true });
+
     /// <summary>Przed wyjściem z programu: pyta o każdy zmieniony dokument. Zwraca false, gdy anulowano.</summary>
     public async Task<bool> ConfirmExitAsync()
     {

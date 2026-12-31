@@ -26,8 +26,11 @@ public sealed class ConversionService : IConversionService
     private readonly ILocalizationService? _loc;
     private readonly IOfficeConverter? _office;
 
-    public ConversionService(IPdfRenderer renderer, ILocalizationService? loc = null, IOfficeConverter? office = null)
+    private readonly IPageOperations? _pages;
+
+    public ConversionService(IPdfRenderer renderer, ILocalizationService? loc = null, IOfficeConverter? office = null, IPageOperations? pages = null)
     {
+        _pages = pages;
         _renderer = renderer;
         _loc = loc;
         _office = office;
@@ -169,51 +172,62 @@ public sealed class ConversionService : IConversionService
     public Task<byte[]> CombineFilesAsync(IReadOnlyList<string> paths, IProgress<OperationProgress>? progress = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        return Task.Run(() =>
+        return Task.Run(async () =>
         {
             PdfSharpEdit.EnsureInitialized();
-            using var output = new PdfDocument();
+            var parts = new List<MergeSource>();
             for (int i = 0; i < paths.Count; i++)
             {
                 ct.ThrowIfCancellationRequested();
                 var path = paths[i];
                 progress?.Report(OperationProgress.Of(i, paths.Count, Path.GetFileName(path)));
-                var ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext == ".pdf")
-                {
-                    var fileBytes = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
-                    PdfFileProbes.EnsureSafeAsync(fileBytes, null, ct).GetAwaiter().GetResult();
-                    using var src = PdfSharpEdit.OpenGuarded(fileBytes, null, PdfDocumentOpenMode.Import);
-                    foreach (var p in src.Pages) output.AddPage(p);
-                }
-                else if (ImageExtensions.Contains(ext))
-                {
-                    foreach (var frame in ImageCodec.PrepareFrames(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path))) AddImagePage(output, frame, new ImageToPdfOptions { PageSize = ImagePageSize.A4, Margin = 28 });
-                }
-                else if (OfficeFormats.IsOffice(ext))
-                {
-                    // Bez Office czytelny błąd; wcześniej plik binarny trafiał do PDF jako tekst.
-                    if (_office is null || !_office.IsAvailableFor(ext)) throw new InvalidOperationException("Office is not available.").WithMessageKey("Edit.Office.Required", Path.GetFileName(path));
-                    var tmp = Path.Combine(Path.GetTempPath(), "zetpdf-office-" + Guid.NewGuid().ToString("N") + ".pdf");
-                    try
-                    {
-                        _office.ConvertToPdfAsync(path, tmp, ct).GetAwaiter().GetResult();
-                        using var src = PdfSharpEdit.OpenGuarded(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(tmp), null, PdfDocumentOpenMode.Import);
-                        foreach (var p in src.Pages) output.AddPage(p);
-                    }
-                    finally
-                    {
-                        if (File.Exists(tmp)) File.Delete(tmp);
-                    }
-                }
-                else
-                {
-                    WriteTextPages(output, ReadText(path), new TextStyle { FontFamily = "Arial", FontSize = 11 }, ct);
-                }
+                if (await AsPdfAsync(path, ct).ConfigureAwait(false) is { } pdf) parts.Add(new MergeSource(path, Data: pdf));
             }
-            if (output.PageCount == 0) throw new InvalidOperationException("No pages.").WithMessageKey("Edit.Error.NoPages");
+            if (parts.Count == 0) throw new InvalidOperationException("No pages.").WithMessageKey("Edit.Error.NoPages");
+            // Ten sam silnik co „Scal”: zakładki, pola formularzy, warstwy i etykiety stron zostają.
+            if (_pages is not null) return await _pages.MergeAsync(parts, new MergeOptions { BookmarkPerFile = false }, ct: ct).ConfigureAwait(false);
+            using var output = new PdfDocument();
+            foreach (var part in parts)
+            {
+                using var src = PdfSharpEdit.OpenGuarded(part.Data!, null, PdfDocumentOpenMode.Import);
+                foreach (var p in src.Pages) output.AddPage(p);
+            }
             return PdfSharpEdit.Save(output);
         }, ct);
+    }
+
+    /// <summary>Plik dowolnego obsługiwanego typu jako PDF; null, gdy nie daje żadnej strony.</summary>
+    private async Task<byte[]?> AsPdfAsync(string path, CancellationToken ct)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".pdf")
+        {
+            var fileBytes = ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path);
+            await PdfFileProbes.EnsureSafeAsync(fileBytes, null, ct).ConfigureAwait(false);
+            return fileBytes;
+        }
+        if (OfficeFormats.IsOffice(ext))
+        {
+            // Bez Office czytelny błąd; wcześniej plik binarny trafiał do PDF jako tekst.
+            if (_office is null || !_office.IsAvailableFor(ext)) throw new InvalidOperationException("Office is not available.").WithMessageKey("Edit.Office.Required", Path.GetFileName(path));
+            var tmp = Path.Combine(Path.GetTempPath(), "zetpdf-office-" + Guid.NewGuid().ToString("N") + ".pdf");
+            try
+            {
+                await _office.ConvertToPdfAsync(path, tmp, ct).ConfigureAwait(false);
+                return ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(tmp);
+            }
+            finally
+            {
+                if (File.Exists(tmp)) File.Delete(tmp);
+            }
+        }
+        using var doc = new PdfDocument();
+        if (ImageExtensions.Contains(ext))
+        {
+            foreach (var frame in ImageCodec.PrepareFrames(ZetPDF.Core.Documents.DocumentFile.ReadAllBytes(path))) AddImagePage(doc, frame, new ImageToPdfOptions { PageSize = ImagePageSize.A4, Margin = 28 });
+        }
+        else WriteTextPages(doc, ReadText(path), new TextStyle { FontFamily = "Arial", FontSize = 11 }, ct);
+        return doc.PageCount == 0 ? null : PdfSharpEdit.Save(doc);
     }
 
     /// <summary>Tekst z pliku: UTF-8 (z BOM lub bez), w razie błędów dekodowania – Windows-1250.</summary>

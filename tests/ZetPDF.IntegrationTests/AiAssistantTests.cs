@@ -22,17 +22,19 @@ public class AiAssistantTests
         public Func<string, string> Reply { get; set; } = _ => "ok";
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public bool CutOff { get; set; }
+        public bool Truncated { get; set; }
+        public string Tags { get; set; } = "{\"models\":[{\"name\":\"gemma3:4b\"},{\"name\":\"bielik:7b\"}]}";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
             lock (Requests) Requests.Add((request.RequestUri!, body));
             if (Status != HttpStatusCode.OK) return new HttpResponseMessage(Status) { Content = new StringContent("{\"error\":\"model 'x' not found\"}") };
-            if (request.RequestUri!.AbsolutePath == "/api/tags") return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"models\":[{\"name\":\"gemma3:4b\"},{\"name\":\"bielik:7b\"}]}") };
+            if (request.RequestUri!.AbsolutePath == "/api/tags") return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Tags) };
             var reply = Reply(User(body));
             var lines = new StringBuilder();
             foreach (var piece in reply.Chunk(7)) lines.Append(new JsonObject { ["message"] = new JsonObject { ["content"] = new string(piece) }, ["done"] = false }.ToJsonString()).Append('\n');
-            if (!CutOff) lines.Append("{\"message\":{\"content\":\"\"},\"done\":true}\n");
+            if (!CutOff) lines.Append("{\"message\":{\"content\":\"\"},\"done\":true" + (Truncated ? ",\"done_reason\":\"length\"" : "") + "}\n");
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(lines.ToString()) };
         }
 
@@ -48,6 +50,54 @@ public class AiAssistantTests
     }
 
     private static string? KeyOf(Exception ex) => ex.Data.Values.OfType<string>().FirstOrDefault(v => v.StartsWith("Edit.Ai.", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task Cloud_models_are_not_used_without_consent_to_leave_the_computer()
+    {
+        var (server, ai) = Create();
+        // Ollama na tym komputerze przekazuje modele „cloud” na ollama.com
+        server.Tags = "{\"models\":[{\"name\":\"deepseek:cloud\",\"remote_host\":\"https://ollama.com\"},{\"name\":\"kopia:7b\",\"remote_model\":\"x\"},{\"name\":\"qwen3.5:2b\"}]}";
+
+        Assert.Equal(new[] { "qwen3.5:2b" }, await ai.GetModelsAsync(Local));
+        foreach (var name in new[] { "deepseek:cloud", "gpt-oss:120b-cloud", "kopia:7b" })
+        {
+            var ex = await Assert.ThrowsAnyAsync<Exception>(() => ai.AskAsync(new AiSettings { Model = name }, new DocumentPassages(new[] { "tajna treść" }), "Co to?", "pl"));
+            Assert.Equal("Edit.Ai.Error.Cloud", KeyOf(ex));
+        }
+        Assert.DoesNotContain(server.Requests, r => r.Uri.AbsolutePath == "/api/chat");
+
+        Assert.Equal(3, (await ai.GetModelsAsync(new AiSettings { AllowRemote = true })).Count);
+        await ai.AskAsync(new AiSettings { Model = "deepseek:cloud", AllowRemote = true }, new DocumentPassages(new[] { "treść" }), "Co to?", "pl");
+        Assert.Contains(server.Requests, r => r.Uri.AbsolutePath == "/api/chat");
+    }
+
+    [Fact]
+    public async Task Models_are_asked_to_answer_without_long_reasoning()
+    {
+        var (server, ai) = Create();
+
+        await ai.AskAsync(Local, new DocumentPassages(new[] { "treść" }), "Co to?", "pl");
+
+        Assert.False((bool?)JsonNode.Parse(server.Requests.Single().Body)!["think"]);
+    }
+
+    [Fact]
+    public async Task Invoice_is_read_from_all_portions_and_cut_off_replies_are_marked()
+    {
+        var (server, ai) = Create(user => user.Contains("RAZEM-KONIEC", StringComparison.Ordinal)
+            ? "{\"gross\":\"RAZEM-KONIEC\"}" : "{}");
+        var filler = string.Join(" ", Enumerable.Repeat("pozycja", 1500));
+        var fields = await ai.ReadInvoiceAsync(Local, new DocumentPassages(new[] { "Faktura " + filler, filler, "RAZEM-KONIEC" }));
+        Assert.True(server.Requests.Count > 1);
+        Assert.Contains(fields, f => f.Value == "RAZEM-KONIEC" && f.Page == 3);
+
+        server.Truncated = true;
+        server.Reply = _ => "Początek odpowiedzi";
+        var client = new OllamaClient(server);
+        var reply = await client.ChatAsync(Local, "s", "u");
+        Assert.StartsWith("Początek odpowiedzi", reply);
+        Assert.NotEqual("Początek odpowiedzi", reply);
+    }
 
     [Theory]
     [InlineData("http://192.168.1.20:11434", "Edit.Ai.Error.Remote")]

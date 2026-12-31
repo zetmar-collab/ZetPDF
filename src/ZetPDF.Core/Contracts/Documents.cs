@@ -132,6 +132,13 @@ public interface IUndoRedoService
     Task UndoAsync(CancellationToken ct = default);
     Task RedoAsync(CancellationToken ct = default);
 
+    /// <summary>Klucze operacji do cofnięcia, od najnowszej.</summary>
+    IReadOnlyList<string> UndoDescriptionKeys { get; }
+    /// <summary>Klucze operacji do ponowienia, od najbliższej.</summary>
+    IReadOnlyList<string> RedoDescriptionKeys { get; }
+    /// <summary>Kilka kroków naraz z jednym odświeżeniem: ujemne cofają, dodatnie ponawiają.</summary>
+    Task JumpAsync(int steps, CancellationToken ct = default);
+
     /// <summary>Usuwa całą historię (np. po Przywróć).</summary>
     void Clear();
 

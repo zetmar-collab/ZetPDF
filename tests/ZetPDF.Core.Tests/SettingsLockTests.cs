@@ -41,6 +41,26 @@ public class SettingsLockTests
     }
 
     [Fact]
+    public void One_invalid_value_does_not_reset_the_other_settings()
+    {
+        var paths = new AppPaths(TestPaths.NewDirectory());
+        var first = new SettingsService(paths);
+        first.Update(s => { s.AuthorName = "Żaneta"; s.UndoLevels = 33; });
+        first.SetModuleSettings("A", new Module { Value = "moje" });
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(paths.SettingsFile))!;
+        json["General"]!["MaxRecentFiles"] = "dużo";
+        File.WriteAllText(paths.SettingsFile, json.ToJsonString());
+
+        var loaded = new SettingsService(paths);
+
+        Assert.Equal("Żaneta", loaded.Current.AuthorName);
+        Assert.Equal(33, loaded.Current.UndoLevels);
+        Assert.Equal("moje", loaded.GetModuleSettings<Module>("A").Value);
+        Assert.Equal(new[] { "MaxRecentFiles" }, loaded.InvalidKeys);
+        Assert.True(File.Exists(paths.SettingsFile + ".invalid"));
+    }
+
+    [Fact]
     public void Briefly_locked_settings_file_is_read_at_start()
     {
         var paths = new AppPaths(TestPaths.NewDirectory());

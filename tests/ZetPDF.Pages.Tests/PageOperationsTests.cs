@@ -43,6 +43,72 @@ public class PageOperationsTests
         Assert.Contains("gęślą", Pdf.Text(r, 2));
     }
 
+    private static byte[] WithHiddenLayer()
+    {
+        using var d = new PdfDocument();
+        var page = d.AddPage();
+        var ocg = new PdfDictionary(d);
+        d.Internals.AddObject(ocg);
+        ocg.Elements["/Type"] = new PdfName("/OCG");
+        ocg.Elements["/Name"] = new PdfString("Ukryta");
+        var props = new PdfDictionary(d);
+        props.Elements["/L"] = ocg.Reference!;
+        page.Resources.Elements["/Properties"] = props;
+        page.Contents.AppendContent().CreateStream(System.Text.Encoding.ASCII.GetBytes("/OC /L BDC 1 0 0 rg 0 0 500 500 re f EMC"));
+        var oc = new PdfDictionary(d);
+        var groups = new PdfArray(d);
+        groups.Elements.Add(ocg.Reference!);
+        oc.Elements["/OCGs"] = groups;
+        var config = new PdfDictionary(d);
+        var off = new PdfArray(d);
+        off.Elements.Add(ocg.Reference!);
+        config.Elements["/OFF"] = off;
+        oc.Elements["/D"] = config;
+        d.Internals.Catalog.Elements["/OCProperties"] = oc;
+        var ms = new MemoryStream();
+        d.Save(ms, false);
+        return ms.ToArray();
+    }
+
+    private static async Task<bool> IsPageBlank(byte[] pdf, int page = 0)
+    {
+        using var doc = await new PdfiumRenderer().OpenAsync(pdf);
+        var bmp = await doc.RenderPageAsync(page, new RenderRequest(0.2));
+        return Enumerable.Range(0, bmp.Width * bmp.Height).All(i => bmp.Bgra[i * 4 + 1] > 200);
+    }
+
+    [Fact]
+    public async Task Hidden_layer_stays_hidden_after_extract_and_merge()
+    {
+        var src = WithHiddenLayer();
+        Assert.True(await IsPageBlank(src));
+        Assert.True(await IsPageBlank(await _ops.ExtractAsync(src, new[] { 0 })));
+        var merged = await _ops.MergeAsync(new[] { new MergeSource(Pdf.File(src)), new MergeSource(Pdf.File(src)) }, new MergeOptions());
+        Assert.True(await IsPageBlank(merged, 0));
+        Assert.True(await IsPageBlank(merged, 1));
+    }
+
+    private async Task<string> Labels(byte[] pdf)
+    {
+        var ranges = await _ops.GetPageLabelsAsync(pdf);
+        return string.Join(" ", Enumerable.Range(0, Pdf.PageCount(pdf)).Select(i => PageLabels.Label(ranges, i)));
+    }
+
+    [Fact]
+    public async Task Page_labels_follow_their_pages()
+    {
+        // i ii iii 1 2 3
+        var src = await _ops.SetPageLabelsAsync(SamplePdfFactory.Text(6), new[] { new PageLabelRange(0, PageLabelStyle.LowerRoman), new PageLabelRange(3, PageLabelStyle.Decimal) });
+        Assert.Equal("i ii iii 1 2 3", await Labels(src));
+        Assert.Equal("ii iii 1 2 3", await Labels(await _ops.DeleteAsync(src, new[] { 0 })));
+        Assert.Equal("ii 2", await Labels(await _ops.ExtractAsync(src, new[] { 1, 4 })));
+        Assert.Equal("3 i ii iii 1 2", await Labels(await _ops.MoveAsync(src, new[] { 5 }, 0)));
+        var merged = await _ops.MergeAsync(new[] { new MergeSource(Pdf.File(src)), new MergeSource(Pdf.File(src)) }, new MergeOptions());
+        Assert.Equal("i ii iii 1 2 3 i ii iii 1 2 3", await Labels(merged));
+        // dokument bez etykiet ich nie dostaje
+        Assert.Empty(await _ops.GetPageLabelsAsync(await _ops.DeleteAsync(SamplePdfFactory.Text(3), new[] { 0 })));
+    }
+
     [Fact]
     public async Task Delete_pages_and_fix_bookmarks()
     {

@@ -341,4 +341,9 @@ ukryte warstwy: {4}
   <data name="Pages.Scan.DuplicateItem" xml:space="preserve"><value>Strona {0}: taka sama jak strona {1}</value></data>
   <data name="Pages.Scan.Delete" xml:space="preserve"><value>Usuń zaznaczone</value></data>
   <data name="Pages.Scan.None" xml:space="preserve"><value>Nie znaleziono pustych ani powtórzonych stron.</value></data>
+  <data name="Pages.Bates.Stopped" xml:space="preserve"><value>Numeracja przerwana. Zapisano {0} z {3} plików w folderze {1}; ostatni numer: {2}.</value></data>
+  <data name="Pages.Rotate.Custom" xml:space="preserve"><value>Inny kąt…</value></data>
+  <data name="Pages.Rotate.Angle" xml:space="preserve"><value>Kąt (dodatni = w prawo)</value></data>
+  <data name="Pages.Rotate.Fit" xml:space="preserve"><value>Pomniejsz, żeby treść nie wystawała poza stronę</value></data>
+  <data name="Pages.Rotate.CustomHint" xml:space="preserve"><value>Obracana jest treść strony. Komentarze, łącza i pola formularza zostają na swoich miejscach.</value></data>
 </root>

@@ -143,6 +143,20 @@ public sealed class VersionHistory
         foreach (var f in Files(DirectoryOf(path))) TryDelete(f.FullName);
     }
 
+    /// <summary>
+    /// Po trwałym usunięciu wrażliwych danych (redakcja, oczyszczanie): wersje sprzed operacji nadal je zawierają, więc za zgodą
+    /// (<paramref name="confirm"/> dostaje ich liczbę) są kasowane. Czeka na zapisy w tle – także na ten sprzed właśnie wykonanej operacji.
+    /// </summary>
+    public async Task<bool> OfferPurgeAsync(string? path, Func<int, bool> confirm)
+    {
+        if (path is null) return false;
+        while (Volatile.Read(ref _pending) > 0) await Task.Delay(50);
+        int count = List(path).Count;
+        if (count == 0 || !confirm(count)) return false;
+        Delete(path);
+        return true;
+    }
+
     public long UsedBytes => AllFiles().Sum(f => f.Length);
 
     private void Prune()

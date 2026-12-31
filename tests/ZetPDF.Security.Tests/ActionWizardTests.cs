@@ -93,6 +93,19 @@ public class ActionWizardTests
         Assert.NotEmpty(progress);
     }
 
+    [Theory]
+    [InlineData("C:\\zly\\C:\\folder")]
+    [InlineData("   ")]
+    public async Task Invalid_output_folder_is_named_in_the_error(string folder)
+    {
+        var (wizard, _, _, _) = Create();
+        var action = (await wizard.GetActionsAsync())[0];
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => wizard.RunAsync(action, Array.Empty<string>(), new ActionRunOptions { OutputDirectory = folder }));
+
+        Assert.IsType<ActionStepException>(ex);
+    }
+
     [Fact]
     public async Task Output_folder_with_suffix_errors_are_reported_per_file()
     {

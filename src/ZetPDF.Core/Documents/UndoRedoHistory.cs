@@ -59,35 +59,34 @@ internal sealed class UndoRedoHistory : IUndoRedoService
         RaiseChanged();
     }
 
-    public async Task UndoAsync(CancellationToken ct = default)
-    {
-        await _session.ApplyHistoryAsync(() =>
-        {
-            lock (_gate)
-            {
-                if (_undo.Count == 0) return null;
-                var e = _undo[^1];
-                _undo.RemoveAt(_undo.Count - 1);
-                _redo.Add(e);
-                return (e.Before, e.Kind);
-            }
-        }, DocumentChangeSource.Undo, ct);
-        RaiseChanged();
-    }
+    public IReadOnlyList<string> UndoDescriptionKeys { get { lock (_gate) return _undo.Select(e => e.DescriptionKey).Reverse().ToList(); } }
+    public IReadOnlyList<string> RedoDescriptionKeys { get { lock (_gate) return _redo.Select(e => e.DescriptionKey).Reverse().ToList(); } }
 
-    public async Task RedoAsync(CancellationToken ct = default)
+    public Task UndoAsync(CancellationToken ct = default) => JumpAsync(-1, ct);
+
+    public Task RedoAsync(CancellationToken ct = default) => JumpAsync(1, ct);
+
+    public async Task JumpAsync(int steps, CancellationToken ct = default)
     {
+        if (steps == 0) return;
         await _session.ApplyHistoryAsync(() =>
         {
             lock (_gate)
             {
-                if (_redo.Count == 0) return null;
-                var e = _redo[^1];
-                _redo.RemoveAt(_redo.Count - 1);
-                _undo.Add(e);
-                return (e.After, e.Kind);
+                var (from, to) = steps < 0 ? (_undo, _redo) : (_redo, _undo);
+                DocumentSnapshot? target = null;
+                var kind = DocumentChangeKind.None;
+                for (long left = Math.Abs((long)steps); left > 0 && from.Count > 0; left--)
+                {
+                    var e = from[^1];
+                    from.RemoveAt(from.Count - 1);
+                    to.Add(e);
+                    target = steps < 0 ? e.Before : e.After;
+                    kind |= e.Kind;
+                }
+                return target is null ? null : (target, kind);
             }
-        }, DocumentChangeSource.Redo, ct);
+        }, steps < 0 ? DocumentChangeSource.Undo : DocumentChangeSource.Redo, ct);
         RaiseChanged();
     }
 

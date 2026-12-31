@@ -63,6 +63,7 @@ public sealed partial class PageOperations
             {
                 long max = Math.Max(16 * 1024, options.MaxFileSizeBytes);
                 int s = 0;
+                var outlines = Outlines.Read(src); // zakładki też zajmują miejsce w części
                 while (s < n)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -72,7 +73,7 @@ public sealed partial class PageOperations
                     {
                         int e = Math.Min(n - 1, good + step);
                         if (e == good) break;
-                        if (PartSize(src, s, e) <= max) { good = e; step *= 2; if (good == n - 1) break; }
+                        if (PartSize(src, s, e, outlines) <= max) { good = e; step *= 2; if (good == n - 1) break; }
                         else { bad = e; break; }
                     }
                     if (bad > 0)
@@ -82,7 +83,7 @@ public sealed partial class PageOperations
                         {
                             ct.ThrowIfCancellationRequested();
                             int mid = (lo + hi) / 2;
-                            if (PartSize(src, s, mid) <= max) lo = mid; else hi = mid;
+                            if (PartSize(src, s, mid, outlines) <= max) lo = mid; else hi = mid;
                         }
                         good = lo;
                     }
@@ -95,7 +96,7 @@ public sealed partial class PageOperations
         return parts;
     }
 
-    private static long PartSize(PdfDocument src, int first, int last) => BuildPart(src, first, last, null).LongLength;
+    private static long PartSize(PdfDocument src, int first, int last, IReadOnlyList<OutlineItem> outlines) => BuildPart(src, first, last, outlines).LongLength;
 
     private static byte[] BuildPart(PdfDocument src, int first, int last, IReadOnlyList<OutlineItem>? outlines)
     {

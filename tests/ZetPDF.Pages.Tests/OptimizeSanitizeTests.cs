@@ -244,4 +244,74 @@ public class OptimizeSanitizeTests
         Assert.DoesNotContain("/OCProperties", deep);
         Assert.DoesNotContain("Tajna", deep);
     }
+    [Fact]
+    public async Task Removing_comments_keeps_files_pinned_to_pages_when_attachments_stay()
+    {
+        var pdf = ZetPDF.Core.Documents.PdfSharpEdit.Modify(SamplePdfFactory.Text(1), d =>
+        {
+            var annots = new PdfSharp.Pdf.PdfArray(d);
+            foreach (var type in new[] { "/FileAttachment", "/Text" })
+            {
+                var a = new PdfSharp.Pdf.PdfDictionary(d);
+                d.Internals.AddObject(a);
+                a.Elements["/Type"] = new PdfSharp.Pdf.PdfName("/Annot");
+                a.Elements["/Subtype"] = new PdfSharp.Pdf.PdfName(type);
+                a.Elements["/Rect"] = new PdfSharp.Pdf.PdfRectangle(new PdfSharp.Drawing.XRect(10, 10, 20, 20));
+                annots.Elements.Add(a.Reference!);
+            }
+            d.Pages[0].Elements["/Annots"] = annots;
+        });
+        var result = await new ZetPDF.Pages.Sanitize.SanitizeService().SanitizeAsync(pdf, new SanitizeOptions { Comments = true, Attachments = false });
+        var left = ZetPDF.Core.Documents.PdfSharpEdit.Read(result.Pdf, d => d.Internals.GetAllObjects().OfType<PdfSharp.Pdf.PdfDictionary>()
+            .Select(x => x.Elements.GetName("/Subtype")).Where(x => x is "/FileAttachment" or "/Text").ToList());
+        Assert.Equal(new[] { "/FileAttachment" }, left);
+    }
+
+    [Fact]
+    public async Task Split_by_size_counts_bookmarks_into_the_limit()
+    {
+        var pdf = SamplePdfFactory.WithBookmarks(30);
+        var dir = TestPaths.NewDirectory();
+        long max = 32 * 1024;
+        var files = await new ZetPDF.Pages.Engine.PageOperations().SplitAsync(pdf, new SplitOptions { Mode = SplitMode.MaxFileSize, MaxFileSizeBytes = max }, dir, "p");
+        Assert.All(files.Where(f => Pdf.PageCount(File.ReadAllBytes(f)) > 1), f => Assert.True(new FileInfo(f).Length <= max, f + " " + new FileInfo(f).Length));
+    }
+
+    [Theory]
+    [InlineData("/AllOn", null, true)]
+    [InlineData("/AnyOn", null, false)]
+    [InlineData("/AnyOff", null, false)]
+    [InlineData("/AllOff", null, true)]
+    [InlineData("/AnyOn", "/And", true)]
+    [InlineData("/AllOn", "/Or", false)]
+    public async Task Hidden_layer_removal_follows_membership_policy_and_expression(string policy, string? expression, bool removed)
+    {
+        // warstwa A widoczna, warstwa B wyłączona; treść należy do grupy „A i B”
+        var pdf = ZetPDF.Core.Documents.PdfSharpEdit.Modify(SamplePdfFactory.Text(1), d =>
+        {
+            PdfSharp.Pdf.PdfDictionary Add() { var x = new PdfSharp.Pdf.PdfDictionary(d); d.Internals.AddObject(x); return x; }
+            PdfSharp.Pdf.PdfArray Refs(params PdfSharp.Pdf.PdfDictionary[] items) { var a = new PdfSharp.Pdf.PdfArray(d); foreach (var i in items) a.Elements.Add(i.Reference!); return a; }
+            var on = Add(); on.Elements.SetName("/Type", "/OCG"); on.Elements.SetString("/Name", "A");
+            var hidden = Add(); hidden.Elements.SetName("/Type", "/OCG"); hidden.Elements.SetString("/Name", "B");
+            var group = Add(); group.Elements.SetName("/Type", "/OCMD"); group.Elements.SetName("/P", policy);
+            group.Elements["/OCGs"] = Refs(on, hidden);
+            if (expression is not null)
+            {
+                var ve = Refs(on, hidden);
+                ve.Elements.Insert(0, new PdfSharp.Pdf.PdfName(expression));
+                group.Elements["/VE"] = ve;
+            }
+            var config = new PdfSharp.Pdf.PdfDictionary(d); config.Elements["/OFF"] = Refs(hidden);
+            var ocp = new PdfSharp.Pdf.PdfDictionary(d); ocp.Elements["/OCGs"] = Refs(on, hidden); ocp.Elements["/D"] = config;
+            d.Internals.Catalog.Elements["/OCProperties"] = ocp;
+            var page = d.Pages[0];
+            var properties = new PdfSharp.Pdf.PdfDictionary(d); properties.Elements["/m1"] = group.Reference!;
+            page.Elements.GetDictionary("/Resources")!.Elements["/Properties"] = properties;
+            page.Contents.AppendContent().CreateStream(System.Text.Encoding.ASCII.GetBytes("\n/OC /m1 BDC 13 17 19 23 re f EMC\n"));
+        });
+        var result = await new ZetPDF.Pages.Sanitize.SanitizeService().SanitizeAsync(pdf, new SanitizeOptions { HiddenLayers = true });
+        var content = ZetPDF.Core.Documents.PdfSharpEdit.Read(result.Pdf, d => System.Text.Encoding.ASCII.GetString(d.Pages[0].Contents.CreateSingleContent().Stream.UnfilteredValue));
+        Assert.Equal(removed, !content.Contains("13 17 19 23 re"));
+    }
+
 }
